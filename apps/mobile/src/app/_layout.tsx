@@ -1,15 +1,17 @@
 import "@/global.css";
 
-import { DarkTheme, DefaultTheme, ThemeProvider } from "expo-router";
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { SafeAreaListener } from "react-native-safe-area-context";
 import { Uniwind, useUniwind } from "uniwind";
 
 import { AnimatedSplashOverlay } from "@/components/animated-icon";
-import AppTabs from "@/components/app-tabs";
 // 启动时恢复上次选的主题色
 import "@/theme/accent";
 import { useColors } from "@/theme/use-colors";
+
+// 插件宿主还没做，开发时先用示例音源；正式包里没有
+if (__DEV__) require("@/music/sample");
 
 SplashScreen.preventAutoHideAsync();
 
@@ -19,7 +21,7 @@ export default function RootLayout() {
     <SafeAreaListener onChange={({ insets }) => Uniwind.updateInsets(insets)}>
       <NavigationTheme>
         <AnimatedSplashOverlay />
-        <AppTabs />
+        <Stack screenOptions={{ headerShown: false }} />
       </NavigationTheme>
     </SafeAreaListener>
   );
