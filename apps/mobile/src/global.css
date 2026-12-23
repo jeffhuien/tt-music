@@ -1,0 +1,110 @@
+@import "tailwindcss";
+@import "uniwind";
+
+/*
+ * 颜色。类名去掉 --color- 前缀使用：bg-primary、text-muted-foreground、border-border
+ * 这里是默认主题色（青绿）；其余 5 套在 theme/accents.ts，运行时覆盖下面的值。
+ * 新增变量时 light、dark 都要写，accents.ts 里也要补上。
+ */
+@layer theme {
+  :root {
+    @variant light {
+      --color-primary: #02756f;
+      --color-primary-foreground: #ffffff;
+      --color-background: #ffffff;
+      --color-foreground: #0e1817;
+      --color-muted: rgba(2, 117, 111, 0.07);
+      --color-muted-foreground: #505e5d;
+      --color-popover: #ffffff;
+      --color-raised: #ffffff;
+      --color-border: #dce5e4;
+      --color-input: #bbcbc9;
+      --color-track: #c8d8d6;
+      --color-glow-a: #bdf3ed;
+      --color-glow-b: #d8f8e2;
+      --color-destructive: #c4161c;
+      --color-scrim: rgba(0, 0, 0, 0.42);
+    }
+
+    @variant dark {
+      --color-primary: #6dd2c9;
+      --color-primary-foreground: #011b19;
+      --color-background: #080f0e;
+      --color-foreground: #f1f6f6;
+      --color-muted: rgba(109, 210, 201, 0.1);
+      --color-muted-foreground: #aebfbd;
+      --color-popover: #121c1b;
+      --color-raised: #334745;
+      --color-border: #1f2c2a;
+      --color-input: #42504f;
+      --color-track: #354341;
+      --color-glow-a: #013d39;
+      --color-glow-b: #12301e;
+      --color-destructive: #ff8078;
+      --color-scrim: rgba(0, 0, 0, 0.6);
+    }
+  }
+}
+
+/* 尺寸与字号，对应 design/assets/tokens.css */
+@theme {
+  /* px-gutter 页面左右边距；min-h-hit、size-hit 最小点击区域 */
+  --spacing-gutter: 20px;
+  --spacing-hit: 48px;
+
+  /* rounded-control 按钮和输入框；rounded-cover 封面；rounded-sheet 底部弹层 */
+  --radius-control: 12px;
+  --radius-cover: 10px;
+  --radius-sheet: 16px;
+
+  /* text-title 页面标题、text-heading 分区、text-nav 导航、text-body 正文、text-sub 辅助、text-label 标签 */
+  --text-title: 28px;
+  --text-title--line-height: 36px;
+  --text-title--font-weight: 700;
+  --text-heading: 20px;
+  --text-heading--line-height: 28px;
+  --text-heading--font-weight: 700;
+  --text-nav: 17px;
+  --text-nav--line-height: 24px;
+  --text-nav--font-weight: 600;
+  --text-body: 16px;
+  --text-body--line-height: 24px;
+  --text-sub: 13px;
+  --text-sub--line-height: 20px;
+  --text-label: 12px;
+  --text-label--line-height: 16px;
+}
+
+/* 网页版字体，constants/theme.ts 的 Fonts 在用 */
+:root {
+  --font-display:
+    Spline Sans, Inter, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji,
+    Segoe UI Symbol, Noto Color Emoji;
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
+  --font-rounded: "SF Pro Rounded", "Hiragino Maru Gothic ProN", Meiryo, "MS PGothic", sans-serif;
+  --font-serif: Georgia, "Times New Roman", serif;
+}
+
+/* 布局快捷类 */
+@utility center {
+  align-items: center;
+  justify-content: center;
+}
+
+@utility row {
+  flex-direction: row;
+  align-items: center;
+}
+
+@utility between {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* 铺满父容器 */
+@utility fill {
+  position: absolute;
+  inset: 0;
+}
