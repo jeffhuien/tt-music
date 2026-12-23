@@ -1,5 +1,6 @@
 import { View } from "react-native";
 
+import { PlaylistGridSkeleton } from "@/components/playlist-grid";
 import { Skeleton } from "@/components/skeleton";
 
 export function HomeSkeleton() {
@@ -16,16 +17,7 @@ export function HomeSkeleton() {
       <View className="px-gutter pt-5 pb-3">
         <Skeleton className="my-0.5 h-6 w-26" />
       </View>
-      {[0, 1].map((row) => (
-        <View key={row} className="mb-5 flex-row gap-3.5 px-gutter">
-          {[0, 1].map((i) => (
-            <View key={i} className="flex-1">
-              <Skeleton className="aspect-square" />
-              <Skeleton className="mt-3 h-4 w-4/5" />
-            </View>
-          ))}
-        </View>
-      ))}
+      <PlaylistGridSkeleton />
     </View>
   );
 }

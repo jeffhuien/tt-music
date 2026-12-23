@@ -13,14 +13,15 @@ export function callPlugin<T>(
 ): Promise<T> {
   return new Promise((resolve, reject) => {
     const controller = new AbortController();
-    const stop = () => {
+    const fail = (message: string) => {
       controller.abort();
-      reject(new Error("操作已取消或超时"));
+      reject(new Error(message));
     };
-    if (signal.aborted) return stop();
+    const cancel = () => fail("操作已取消");
+    if (signal.aborted) return cancel();
 
-    const timer = setTimeout(stop, TIMEOUT);
-    signal.addEventListener("abort", stop);
+    const timer = setTimeout(() => fail("没有响应，请检查网络后重试"), TIMEOUT);
+    signal.addEventListener("abort", cancel);
     const op = {
       id: String(++nextId),
       deadlineAt: Date.now() + TIMEOUT,
@@ -33,7 +34,7 @@ export function callPlugin<T>(
       .then(resolve, reject)
       .finally(() => {
         clearTimeout(timer);
-        signal.removeEventListener("abort", stop);
+        signal.removeEventListener("abort", cancel);
       });
   });
 }

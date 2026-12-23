@@ -1,25 +1,20 @@
 import type { ContentEntity, Provider } from "@repo/core";
-import { Link } from "expo-router";
-import { FlatList, Pressable, Text, useWindowDimensions, View } from "react-native";
+import { FlatList, Text, View } from "react-native";
 
 import { Blank } from "@/components/blank";
 import { Button } from "@/components/button";
 import { Cover } from "@/components/cover";
-import { cn } from "@/lib/cn";
-import { entityKey, useHomeFeed } from "@/music/use-home-feed";
+import { EntityLink } from "@/components/entity-link";
+import { LoadMore } from "@/components/load-more";
+import { PlaylistGrid } from "@/components/playlist-grid";
+import { useHomeFeed } from "@/music/use-home-feed";
+import { entityKey } from "@/music/use-pages";
 
 import { HomeSkeleton } from "./home-skeleton";
-
-const GUTTER = 20;
-const GAP = 14;
 
 /** 一个音源的排行榜和推荐歌单，下滑加载更多 */
 export function HomeFeed({ provider }: { provider: Provider }) {
   const { state, retry, loadMore } = useHomeFeed(provider);
-  const { width } = useWindowDimensions();
-  // 手机两列，平板按宽度增加
-  const columns = Math.max(2, Math.floor((width - GUTTER * 2 + GAP) / 200));
-  const itemWidth = (width - GUTTER * 2 - GAP * (columns - 1)) / columns;
 
   if (state.status === "loading") return <HomeSkeleton />;
 
@@ -35,13 +30,8 @@ export function HomeFeed({ provider }: { provider: Provider }) {
   if (charts.length === 0 && playlists.length === 0) return <Blank title="暂无推荐内容" />;
 
   return (
-    <FlatList
-      // 列数变化时 FlatList 要求重新创建
-      key={columns}
-      data={playlists}
-      keyExtractor={entityKey}
-      numColumns={columns}
-      columnWrapperStyle={{ gap: GAP, paddingHorizontal: GUTTER }}
+    <PlaylistGrid
+      playlists={playlists}
       contentContainerClassName="pb-6"
       showsVerticalScrollIndicator={false}
       onEndReached={() => {
@@ -55,19 +45,7 @@ export function HomeFeed({ provider }: { provider: Provider }) {
           {playlists.length > 0 || more !== "idle" ? <Heading>推荐歌单</Heading> : null}
         </>
       }
-      renderItem={({ item, index }) => (
-        <EntityLink
-          entity={item}
-          className={cn(index >= columns && "mt-5")}
-          style={{ width: itemWidth }}
-        >
-          <Cover url={item.playlist?.artworkUrl} />
-          <Text numberOfLines={2} className="mt-2 text-[15px] leading-[21px] text-foreground">
-            {item.title}
-          </Text>
-        </EntityLink>
-      )}
-      ListFooterComponent={<More status={more} onRetry={loadMore} />}
+      ListFooterComponent={<LoadMore status={more} onRetry={loadMore} />}
     />
   );
 }
@@ -108,45 +86,5 @@ function Charts({ items }: { items: ContentEntity[] }) {
         )}
       />
     </>
-  );
-}
-
-type EntityLinkProps = {
-  entity: ContentEntity;
-  className?: string;
-  style?: { width: number };
-  children: React.ReactNode;
-};
-
-/** 打开歌单详情。排行榜共用这个页面，由 ref.kind 区分 */
-function EntityLink({ entity, className, style, children }: EntityLinkProps) {
-  return (
-    <Link
-      asChild
-      href={{
-        pathname: "/playlist",
-        params: { ref: JSON.stringify(entity.ref), title: entity.title },
-      }}
-    >
-      <Pressable
-        className={cn("active:opacity-55", className)}
-        style={style}
-        aria-label={entity.title}
-      >
-        {children}
-      </Pressable>
-    </Link>
-  );
-}
-
-function More({ status, onRetry }: { status: "idle" | "loading" | "error"; onRetry: () => void }) {
-  if (status === "idle") return null;
-  if (status === "loading") {
-    return <Text className="p-4 text-center text-sub text-muted-foreground">正在加载更多…</Text>;
-  }
-  return (
-    <Pressable role="button" className="min-h-hit center active:opacity-55" onPress={onRetry}>
-      <Text className="text-sub text-muted-foreground">加载失败，点击重试</Text>
-    </Pressable>
   );
 }

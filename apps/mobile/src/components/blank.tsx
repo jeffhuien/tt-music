@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 
 type BlankProps = {
-  title: string;
+  title?: string;
   text?: string;
   /** 按钮 */
   children?: ReactNode;
@@ -12,9 +12,11 @@ type BlankProps = {
 export function Blank({ title, text, children }: BlankProps) {
   return (
     <View className="flex-1 center gap-2 px-10 pb-12">
-      <Text accessibilityRole="header" className="text-center text-nav text-foreground">
-        {title}
-      </Text>
+      {title ? (
+        <Text accessibilityRole="header" className="text-center text-nav text-foreground">
+          {title}
+        </Text>
+      ) : null}
       {text ? (
         <Text className="text-center text-[15px] leading-[23px] text-muted-foreground">{text}</Text>
       ) : null}

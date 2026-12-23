@@ -1,5 +1,14 @@
 import type { Provider } from "@repo/core";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { useRef } from "react";
+import {
+  type LayoutRectangle,
+  Pressable,
+  ScrollView,
+  type ScrollViewInstance,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 
 import { cn } from "@/lib/cn";
 import { providerKey } from "@/music/providers";
@@ -12,12 +21,26 @@ type SourceTabsProps = {
 
 /** 音源切换，首页、搜索共用 */
 export function SourceTabs({ providers, selected, onSelect }: SourceTabsProps) {
+  const scroll = useRef<ScrollViewInstance>(null);
+  const { width: screenWidth } = useWindowDimensions();
+  const positioned = useRef(false);
+
+  /** 打开页面时，选中的音源可能在屏幕外，把它滚动到中间。之后不再自动滚动 */
+  function position({ x, width }: LayoutRectangle) {
+    if (positioned.current) return;
+    positioned.current = true;
+    scroll.current?.scrollTo({ x: Math.max(0, x + width / 2 - screenWidth / 2), animated: false });
+  }
+
   return (
     // ScrollView 默认会撑满或被压缩，套一层让高度跟随内容
     <View className="shrink-0">
       <ScrollView
+        ref={scroll}
         horizontal
         showsHorizontalScrollIndicator={false}
+        // 键盘弹出时，点一下就能切换，而不是只收起键盘
+        keyboardShouldPersistTaps="handled"
         contentContainerClassName="gap-6 px-gutter"
         role="tablist"
         aria-label="音源"
@@ -31,6 +54,7 @@ export function SourceTabs({ providers, selected, onSelect }: SourceTabsProps) {
               aria-selected={active}
               className="min-h-hit center active:opacity-55"
               onPress={() => onSelect(provider)}
+              onLayout={active ? (event) => position(event.nativeEvent.layout) : undefined}
             >
               <Text
                 className={cn(

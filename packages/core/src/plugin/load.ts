@@ -55,6 +55,8 @@ function evaluate(code: string, host: PluginHost) {
     exports: {} as PluginExports,
     // 手机上自带的 TextDecoder 不支持 gb18030，酷我歌词要用
     TextDecoder,
+    // 插件记录的错误是它已经处理过的，用 warn，避免开发时弹出报错盖住界面
+    console: Object.assign(Object.create(console), { error: console.warn }),
     ...asyncGeneratorHelpers,
   };
   // 插件约定从这个全局函数取宿主提供的模块

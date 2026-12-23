@@ -42,7 +42,7 @@ export default function HomeScreen() {
   return (
     <Screen className="pt-safe">
       <View className="px-gutter py-1.5">
-        <Link asChild href="/search">
+        <Link asChild href={{ pathname: "/search", params: { provider: providerKey(selected) } }}>
           <Pressable className="row h-11 gap-2 rounded-control bg-muted px-3 active:opacity-55">
             <Icon as={Search} className="size-5 text-muted-foreground" />
             <Text className="text-body text-muted-foreground">搜索歌曲、歌单</Text>

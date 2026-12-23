@@ -1,7 +1,8 @@
-import type { ContentEntity, OperationContext, Page, Provider, ResourceRef } from "@repo/core";
+import type { ContentEntity, OperationContext, Provider, ResourceRef } from "@repo/core";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { callPlugin } from "./call-plugin";
+import { appendPage, type MoreStatus } from "./use-pages";
 
 type Feed = {
   charts: ContentEntity[];
@@ -15,24 +16,7 @@ type Feed = {
 type State =
   | { status: "loading" }
   | { status: "error" }
-  | ({ status: "ready"; more: "idle" | "loading" | "error" } & Feed);
-
-export const entityKey = ({ ref }: ContentEntity) => `${ref.providerId}/${ref.kind}/${ref.id}`;
-
-/** 接上新的一页。插件可能重复返回同一页，要去重，也要避免一直翻不到头 */
-function append(feed: Feed, page: Page<ContentEntity>): Feed {
-  const seen = new Set(feed.playlists.map(entityKey));
-  const fresh = page.items.filter((item) => {
-    const key = entityKey(item);
-    return !seen.has(key) && seen.add(key);
-  });
-  const stuck = fresh.length === 0 || page.nextCursor === feed.cursor;
-  return {
-    ...feed,
-    playlists: [...feed.playlists, ...fresh],
-    cursor: stuck ? undefined : page.nextCursor,
-  };
-}
+  | ({ status: "ready"; more: MoreStatus } & Feed);
 
 /** 推荐歌单取第一个分类，一般是「热门」 */
 async function firstCategory({ pluginId, id, impl }: Provider, op: OperationContext) {
@@ -49,7 +33,8 @@ async function loadPlaylists(provider: Provider, feed: Feed, signal: AbortSignal
   return callPlugin(signal, async (op) => {
     const category = feed.category ?? (await firstCategory(provider, op));
     const page = await playlists.list!(category, feed.cursor, op);
-    return { ...append(feed, page), category };
+    const { items, cursor } = appendPage({ items: feed.playlists, cursor: feed.cursor }, page);
+    return { ...feed, playlists: items, cursor, category };
   });
 }
 
