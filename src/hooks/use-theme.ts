@@ -1,14 +1,16 @@
-/**
- * Learn more about light and dark modes:
- * https://docs.expo.dev/guides/color-schemes/
- */
+import { useColors } from "@/theme/use-colors";
 
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
-
+/** 模板自带组件（ThemedText、ThemedView）用的颜色名，映射到同一套主题变量。新页面直接用类名。 */
 export function useTheme() {
-  const scheme = useColorScheme();
-  const theme = scheme === 'dark' ? 'dark' : 'light';
+  const colors = useColors();
 
-  return Colors[theme];
+  return {
+    text: colors.foreground,
+    background: colors.background,
+    backgroundElement: colors.muted,
+    backgroundSelected: colors.border,
+    textSecondary: colors["muted-foreground"],
+  };
 }
+
+export type ThemeColor = keyof ReturnType<typeof useTheme>;
