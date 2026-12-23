@@ -116,6 +116,7 @@ export type ResolveResult =
 export interface ProviderImpl {
   tracks?: {
     search?(request: SearchRequest, op: OperationContext): Promise<Page<ContentEntity>>;
+    hotSearch?(op: OperationContext): Promise<string[]>;
     resolve?(
       ref: ResourceRef,
       quality: string | undefined,
@@ -155,6 +156,8 @@ export interface Provider {
   /** 支持的音质，从低到高 */
   qualities: string[];
   impl: ProviderImpl;
+  /** 热门搜索词。有的平台不提供，返回空数组 */
+  hotSearch?: (op: OperationContext) => Promise<string[]>;
 }
 
 export interface PluginManifest {

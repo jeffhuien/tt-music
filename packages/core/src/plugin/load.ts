@@ -1,8 +1,8 @@
 import { TextDecoder } from "@exodus/bytes/encoding.js";
 
-import type { PluginManifest, Provider } from "../types.ts";
+import type { PluginManifest, Provider, ProviderImpl } from "../types.ts";
 import { asyncGeneratorHelpers } from "./compile.ts";
-import { createContext, type PluginContext } from "./context.ts";
+import { createContext, type PluginAction, type PluginContext } from "./context.ts";
 import type { PluginHost } from "./host.ts";
 import { createModules } from "./modules.ts";
 
@@ -26,7 +26,7 @@ export interface LoadedPlugin {
  */
 export async function loadPlugin(code: string, host: PluginHost): Promise<LoadedPlugin> {
   const { manifest, activate } = evaluate(code, host);
-  const { ctx, providers, dispose } = createContext(manifest, host);
+  const { ctx, providers, actions, dispose } = createContext(manifest, host);
 
   try {
     await withTimeout(activate(ctx));
@@ -39,9 +39,36 @@ export async function loadPlugin(code: string, host: PluginHost): Promise<Loaded
     manifest,
     providers: (manifest.provides?.providers ?? []).flatMap(({ id, name, qualities = [] }) => {
       const impl = providers.get(id);
-      return impl ? [{ pluginId: manifest.id, id, name, qualities, impl }] : [];
+      return impl
+        ? [
+            {
+              pluginId: manifest.id,
+              id,
+              name,
+              qualities,
+              impl,
+              hotSearch: hotSearchOf(id, impl, actions),
+            },
+          ]
+        : [];
     }),
     dispose,
+  };
+}
+
+/** 热门搜索词。标准接口是 tracks.hotSearch，也有插件只提供 search.hot 动作 */
+function hotSearchOf(
+  id: string,
+  { tracks }: ProviderImpl,
+  actions: Map<string, PluginAction>,
+): Provider["hotSearch"] {
+  if (tracks?.hotSearch) return (op) => tracks.hotSearch!(op);
+
+  const action = actions.get("search.hot");
+  if (!action || !tracks?.search) return undefined;
+  return async (op) => {
+    const result = (await action({ source: id }, op)) as { list?: unknown } | undefined;
+    return Array.isArray(result?.list) ? result.list.map(String) : [];
   };
 }
 

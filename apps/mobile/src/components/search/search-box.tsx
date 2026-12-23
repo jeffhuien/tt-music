@@ -7,14 +7,14 @@ import { Icon } from "@/components/icon";
 import { cn } from "@/lib/cn";
 
 type SearchBoxProps = {
+  text: string;
+  onChangeText: (text: string) => void;
   onSearch: (query: string) => void;
-  onClear: () => void;
 };
 
 /** 搜索框。按键盘上的“搜索”才提交，边输入边搜会让插件积压请求 */
-export function SearchBox({ onSearch, onClear }: SearchBoxProps) {
+export function SearchBox({ text, onChangeText, onSearch }: SearchBoxProps) {
   const input = useRef<TextInputInstance>(null);
-  const [text, setText] = useState("");
   const [focused, setFocused] = useState(false);
 
   function submit() {
@@ -23,8 +23,7 @@ export function SearchBox({ onSearch, onClear }: SearchBoxProps) {
   }
 
   function clear() {
-    setText("");
-    onClear();
+    onChangeText("");
     input.current?.focus();
   }
 
@@ -32,7 +31,7 @@ export function SearchBox({ onSearch, onClear }: SearchBoxProps) {
     <View
       className={cn(
         "row h-11 flex-1 rounded-control border-[1.5px] bg-muted pl-2.5",
-        focused ? "border-foreground" : "border-transparent",
+        focused ? "border-foreground/30" : "border-transparent",
       )}
     >
       <Icon as={Search} className="size-5 text-muted-foreground" />
@@ -48,7 +47,7 @@ export function SearchBox({ onSearch, onClear }: SearchBoxProps) {
         autoCorrect={false}
         className="h-full flex-1 px-2 py-0 text-[16px] text-foreground outline-none"
         value={text}
-        onChangeText={setText}
+        onChangeText={onChangeText}
         onSubmitEditing={submit}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}

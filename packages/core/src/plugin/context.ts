@@ -2,6 +2,7 @@ import type {
   JsonObject,
   JsonValue,
   MusicFault,
+  OperationContext,
   PluginManifest,
   ProviderImpl,
   ResolveResult,
@@ -13,6 +14,9 @@ import { createModules } from "./modules.ts";
 type Dispose = () => unknown;
 type StorageKey = string | { key: string };
 
+/** 插件自己定义的动作，名称和参数由插件决定 */
+export type PluginAction = (input: JsonObject, op: OperationContext) => Promise<unknown>;
+
 /** 还没做的注册接口：收下，但不会调用 */
 const ignore = () => () => {};
 
@@ -22,6 +26,7 @@ export type PluginContext = ReturnType<typeof createContext>["ctx"];
 export function createContext(manifest: PluginManifest, host: PluginHost) {
   const { id, version } = manifest;
   const providers = new Map<string, ProviderImpl>();
+  const actions = new Map<string, PluginAction>();
   const effects: Dispose[] = [];
 
   // 目前不弹授权窗口：manifest 里声明过的一律允许，没声明的拒绝
@@ -54,6 +59,14 @@ export function createContext(manifest: PluginManifest, host: PluginHost) {
         };
       },
     },
+    actions: {
+      register(actionId: string, action: PluginAction) {
+        actions.set(actionId, action);
+        return () => {
+          if (actions.get(actionId) === action) actions.delete(actionId);
+        };
+      },
+    },
     effects: { add: (effect: Dispose) => void effects.push(effect) },
     modules: { require: createModules(host) },
     playback: { failure: (error: MusicFault): ResolveResult => ({ ok: false, error }) },
@@ -68,7 +81,6 @@ export function createContext(manifest: PluginManifest, host: PluginHost) {
     },
 
     // 以下还没做
-    actions: { register: ignore },
     playlistImporters: { register: ignore },
     lyricConverters: { register: ignore },
     services: { register: ignore },
@@ -98,7 +110,8 @@ export function createContext(manifest: PluginManifest, host: PluginHost) {
       }
     }
     providers.clear();
+    actions.clear();
   }
 
-  return { ctx, providers, dispose };
+  return { ctx, providers, actions, dispose };
 }
