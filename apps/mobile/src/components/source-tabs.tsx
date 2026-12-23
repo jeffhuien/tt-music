@@ -1,8 +1,8 @@
+import type { Provider } from "@repo/core";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { cn } from "@/lib/cn";
 import { providerKey } from "@/music/providers";
-import type { Provider } from "@/music/types";
 
 type SourceTabsProps = {
   providers: Provider[];

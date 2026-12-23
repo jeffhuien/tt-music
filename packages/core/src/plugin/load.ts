@@ -1,0 +1,102 @@
+import { TextDecoder } from "@exodus/bytes/encoding.js";
+
+import type { PluginManifest, Provider } from "../types.ts";
+import { asyncGeneratorHelpers } from "./compile.ts";
+import { createContext, type PluginContext } from "./context.ts";
+import type { PluginHost } from "./host.ts";
+import { createModules } from "./modules.ts";
+
+export { COMPILER_VERSION, compilePlugin } from "./compile.ts";
+export type { HttpRequest, HttpResponse, PluginHost } from "./host.ts";
+
+const ACTIVATE_TIMEOUT = 15_000;
+
+export interface LoadedPlugin {
+  manifest: PluginManifest;
+  /** 按 manifest 里的顺序 */
+  providers: Provider[];
+  /** 停用：执行插件登记的清理函数 */
+  dispose(): Promise<void>;
+}
+
+/**
+ * 执行 compilePlugin 改写过的插件代码并激活。失败时抛出的错误可以直接显示给用户。
+ *
+ * 插件和 App 在同一个 JS 环境里运行，没有隔离：它能访问 App 能访问的一切。
+ */
+export async function loadPlugin(code: string, host: PluginHost): Promise<LoadedPlugin> {
+  const { manifest, activate } = evaluate(code, host);
+  const { ctx, providers, dispose } = createContext(manifest, host);
+
+  try {
+    await withTimeout(activate(ctx));
+  } catch (error) {
+    await dispose();
+    throw new Error(`插件启动失败，${messageOf(error)}`, { cause: error });
+  }
+
+  return {
+    manifest,
+    providers: (manifest.provides?.providers ?? []).flatMap(({ id, name }) => {
+      const impl = providers.get(id);
+      return impl ? [{ pluginId: manifest.id, id, name, impl }] : [];
+    }),
+    dispose,
+  };
+}
+
+type PluginExports = {
+  manifest?: Partial<PluginManifest>;
+  activate?: (ctx: PluginContext) => Promise<unknown>;
+};
+
+function evaluate(code: string, host: PluginHost) {
+  const scope = {
+    exports: {} as PluginExports,
+    // 手机上自带的 TextDecoder 不支持 gb18030，酷我歌词要用
+    TextDecoder,
+    ...asyncGeneratorHelpers,
+  };
+  // 插件约定从这个全局函数取宿主提供的模块
+  Object.assign(globalThis, { __ceruRequire: createModules(host) });
+
+  try {
+    // 运行插件本来就是执行用户安装的代码
+    // oxlint-disable-next-line typescript/no-implied-eval, no-new-func
+    const run = new Function(...Object.keys(scope), code);
+    run(...Object.values(scope));
+  } catch (error) {
+    throw new Error(`无法运行这个文件，${messageOf(error)}`, { cause: error });
+  }
+
+  const { manifest, activate } = scope.exports;
+  if (!isManifest(manifest) || typeof activate !== "function") throw new Error("不是 v3 插件");
+  const { hostApi, logicRuntime } = manifest.engines;
+  if (!/^\D*3(\.|$)/.test(hostApi) || logicRuntime !== "ceru-js@1") {
+    throw new Error(`插件需要的宿主版本不受支持（${hostApi}，${logicRuntime}）`);
+  }
+  return { manifest, activate };
+}
+
+function isManifest(value: Partial<PluginManifest> | undefined): value is PluginManifest {
+  return (
+    value?.manifestVersion === 3 &&
+    [value.id, value.name, value.version, value.engines?.hostApi].every(
+      (field) => typeof field === "string" && field !== "",
+    )
+  );
+}
+
+async function withTimeout(work: Promise<unknown>) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error("等待超时")), ACTIVATE_TIMEOUT);
+  });
+  try {
+    await Promise.race([work, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));

@@ -1,8 +1,7 @@
+import type { Provider } from "@repo/core";
 import { useSyncExternalStore } from "react";
 
-import type { Provider } from "./types";
-
-// 音源注册表。插件宿主激活插件时调用 registerProvider，停用时执行返回的注销函数
+// 音源注册表。插件加载后调用 registerProvider，停用时执行返回的注销函数
 
 const none: Provider[] = [];
 let providers = none;

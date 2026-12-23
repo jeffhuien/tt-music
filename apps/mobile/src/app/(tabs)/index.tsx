@@ -6,17 +6,28 @@ import { Pressable, Text, View } from "react-native";
 import { Blank } from "@/components/blank";
 import { Button } from "@/components/button";
 import { HomeFeed } from "@/components/home/home-feed";
+import { HomeSkeleton } from "@/components/home/home-skeleton";
 import { Icon } from "@/components/icon";
 import { Screen } from "@/components/screen";
 import { SourceTabs } from "@/components/source-tabs";
 import { providerKey, useProviders } from "@/music/providers";
+import { usePlugins } from "@/plugins/plugins";
 
 export default function HomeScreen() {
   const router = useRouter();
+  const { restoring } = usePlugins();
   const [selectedKey, setSelectedKey] = useState<string>();
   const providers = useProviders().filter((p) => p.impl.charts?.list || p.impl.playlists?.list);
   // 还没选过，或选中的音源被停用时，用第一个
   const selected = providers.find((p) => providerKey(p) === selectedKey) ?? providers[0];
+
+  if (!selected && restoring) {
+    return (
+      <Screen className="pt-safe">
+        <HomeSkeleton />
+      </Screen>
+    );
+  }
 
   if (!selected) {
     return (

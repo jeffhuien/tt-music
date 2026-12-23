@@ -1,3 +1,4 @@
+import type { ContentEntity, Provider } from "@repo/core";
 import { Link } from "expo-router";
 import { FlatList, Pressable, Text, useWindowDimensions, View } from "react-native";
 
@@ -5,7 +6,6 @@ import { Blank } from "@/components/blank";
 import { Button } from "@/components/button";
 import { Cover } from "@/components/cover";
 import { cn } from "@/lib/cn";
-import type { ContentEntity, Provider } from "@/music/types";
 import { entityKey, useHomeFeed } from "@/music/use-home-feed";
 
 import { HomeSkeleton } from "./home-skeleton";
@@ -80,6 +80,9 @@ function Heading({ children }: { children: string }) {
   );
 }
 
+const chartArtwork = ({ chart, playlist }: ContentEntity) =>
+  chart?.artworkUrl ?? playlist?.artworkUrl;
+
 function Charts({ items }: { items: ContentEntity[] }) {
   return (
     <>
@@ -92,9 +95,9 @@ function Charts({ items }: { items: ContentEntity[] }) {
         contentContainerClassName="gap-3 px-gutter"
         renderItem={({ item }) => (
           <EntityLink entity={item} className="w-26">
-            <Cover url={item.playlist?.artworkUrl} />
+            <Cover url={chartArtwork(item)} />
             {/* 榜单封面上本来就有榜名，没有封面时才补上文字 */}
-            {item.playlist?.artworkUrl ? null : (
+            {chartArtwork(item) ? null : (
               <View className="fill center p-2">
                 <Text numberOfLines={2} className="text-center text-body text-foreground">
                   {item.title}

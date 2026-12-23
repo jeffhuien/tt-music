@@ -1,0 +1,23 @@
+{
+  "name": "@repo/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@exodus/bytes": "^1.15.0",
+    "@noble/ciphers": "^2.0.0",
+    "@noble/hashes": "^2.0.0",
+    "acorn": "^8.15.0",
+    "buffer": "^6.0.3",
+    "fflate": "^0.8.2"
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  }
+}

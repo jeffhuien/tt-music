@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-import type { ContentEntity } from "@/music/types";
+import type { ContentEntity } from "@repo/core";
 
 /** 迷你播放栏需要的播放状态。播放器还没做，做好后由它调用 setNowPlaying 更新 */
 export interface NowPlaying {

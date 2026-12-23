@@ -1,4 +1,4 @@
-import type { OperationContext } from "./types";
+import type { OperationContext } from "@repo/core";
 
 const TIMEOUT = 20_000;
 let nextId = 0;
