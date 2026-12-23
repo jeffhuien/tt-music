@@ -1,0 +1,519 @@
+import type { ContentEntity } from "@repo/core";
+import { isRunningInExpoGo } from "expo";
+import {
+  type AudioPlayer,
+  type AudioStatus,
+  createAudioPlayer,
+  requestNotificationPermissionsAsync,
+  setAudioModeAsync,
+} from "expo-audio";
+import { useSyncExternalStore } from "react";
+import { Platform } from "react-native";
+
+import { getStorage } from "@/lib/local-storage";
+import { findProvider } from "@/music/providers";
+import { entityKey } from "@/music/use-pages";
+
+import { type Download, findCached, removeCached } from "./audio-cache";
+import { fetchTrack } from "./fetch-track";
+import { modeAfter, type PlayMode, readMode, saveMode, ShuffleOrder } from "./play-mode";
+import { DEFAULT_QUALITY, qualityLabel } from "./quality";
+import { PlayError } from "./resolve";
+import { readSaved, savePosition, saveQueue } from "./saved-state";
+
+// 播放器：播放队列、切歌、音质、出错处理。全 App 只有一个，离开页面也继续播放
+
+export type Notice = { text: string; action?: "retry" | "settings" };
+
+type State = {
+  queue: ContentEntity[];
+  index: number;
+  /** 想要播放。加载中也是 true，加载完就会开始放 */
+  playing: boolean;
+  loading: boolean;
+  /** 实际播放的音质，加载完才有 */
+  quality?: string;
+  notice?: Notice;
+  mode: PlayMode;
+};
+
+/** 单位都是秒 */
+type Progress = { position: number; duration: number };
+
+const QUALITY_KEY = "quality";
+/** 连续这么多首播不了就停下，避免把整个队列都跳过去 */
+const MAX_SKIPS = 3;
+const NOTICE_TIME = 5000;
+/** 播放中每隔这么多秒存一次进度 */
+const SAVE_INTERVAL = 5;
+/** 开始播放前，至少下载好后面这么多秒 */
+const BUFFER_AHEAD = 20;
+/** 网速快时稍等一下就能全部下完，之后不用再切换文件 */
+const WHOLE_FILE_WAIT = 1000;
+
+const initial: State = { queue: [], index: 0, playing: false, loading: false, mode: readMode() };
+/** 上次关掉 App 时的队列和进度，恢复后是暂停状态 */
+const saved = readSaved();
+let state: State = saved
+  ? { ...initial, queue: saved.queue, index: saved.index, quality: saved.quality }
+  : initial;
+let progress: Progress = {
+  position: saved?.position ?? 0,
+  duration: knownDuration(saved?.queue[saved.index]),
+};
+const listeners = new Set<() => void>();
+
+const currentTrack = () => state.queue[state.index] as ContentEntity | undefined;
+const wantedQuality = () => getStorage().getItem(QUALITY_KEY) ?? DEFAULT_QUALITY;
+
+/** 音源给出的时长，单位秒。没有时是 0 */
+function knownDuration(track: ContentEntity | undefined) {
+  return (track?.metadata?.durationMs ?? track?.durationMs ?? 0) / 1000;
+}
+
+function update(changes: Partial<State>) {
+  state = { ...state, ...changes };
+  if (changes.queue || changes.index !== undefined) scheduleSave();
+  if (changes.playing === false) rememberPosition();
+  for (const listener of listeners) listener();
+}
+
+function updateProgress(position: number, duration?: number) {
+  progress = { position, duration: duration || knownDuration(currentTrack()) };
+  // 播放中隔几秒存一次；跳转、切歌时变化大，马上就存
+  if (Math.abs(position - savedPosition) >= SAVE_INTERVAL) rememberPosition();
+  for (const listener of listeners) listener();
+}
+
+let savedPosition = progress.position;
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
+
+function rememberPosition() {
+  const track = currentTrack();
+  if (!track) return;
+  savedPosition = progress.position;
+  savePosition(track, progress.position, state.quality);
+}
+
+/** 点一次歌会连续改几次队列，合并成一次写入 */
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    saveQueue({ queue: state.queue, index: state.index });
+    rememberPosition();
+  }, 200);
+}
+
+let audio: AudioPlayer | undefined;
+/** 切歌、换音质时取消上一次的请求和下载 */
+let session = new AbortController();
+/** 当前歌曲的音频。为空表示还没有找到，或全部音源都失败 */
+let source: Source | undefined;
+/** 当前歌曲已经失败过的音源，不再尝试 */
+let tried = new Set<string>();
+let skips = 0;
+const shuffled = new ShuffleOrder();
+if (saved) shuffled.reset(saved.queue.map(entityKey), entityKey(saved.queue[saved.index]));
+
+type Source = {
+  /** 从哪个音源取的。为空表示来自本机缓存 */
+  providerKey?: string;
+  download?: Download;
+  uri: string;
+  headers?: Record<string, string>;
+  /**
+   * 播放器打开文件时，文件已经下载的比例。播放器只会读到打开时的末尾，
+   * 播到那里，或要跳到更后面时，得重新打开。为 0 表示还没有打开。
+   */
+  opened: number;
+  /** 打开了，但还没有加载好 */
+  opening: boolean;
+};
+
+function getAudio() {
+  if (audio) return audio;
+  audio = createAudioPlayer(null);
+  audio.addListener("playbackStatusUpdate", onStatus);
+  // 锁屏、通知栏和耳机上的切歌键。expo-audio 本来没有，由 patches/ 里的补丁加上
+  audio.addListener("remoteNextTrack", next);
+  audio.addListener("remotePreviousTrack", previous);
+  void setAudioModeAsync({
+    shouldPlayInBackground: true,
+    playsInSilentMode: true,
+    interruptionMode: "doNotMixPersistent",
+  });
+  return audio;
+}
+
+type LoadOptions = {
+  /** 从第几秒开始 */
+  position?: number;
+  /** 实际音质比想要的低时提示 */
+  announce?: boolean;
+};
+
+/** 加载队列里的当前歌曲，先找本机缓存，没有再向音源请求 */
+async function load({ position = 0, announce }: LoadOptions = {}) {
+  const track = currentTrack();
+  if (!track) return;
+  session.abort();
+  const { signal } = (session = new AbortController());
+  source = undefined;
+  getAudio().pause();
+  update({ loading: true, quality: undefined });
+  updateProgress(position);
+
+  try {
+    const wanted = wantedQuality();
+    const cached = await findCached(track.ref, wanted).catch(warn);
+    if (signal.aborted) return;
+    if (cached) {
+      source = { uri: cached.uri, opened: 0, opening: false };
+      update({ quality: cached.quality });
+    } else {
+      const { download, quality, providerKey, switchedTo } = await fetchTrack(
+        track,
+        wanted,
+        tried,
+        signal,
+      );
+      if (signal.aborted) return;
+      const { uri, headers } = download;
+      source = { providerKey, download, uri, headers, opened: 0, opening: false };
+      update({ quality });
+      if (switchedTo) {
+        const own = findProvider(track.ref)?.name ?? "原音源";
+        notify(`${own}无法播放，已换到${switchedTo}`);
+      } else if (announce && quality !== wanted) {
+        notify(`${qualityLabel(wanted)}暂时不能播放，已改用${qualityLabel(quality)}`);
+      }
+    }
+    showOnLockScreen();
+    // 加载期间可能拖动过进度
+    await open(progress.position, { settle: true });
+  } catch (error) {
+    if (!signal.aborted) fail(error);
+  }
+}
+
+type OpenOptions = {
+  /** 稍等一下，看能不能全部下完 */
+  settle?: boolean;
+  /** 必须全部下完 */
+  whole?: boolean;
+};
+
+/** 让播放器从 position 秒开始播放当前音频，还没下载到就先等 */
+async function open(position: number, { settle, whole }: OpenOptions = {}) {
+  const current = source;
+  if (!current) return;
+  const { signal } = session;
+  const { download, uri, headers } = current;
+  const player = getAudio();
+  player.pause();
+  current.opened = 0;
+  updateProgress(position);
+
+  if (download && download.loaded < 1) {
+    const { duration } = progress;
+    const enough = whole || !duration ? 1 : Math.min(1, (position + BUFFER_AHEAD) / duration);
+    try {
+      if (settle) await Promise.race([download.reach(1), sleep(WHOLE_FILE_WAIT)]);
+      if (download.loaded < enough) update({ loading: true });
+      await download.reach(enough);
+    } catch {
+      // 下载中断，换个音源接着放
+      if (!signal.aborted) void switchSource();
+      return;
+    }
+    // 等待期间切歌了，或又拖到了别处
+    if (signal.aborted || progress.position !== position) return;
+  }
+
+  current.opened = download ? download.loaded : 1;
+  current.opening = true;
+  player.replace({ uri, headers });
+  if (position > 0) void player.seekTo(position);
+  if (state.playing) player.play();
+}
+
+function onStatus(status: AudioStatus) {
+  // 正在换歌或等待下载，这是之前留下的状态
+  if (!source?.opened) return;
+  if (status.error) return void onPlaybackError();
+
+  if (source.opening) {
+    // 刚打开时可能还会收到之前的暂停状态，和想要的状态一致才算加载好
+    const ready = status.isLoaded && status.playing === state.playing;
+    if (!ready && !status.didJustFinish) return;
+    source.opening = false;
+    skips = 0;
+    if (state.loading) update({ loading: false });
+  }
+
+  if (status.didJustFinish) {
+    // 播到了打开时的末尾，后面的部分这时多半已经下载好
+    if (source.opened < 1) return void open(status.currentTime);
+    return onFinish();
+  }
+  // 在锁屏上暂停、拔掉耳机、被电话打断
+  if (status.playing !== state.playing) update({ playing: status.playing });
+  // 没下完时播放器估算的总时长不准
+  updateProgress(status.currentTime, source.opened < 1 ? undefined : status.duration);
+}
+
+function onFinish() {
+  const index = state.mode === "one" ? state.index : neighbor(1);
+  if (index === state.index) restart();
+  else goTo(index);
+}
+
+/** 当前歌曲从头播放，不用重新请求 */
+function restart() {
+  if (source?.opened) {
+    // 放完后会先收到一次暂停状态，等真正开始播放再更新界面
+    source.opening = true;
+    update({ playing: true });
+    void getAudio().seekTo(0);
+    getAudio().play();
+    updateProgress(0);
+  } else {
+    seek(0);
+    resume();
+  }
+}
+
+/** 按播放模式，往前或往后一首在队列里的位置。单曲循环时手动切歌，和列表循环一样 */
+function neighbor(step: 1 | -1) {
+  const { queue, index, mode } = state;
+  if (mode === "shuffle") {
+    const current = entityKey(queue[index]);
+    const key = step === 1 ? shuffled.next(current) : shuffled.previous(current);
+    return queue.findIndex((item) => entityKey(item) === key);
+  }
+  // 最后一首的下一首是第一首；第一首的上一首是它自己，即从头播放
+  return step === 1 ? (index + 1) % queue.length : Math.max(0, index - 1);
+}
+
+/** 播放器打不开音频 */
+async function onPlaybackError() {
+  const track = currentTrack();
+  if (!source || !track) return;
+  const { opened, providerKey } = source;
+  // 有些格式要下载完整才能播放
+  if (opened < 1) return open(progress.position, { whole: true });
+
+  // 文件损坏，不能留在缓存里
+  source = undefined;
+  await removeCached(track.ref, wantedQuality()).catch(warn);
+  // 等待期间可能已经切歌
+  if (track !== currentTrack() || source) return;
+  if (providerKey) tried.add(providerKey);
+  void load({ position: progress.position });
+}
+
+/** 当前音源中途断了，换一个从同样的位置接着放 */
+async function switchSource() {
+  if (source?.providerKey) tried.add(source.providerKey);
+  await load({ position: progress.position });
+}
+
+function fail(error: unknown) {
+  const track = currentTrack();
+  const { message } = error as Error;
+  const kind = error instanceof PlayError ? error.kind : undefined;
+
+  source = undefined;
+  if (kind === "missing" && skips < Math.min(MAX_SKIPS, state.queue.length - 1)) {
+    skips++;
+    goTo(neighbor(1));
+    notify(`“${track?.title}”无法播放，已跳到下一首`);
+    return;
+  }
+  skips = 0;
+  update({
+    playing: false,
+    loading: false,
+    notice: { text: message, action: kind === "auth" ? "settings" : "retry" },
+  });
+}
+
+/** 显示几秒后自动消失的提示 */
+function notify(text: string) {
+  const notice = { text };
+  update({ notice });
+  setTimeout(() => {
+    if (state.notice === notice) update({ notice: undefined });
+  }, NOTICE_TIME);
+}
+
+function goTo(index: number) {
+  tried = new Set();
+  update({ index, notice: undefined });
+  void load();
+}
+
+/** 锁屏和通知栏上的播放控制。安卓上还要靠它才能在后台长时间播放 */
+function showOnLockScreen() {
+  const track = currentTrack();
+  // Expo Go 里没有所需的后台服务，调用会报错。要在自己打包的 App 里才有效
+  if (!track || isRunningInExpoGo()) return;
+  askNotificationPermission();
+  const { title, subtitle, metadata } = track;
+  getAudio().setActiveForLockScreen(
+    true,
+    {
+      title,
+      artist: metadata?.artists.join("、") || subtitle,
+      albumTitle: metadata?.album?.title,
+      artworkUrl: metadata?.artworkUrl,
+    },
+    { showPreviousTrack: true, showNextTrack: true },
+  );
+}
+
+let asked = false;
+
+/** 安卓 13 起，通知要用户允许才会显示。第一次播放时询问，拒绝了也能正常播放 */
+function askNotificationPermission() {
+  if (asked || Platform.OS !== "android") return;
+  asked = true;
+  requestNotificationPermissionsAsync().catch(warn);
+}
+
+const sleep = (ms: number) =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
+function warn(error: unknown) {
+  console.warn("播放器出错", error);
+  return undefined;
+}
+
+/** 点歌：放到队列第一首并立即播放，之后从上往下接着放。已经在队列里的移到第一首 */
+export function playTrack(track: ContentEntity) {
+  const key = entityKey(track);
+  const current = currentTrack();
+  const queue = [track, ...state.queue.filter((item) => entityKey(item) !== key)];
+  shuffled.insert(key, current && entityKey(current));
+  if (current && entityKey(current) === key) {
+    update({ queue, index: 0 });
+    resume();
+  } else {
+    update({ queue });
+    start(0);
+  }
+}
+
+/** 播放队列里的第 index 首，不改变顺序 */
+export function playAt(index: number) {
+  if (index === state.index) return resume();
+  shuffled.insert(entityKey(state.queue[index]), entityKey(state.queue[state.index]));
+  start(index);
+}
+
+/** 点的就是当前歌曲，从现在的进度接着放 */
+function resume() {
+  if (!state.playing) toggle();
+}
+
+function start(index: number) {
+  skips = 0;
+  update({ playing: true });
+  goTo(index);
+}
+
+export function toggle() {
+  const playing = !state.playing;
+  update({ playing });
+  if (source?.opened) {
+    if (playing) getAudio().play();
+    else getAudio().pause();
+  } else if (playing && !state.loading) {
+    retry();
+  }
+}
+
+export function next() {
+  if (state.queue.length > 0) skipTo(neighbor(1));
+}
+
+export function previous() {
+  if (state.queue.length > 0) skipTo(neighbor(-1));
+}
+
+function skipTo(index: number) {
+  if (index === state.index) restart();
+  else start(index);
+}
+
+/** 换成下一种播放模式并返回，不影响正在播放的歌 */
+export function switchMode() {
+  const mode = modeAfter(state.mode);
+  saveMode(mode);
+  const track = currentTrack();
+  if (mode === "shuffle" && track) shuffled.reset(state.queue.map(entityKey), entityKey(track));
+  update({ mode });
+  return mode;
+}
+
+export function retry() {
+  tried = new Set();
+  update({ playing: true, notice: undefined });
+  void load({ position: progress.position });
+}
+
+export function seek(position: number) {
+  const { duration } = progress;
+  if (!source) {
+    // 还没有加载，之后从这里开始
+    updateProgress(position, duration);
+    return;
+  }
+  // 留一点余量，避免跳过去马上又播到末尾
+  const reachable = source.opened === 1 || (position + 1) / duration < source.opened;
+  if (source.opening || !reachable) return void open(position);
+  void getAudio().seekTo(position);
+  updateProgress(position, duration);
+}
+
+/** 换音质，从当前位置接着放。之后的歌也用这一档 */
+export function setQuality(quality: string) {
+  getStorage().setItem(QUALITY_KEY, quality);
+  if (quality === state.quality) return;
+  tried = new Set();
+  update({ notice: undefined });
+  // 还没有开始播放，等点了播放再加载
+  if (!source && !state.loading) return update({ quality });
+  void load({ position: progress.position, announce: true });
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export function usePlayer() {
+  const current = useSyncExternalStore(
+    subscribe,
+    () => state,
+    () => initial,
+  );
+  const { queue, index } = current;
+  return {
+    ...current,
+    track: queue[index] as ContentEntity | undefined,
+  };
+}
+
+/** 播放进度，每半秒更新一次。和 usePlayer 分开，避免整个页面跟着刷新 */
+export function useProgress() {
+  return useSyncExternalStore(
+    subscribe,
+    () => progress,
+    () => progress,
+  );
+}

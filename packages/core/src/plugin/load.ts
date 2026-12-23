@@ -37,9 +37,9 @@ export async function loadPlugin(code: string, host: PluginHost): Promise<Loaded
 
   return {
     manifest,
-    providers: (manifest.provides?.providers ?? []).flatMap(({ id, name }) => {
+    providers: (manifest.provides?.providers ?? []).flatMap(({ id, name, qualities = [] }) => {
       const impl = providers.get(id);
-      return impl ? [{ pluginId: manifest.id, id, name, impl }] : [];
+      return impl ? [{ pluginId: manifest.id, id, name, qualities, impl }] : [];
     }),
     dispose,
   };

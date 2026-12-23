@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "mobile",
+    "name": "tt-music",
     "slug": "tt-music",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -16,6 +16,8 @@
       }
     },
     "android": {
+      "package": "com.ttmusic.app",
+      "permissions": ["android.permission.POST_NOTIFICATIONS"],
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -30,6 +32,14 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": true
+        }
+      ],
       [
         "expo-splash-screen",
         {

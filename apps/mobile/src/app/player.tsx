@@ -1,13 +1,193 @@
-import { Blank } from "@/components/blank";
-import { NavBar } from "@/components/nav-bar";
-import { Screen } from "@/components/screen";
+import { useRouter } from "expo-router";
+import ChevronDown from "lucide-react-native/icons/chevron-down";
+import CircleAlert from "lucide-react-native/icons/circle-alert";
+import ListMusic from "lucide-react-native/icons/list-music";
+import Pause from "lucide-react-native/icons/pause";
+import Play from "lucide-react-native/icons/play";
+import Repeat from "lucide-react-native/icons/repeat";
+import Repeat1 from "lucide-react-native/icons/repeat-1";
+import Shuffle from "lucide-react-native/icons/shuffle";
+import SkipBack from "lucide-react-native/icons/skip-back";
+import SkipForward from "lucide-react-native/icons/skip-forward";
+import { useState } from "react";
+import { ActivityIndicator, Pressable, Text, useWindowDimensions, View } from "react-native";
 
-// 占位，页面还没做
+import { Blank } from "@/components/blank";
+import { Cover } from "@/components/cover";
+import { Icon } from "@/components/icon";
+import { Backdrop } from "@/components/player/backdrop";
+import { QueueSheet } from "@/components/player/queue-sheet";
+import { SeekBar } from "@/components/player/seek-bar";
+import { Screen } from "@/components/screen";
+import { Toast, useToast } from "@/components/toast";
+import { next, type Notice, previous, retry, switchMode, toggle, usePlayer } from "@/player/player";
+import { useColors } from "@/theme/use-colors";
+
 export default function PlayerScreen() {
+  const router = useRouter();
+  const { track, notice } = usePlayer();
+  const { toast, showToast } = useToast();
+  const { width, height } = useWindowDimensions();
+  // 屏幕小时跟着缩小，给下面的歌名和控制栏留出位置
+  const coverSize = Math.min(288, width * 0.74, height * 0.38);
+
   return (
-    <Screen className="pt-safe pb-safe">
-      <NavBar title="播放" />
-      <Blank title="这个页面还没有做" />
+    <Screen glow="70%" className="pt-safe pb-safe">
+      <Backdrop url={track?.metadata?.artworkUrl} />
+      <View className="row min-h-13 px-2">
+        <Pressable
+          role="button"
+          aria-label="收起"
+          className="size-hit center active:opacity-55"
+          // 直接从链接打开时没有上一页，回到首页
+          onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
+        >
+          <Icon as={ChevronDown} className="size-5.5" />
+        </Pressable>
+      </View>
+
+      {track ? (
+        <>
+          <View className="min-h-0 flex-1 center px-8">
+            <View
+              className="rounded-sheet"
+              style={{
+                width: coverSize,
+                height: coverSize,
+                boxShadow: "0 16px 36px rgba(0, 0, 0, 0.28)",
+              }}
+            >
+              <Cover url={track.metadata?.artworkUrl} className="size-full rounded-sheet" />
+            </View>
+            <Toast toast={toast} />
+          </View>
+          <View className="gap-1 px-8 pb-5">
+            <Text
+              accessibilityRole="header"
+              numberOfLines={2}
+              className="text-center text-[18px] leading-[25px] font-semibold text-foreground"
+            >
+              {track.title}
+            </Text>
+            <Text numberOfLines={1} className="text-center text-sub text-muted-foreground">
+              {track.metadata?.artists.join("、") || track.subtitle}
+            </Text>
+          </View>
+          {notice ? <NoticeBar notice={notice} /> : null}
+          <SeekBar />
+          <Controls showToast={showToast} />
+        </>
+      ) : (
+        <Blank title="没有正在播放的歌曲" />
+      )}
     </Screen>
+  );
+}
+
+type ToastProps = Pick<ReturnType<typeof useToast>, "showToast">;
+
+const modes = {
+  list: { icon: Repeat, label: "列表循环" },
+  one: { icon: Repeat1, label: "单曲循环" },
+  shuffle: { icon: Shuffle, label: "随机播放" },
+};
+
+/** 点一下换一种播放模式 */
+function ModeButton({ showToast }: ToastProps) {
+  const { mode } = usePlayer();
+  const { icon, label } = modes[mode];
+  return (
+    <Pressable
+      role="button"
+      aria-label={`播放模式：${label}`}
+      className="size-hit center active:opacity-55"
+      onPress={() => {
+        const switched = modes[switchMode()];
+        showToast({ text: switched.label, icon: switched.icon });
+      }}
+    >
+      <Icon as={icon} className="size-5 text-muted-foreground" />
+    </Pressable>
+  );
+}
+
+function NoticeBar({ notice }: { notice: Notice }) {
+  const router = useRouter();
+  const actions = {
+    retry: { title: "重试", onPress: retry },
+    settings: { title: "去检查", onPress: () => router.navigate("/mine") },
+  };
+  const action = notice.action && actions[notice.action];
+
+  return (
+    <View role="alert" className="row mx-8 mb-1 min-h-11 gap-2 rounded-control bg-muted px-3">
+      <Icon as={CircleAlert} className="size-4.5 text-muted-foreground" />
+      <Text className="flex-1 py-2 text-sub text-foreground">{notice.text}</Text>
+      {action ? (
+        <Pressable
+          role="button"
+          className="min-h-hit center px-1 active:opacity-55"
+          onPress={action.onPress}
+        >
+          <Text className="text-sub font-semibold text-primary">{action.title}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+function Controls({ showToast }: ToastProps) {
+  const { playing, loading } = usePlayer();
+  const colors = useColors();
+  const [queueOpen, setQueueOpen] = useState(false);
+
+  return (
+    <View className="between px-5 pt-4 pb-9">
+      <ModeButton showToast={showToast} />
+      <SkipButton icon={SkipBack} label="上一首" onPress={previous} />
+      <Pressable
+        role="button"
+        aria-label={playing ? "暂停" : "播放"}
+        aria-busy={loading}
+        className="size-14 center rounded-full bg-primary active:opacity-55"
+        onPress={toggle}
+      >
+        {loading && playing ? (
+          <ActivityIndicator color={colors["primary-foreground"]} />
+        ) : (
+          <Icon as={playing ? Pause : Play} solid className="size-6 text-primary-foreground" />
+        )}
+      </Pressable>
+      <SkipButton icon={SkipForward} label="下一首" onPress={next} />
+      <Pressable
+        role="button"
+        aria-label="播放队列"
+        className="size-hit center active:opacity-55"
+        onPress={() => setQueueOpen(true)}
+      >
+        <Icon as={ListMusic} className="size-5 text-muted-foreground" />
+      </Pressable>
+
+      {queueOpen ? <QueueSheet onClose={() => setQueueOpen(false)} /> : null}
+    </View>
+  );
+}
+
+type SkipButtonProps = {
+  icon: typeof SkipBack;
+  label: string;
+  onPress: () => void;
+};
+
+function SkipButton({ icon, label, onPress }: SkipButtonProps) {
+  return (
+    <Pressable
+      role="button"
+      aria-label={label}
+      className="size-hit center active:opacity-55"
+      onPress={onPress}
+    >
+      <Icon as={icon} solid className="size-6" />
+    </Pressable>
   );
 }

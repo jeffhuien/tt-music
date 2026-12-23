@@ -41,3 +41,7 @@ example
 # generated native folders
 /ios
 /android
+
+# 测试签名，换掉后已安装的 App 无法覆盖更新
+signing/
+credentials.json

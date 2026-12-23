@@ -5,6 +5,7 @@ import { View } from "react-native";
 import { BackButton } from "@/components/back-button";
 import { Blank } from "@/components/blank";
 import { Button } from "@/components/button";
+import { MiniPlayerDock } from "@/components/mini-player";
 import { Screen } from "@/components/screen";
 import { SearchBox } from "@/components/search/search-box";
 import { searcher, type SearchKind, SearchResults } from "@/components/search/search-results";
@@ -73,6 +74,7 @@ export default function SearchScreen() {
           <Button primary title="去安装插件" onPress={() => router.navigate("/mine")} />
         </Blank>
       )}
+      <MiniPlayerDock />
     </Screen>
   );
 }

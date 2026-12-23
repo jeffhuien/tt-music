@@ -1,0 +1,133 @@
+diff --git a/android/src/main/java/expo/modules/audio/AudioPlayer.kt b/android/src/main/java/expo/modules/audio/AudioPlayer.kt
+index fb2d0b57fb8718df04e5c073b70837b2658f2c16..d646bb6696b023bd036bcfcc4e71d8463e74662e 100644
+--- a/android/src/main/java/expo/modules/audio/AudioPlayer.kt
++++ b/android/src/main/java/expo/modules/audio/AudioPlayer.kt
+@@ -23,6 +23,8 @@ import java.lang.ref.WeakReference
+ 
+ private const val PLAYBACK_STATUS_UPDATE = "playbackStatusUpdate"
+ private const val AUDIO_SAMPLE_UPDATE = "audioSampleUpdate"
++private const val REMOTE_NEXT_TRACK = "remoteNextTrack"
++private const val REMOTE_PREVIOUS_TRACK = "remotePreviousTrack"
+ private const val SEEK_JUMP_INTERVAL_MS: Long = 10_000
+ 
+ @UnstableApi
+@@ -69,6 +71,18 @@ class AudioPlayer(
+   override var mediaSession: MediaSession = buildBasicMediaSession(context, ref) { requestPlay() }
+   override val serviceConnection = AudioPlaybackServiceConnection(WeakReference(this), appContext)
+ 
++  // The queue is managed in JS, so the track buttons only notify it.
++  override val supportsNextTrack = true
++  override val supportsPreviousTrack = true
++
++  override fun nextTrack() {
++    emit(REMOTE_NEXT_TRACK)
++  }
++
++  override fun previousTrack() {
++    emit(REMOTE_PREVIOUS_TRACK)
++  }
++
+   override val isLive: Boolean
+     get() = ref.isCurrentMediaItemLive
+ 
+diff --git a/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt b/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
+index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..b7fbafb3ec40fb63c25429ff00490412d3d8baab 100644
+--- a/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
++++ b/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
+@@ -419,8 +419,29 @@ class AudioControlsService : MediaSessionService() {
+         seekTo((currentPosition - backwardMs).coerceAtLeast(0))
+       }
+ 
++      // Headset buttons and other controllers call these instead of the custom session commands.
++      override fun seekToNext() = playable.nextTrack()
++
++      override fun seekToNextMediaItem() = playable.nextTrack()
++
++      override fun seekToPrevious() = playable.previousTrack()
++
++      override fun seekToPreviousMediaItem() = playable.previousTrack()
++
++      override fun isCommandAvailable(command: Int): Boolean = availableCommands.contains(command)
++
+       override fun getAvailableCommands(): Player.Commands {
++        val canGoNext = playable.supportsNextTrack && options?.showNextTrack == true
++        val canGoPrevious = playable.supportsPreviousTrack && options?.showPreviousTrack == true
+         val commands = super.getAvailableCommands().buildUpon()
++          .remove(Player.COMMAND_SEEK_TO_NEXT)
++          .remove(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
++          .remove(Player.COMMAND_SEEK_TO_PREVIOUS)
++          .remove(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
++          .addIf(Player.COMMAND_SEEK_TO_NEXT, canGoNext)
++          .addIf(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM, canGoNext)
++          .addIf(Player.COMMAND_SEEK_TO_PREVIOUS, canGoPrevious)
++          .addIf(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM, canGoPrevious)
+         if (isLive) {
+           commands.remove(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
+         }
+diff --git a/build/AudioModule.types.d.ts b/build/AudioModule.types.d.ts
+index 0d63c9b949cfae7a101902fc3bb70fcf46094f68..ab5f700df9b97a38b46ebf7339b3904c50804ca3 100644
+--- a/build/AudioModule.types.d.ts
++++ b/build/AudioModule.types.d.ts
+@@ -222,6 +222,10 @@ export type AudioEvents = {
+     playbackStatusUpdate(status: AudioStatus): void;
+     /** Fired when audio sampling is enabled and new sample data is available. */
+     audioSampleUpdate(data: AudioSample): void;
++    /** Fired when the next track button on the lock screen or a headset is pressed. */
++    remoteNextTrack(): void;
++    /** Fired when the previous track button on the lock screen or a headset is pressed. */
++    remotePreviousTrack(): void;
+ };
+ export declare class AudioRecorder extends SharedObject<RecordingEvents> {
+     /**
+diff --git a/ios/AudioPlayer.swift b/ios/AudioPlayer.swift
+index 0f68a52003416eb0e7be03d44dba1be76cd38116..60c855ff0175eb4b75766038090f5d99082d082f 100644
+--- a/ios/AudioPlayer.swift
++++ b/ios/AudioPlayer.swift
+@@ -3,6 +3,8 @@ import Combine
+ 
+ private enum AudioConstants {
+   static let playbackStatus = "playbackStatusUpdate"
++  static let remoteNextTrack = "remoteNextTrack"
++  static let remotePreviousTrack = "remotePreviousTrack"
+   static let audioSample = "audioSampleUpdate"
+ }
+ 
+@@ -35,6 +37,23 @@ public class AudioPlayer: SharedRef<AVPlayer>, Playable, LockScreenPlayable {
+   }
+   var onRelease: (() -> Void)?
+ 
++  // The queue is managed in JS, so the track buttons only notify it.
++  var supportsNextTrack: Bool {
++    true
++  }
++
++  var supportsPreviousTrack: Bool {
++    true
++  }
++
++  func nextTrack() {
++    self.emit(event: AudioConstants.remoteNextTrack)
++  }
++
++  func previousTrack() {
++    self.emit(event: AudioConstants.remotePreviousTrack)
++  }
++
+   var isLooping = false {
+     didSet {
+       guard isLooping != oldValue else {
+diff --git a/src/AudioModule.types.ts b/src/AudioModule.types.ts
+index 3194a8ebd1b91793d03a1692c563b5d2e83c2738..c9c4add91e2d38a16ccc5502bee06ca1969e8be4 100644
+--- a/src/AudioModule.types.ts
++++ b/src/AudioModule.types.ts
+@@ -281,6 +281,10 @@ export type AudioEvents = {
+   playbackStatusUpdate(status: AudioStatus): void;
+   /** Fired when audio sampling is enabled and new sample data is available. */
+   audioSampleUpdate(data: AudioSample): void;
++  /** Fired when the next track button on the lock screen or a headset is pressed. */
++  remoteNextTrack(): void;
++  /** Fired when the previous track button on the lock screen or a headset is pressed. */
++  remotePreviousTrack(): void;
+ };
+ 
+ export declare class AudioRecorder extends SharedObject<RecordingEvents> {

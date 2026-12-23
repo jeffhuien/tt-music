@@ -1,6 +1,8 @@
 /** useColors 能取到的颜色，需要更多时在这里加 */
 export const colorNames = [
   "primary",
+  "track",
+  "primary-foreground",
   "background",
   "foreground",
   "muted",

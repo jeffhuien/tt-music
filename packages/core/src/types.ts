@@ -43,6 +43,8 @@ export interface TrackMetadata {
   album?: { id?: string; title: string };
   /** 从低到高 */
   qualities?: string[];
+  /** 各音质的文件大小，如 { "320k": "9.5 MB" } */
+  qualitySizeLabels?: Record<string, string>;
   artworkUrl?: string;
   durationMs?: number;
 }
@@ -150,6 +152,8 @@ export interface Provider {
   pluginId: string;
   id: string;
   name: string;
+  /** 支持的音质，从低到高 */
+  qualities: string[];
   impl: ProviderImpl;
 }
 

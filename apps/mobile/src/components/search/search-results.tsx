@@ -1,14 +1,14 @@
 import type { ContentEntity, Provider } from "@repo/core";
-import { FlatList, Text, View } from "react-native";
+import { FlatList, View } from "react-native";
 
 import { Blank } from "@/components/blank";
 import { Button } from "@/components/button";
-import { Cover } from "@/components/cover";
 import { LoadMore } from "@/components/load-more";
 import { PlaylistGrid, PlaylistGridSkeleton } from "@/components/playlist-grid";
 import { Skeleton } from "@/components/skeleton";
-import { formatDuration } from "@/lib/format-duration";
+import { TrackRow } from "@/components/track-row";
 import { entityKey, usePages } from "@/music/use-pages";
+import { playTrack, usePlayer } from "@/player/player";
 
 export type SearchKind = "track" | "playlist";
 
@@ -22,6 +22,8 @@ export function SearchResults({ provider, kind, query }: SearchResultsProps) {
   const { state, retry, loadMore } = usePages((cursor, op) =>
     searcher(provider, kind)!.search!({ query, kinds: [kind], filters: {}, cursor, limit: 30 }, op),
   );
+
+  const { track } = usePlayer();
 
   if (state.status === "loading") return <SearchSkeleton kind={kind} />;
 
@@ -66,7 +68,12 @@ export function SearchResults({ provider, kind, query }: SearchResultsProps) {
       keyExtractor={entityKey}
       contentContainerClassName="pb-safe"
       renderItem={({ item }) => (
-        <TrackRow track={item} mixed={item.ref.providerId !== provider.id} />
+        <TrackRow
+          track={item}
+          current={track !== undefined && entityKey(track) === entityKey(item)}
+          showSource={item.ref.providerId !== provider.id}
+          onPress={() => playTrack(item)}
+        />
       )}
       {...listProps}
     />
@@ -79,36 +86,6 @@ const join = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(" 
 function playlistDetail({ subtitle, playlist }: ContentEntity) {
   const count = playlist?.trackCount ? `${playlist.trackCount} 首` : undefined;
   return join(count, playlist?.author || subtitle);
-}
-
-/** 播放器还没做，暂时不能点 */
-function TrackRow({ track, mixed }: { track: ContentEntity; mixed: boolean }) {
-  const { title, subtitle, metadata } = track;
-  const artists = metadata?.artists.join("、");
-  const duration = metadata?.durationMs ?? track.durationMs;
-  // 聚合音源的 subtitle 里带有平台名
-  const text = mixed && subtitle ? subtitle : join(artists || subtitle, metadata?.album?.title);
-
-  return (
-    <View className="row min-h-16 gap-3 px-gutter py-2">
-      <Cover url={metadata?.artworkUrl} className="size-12 rounded-[6px]" />
-      <View className="flex-1">
-        <Text numberOfLines={1} className="text-body text-foreground">
-          {title}
-        </Text>
-        {text ? (
-          <Text numberOfLines={1} className="text-sub text-muted-foreground">
-            {text}
-          </Text>
-        ) : null}
-      </View>
-      {duration ? (
-        <Text className="text-sub text-muted-foreground tabular-nums">
-          {formatDuration(duration)}
-        </Text>
-      ) : null}
-    </View>
-  );
 }
 
 function SearchSkeleton({ kind }: { kind: SearchKind }) {

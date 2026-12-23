@@ -22,7 +22,9 @@ export default function RootLayout() {
     <SafeAreaListener onChange={({ insets }) => Uniwind.updateInsets(insets)}>
       <NavigationTheme>
         <AnimatedSplashOverlay />
-        <Stack screenOptions={{ headerShown: false }} />
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="player" options={{ animation: "slide_from_bottom" }} />
+        </Stack>
       </NavigationTheme>
     </SafeAreaListener>
   );
