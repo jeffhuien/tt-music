@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>播放页 · tt-music 设计稿</title>
+    <link rel="stylesheet" href="assets/tokens.css" />
+    <link rel="stylesheet" href="assets/app.css" />
+    <script src="assets/app.js" defer></script>
+  </head>
+  <body data-default="default">
+    <div class="phone player">
+      <div class="status" aria-hidden="true"><span>9:41</span><i></i></div>
+      <header class="nav">
+        <a class="iconbtn" href="home.html" aria-label="收起"
+          ><svg class="icon" data-lucide="chevron-down" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" /></svg></a
+        ><span></span><span></span>
+      </header>
+      <div class="song" data-state="default limited auth quality queue">
+        <img class="cover" src="assets/covers/01.svg" alt="专辑封面" loading="lazy" />
+        <div style="min-width: 0">
+          <h1 class="clip">晚风经过第七站</h1>
+          <p class="sub clip" style="font-size: 15px">林屿</p>
+        </div>
+      </div>
+      <div
+        class="lyrics"
+        data-state="default limited auth quality queue"
+        tabindex="0"
+        aria-label="歌词"
+      >
+        <p data-t="0">末班地铁开过了河</p>
+        <p data-t="12">车窗里坐着另一个我</p>
+        <p data-t="24">站名一个一个念过</p>
+        <p data-t="36">没有哪一个 叫作不舍</p>
+        <p data-t="48">晚风经过第七站</p>
+        <p data-t="60">替我把外套轻轻掀开一半</p>
+        <p data-t="72">你说过的那家小店</p>
+        <p data-t="84">灯还亮着 门却虚掩</p>
+        <p data-t="98">晚风经过第七站</p>
+        <p data-t="110">有人下车 有人继续向前</p>
+        <p data-t="124">我把口袋里的零钱</p>
+        <p data-t="136">换成一首歌的时间</p>
+        <p data-t="150">如果你也刚好失眠</p>
+        <p data-t="162">就当我 从你楼下经过一遍</p>
+        <p data-t="178">末班地铁开过了河</p>
+        <p data-t="192">天快亮了 我也快到了</p>
+      </div>
+      <div class="nolyric" data-state="nolyric">
+        <img class="cover" src="assets/covers/01.svg" alt="专辑封面" loading="lazy" />
+        <div style="text-align: center">
+          <h1 style="font-size: 20px; font-weight: 700">晚风经过第七站</h1>
+          <p class="sub" style="font-size: 15px">林屿</p>
+          <p class="sub" style="margin-top: 12px">暂无歌词</p>
+        </div>
+      </div>
+      <div class="notice" data-state="limited" role="status">
+        <svg
+          class="icon sm"
+          data-lucide="circle-exclamation-point"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" x2="12" y1="8" y2="12" />
+          <line x1="12" x2="12.01" y1="16" y2="16" /></svg
+        ><span>请求过于频繁，12 秒后自动重试</span>
+      </div>
+      <div class="notice" data-state="auth" role="alert">
+        <svg
+          class="icon sm"
+          data-lucide="circle-exclamation-point"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" x2="12" y1="8" y2="12" />
+          <line x1="12" x2="12.01" y1="16" y2="16" /></svg
+        ><span>卡密无效或已过期，无法播放</span><a class="textbtn" href="plugin.html">去检查</a>
+      </div>
+      <div class="progress">
+        <input id="seek" type="range" min="0" max="248" value="86" aria-label="播放进度" />
+        <div><span id="now">1:26</span><span>4:08</span></div>
+      </div>
+      <div class="controls">
+        <button class="quality" data-go="quality" aria-label="切换音质">320k</button
+        ><button class="iconbtn" aria-label="上一首">
+          <svg
+            class="icon solid big"
+            data-lucide="skip-back"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path
+              d="M17.971 4.285A2 2 0 0 1 21 6v12a2 2 0 0 1-3.029 1.715l-9.997-5.998a2 2 0 0 1-.003-3.432z"
+            />
+            <path d="M3 20V4" />
+          </svg></button
+        ><button class="play" data-play aria-label="暂停">
+          <svg
+            class="icon solid big i-pause"
+            data-lucide="pause"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <rect x="14" y="3" width="5" height="18" rx="1" />
+            <rect x="5" y="3" width="5" height="18" rx="1" /></svg
+          ><svg
+            class="icon solid big i-play"
+            data-lucide="play"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            hidden
+          >
+            <path
+              d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"
+            />
+          </svg></button
+        ><button class="iconbtn" aria-label="下一首">
+          <svg
+            class="icon solid big"
+            data-lucide="skip-forward"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path d="M21 4v16" />
+            <path
+              d="M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z"
+            />
+          </svg></button
+        ><button class="iconbtn" aria-label="播放队列" data-go="queue">
+          <svg class="icon" data-lucide="list-music" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M16 5H3" />
+            <path d="M11 12H3" />
+            <path d="M11 19H3" />
+            <path d="M21 16V5" />
+            <circle cx="18" cy="16" r="3" />
+          </svg>
+        </button>
+      </div>
+      <div class="overlay" data-state="quality">
+        <section class="sheet" role="dialog" aria-modal="true" aria-label="音质">
+          <header>
+            <h2>音质</h2>
+            <button class="iconbtn" aria-label="关闭" data-go="default">
+              <svg class="icon" data-lucide="x" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M18 6 6 18" />
+                <path d="m6 6 12 12" />
+              </svg>
+            </button>
+          </header>
+          <div class="list" role="radiogroup" aria-label="音质">
+            <button class="row radio" role="radio" aria-checked="false" data-value="128k">
+              <span class="main"
+                ><span class="name">标准</span><span class="sub">128k · 3.8 MB</span></span
+              ><svg class="icon check" data-lucide="check" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20 6 9 17l-5-5" />
+              </svg></button
+            ><button class="row radio" role="radio" aria-checked="true" data-value="320k">
+              <span class="main"
+                ><span class="name">高品质</span><span class="sub">320k · 9.5 MB</span></span
+              ><svg class="icon check" data-lucide="check" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20 6 9 17l-5-5" />
+              </svg></button
+            ><button class="row radio" role="radio" aria-checked="false" data-value="flac">
+              <span class="main"
+                ><span class="name">无损</span><span class="sub">flac · 27.4 MB</span></span
+              ><svg class="icon check" data-lucide="check" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20 6 9 17l-5-5" />
+              </svg></button
+            ><button class="row radio" role="radio" aria-checked="false" data-value="24bit">
+              <span class="main"
+                ><span class="name">Hi-Res</span><span class="sub">24bit · 52.1 MB</span></span
+              ><svg class="icon check" data-lucide="check" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+            </button>
+          </div>
+        </section>
+      </div>
+      <div class="overlay" data-state="queue">
+        <section class="sheet" role="dialog" aria-modal="true" aria-label="播放队列">
+          <header>
+            <h2>播放队列 <span class="muted" style="font-weight: 400">128</span></h2>
+            <button class="iconbtn" aria-label="关闭" data-go="default">
+              <svg class="icon" data-lucide="x" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M18 6 6 18" />
+                <path d="m6 6 12 12" />
+              </svg>
+            </button>
+          </header>
+          <div class="list">
+            <button class="row" data-track aria-current="true">
+              <img class="cover" src="assets/covers/01.svg" alt="" loading="lazy" /><span
+                class="main"
+                ><span class="name clip">晚风经过第七站</span
+                ><span class="sub clip">林屿 · 末班地铁</span></span
+              ><span class="end"
+                ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
+                ><span class="time">4:08</span></span
+              >
+            </button>
+            <button class="row" data-track aria-current="false">
+              <img class="cover" src="assets/covers/07.svg" alt="" loading="lazy" /><span
+                class="main"
+                ><span class="name clip">把夏天寄给你</span
+                ><span class="sub clip">周末海岸 · 把夏天寄给你</span></span
+              ><span class="end"
+                ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
+                ><span class="time">3:42</span></span
+              >
+            </button>
+            <button class="row" data-track aria-current="false">
+              <img class="cover" src="assets/covers/05.svg" alt="" loading="lazy" /><span
+                class="main"
+                ><span class="name clip">凌晨四点的便利店</span
+                ><span class="sub clip">陈知遥 · 城市失眠录</span></span
+              ><span class="end"
+                ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
+                ><span class="time">4:31</span></span
+              >
+            </button>
+            <button class="row" data-track aria-current="false">
+              <img class="cover" src="assets/covers/02.svg" alt="" loading="lazy" /><span
+                class="main"
+                ><span class="name clip">山谷回信</span
+                ><span class="sub clip">北野、苏木 · 回信</span></span
+              ><span class="end"
+                ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
+                ><span class="time">5:02</span></span
+              >
+            </button>
+            <button class="row" data-track aria-current="false">
+              <img class="cover" src="assets/covers/03.svg" alt="" loading="lazy" /><span
+                class="main"
+                ><span class="name clip">不下雨的星期三</span
+                ><span class="sub clip">许听澜 · 气象台</span></span
+              ><span class="end"
+                ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
+                ><span class="time">3:27</span></span
+              >
+            </button>
+            <button class="row" data-track aria-current="false">
+              <img class="cover" src="assets/covers/04.svg" alt="" loading="lazy" /><span
+                class="main"
+                ><span class="name clip">旧相机</span
+                ><span class="sub clip">何以舟 · 三十六张底片</span></span
+              ><span class="end"
+                ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
+                ><span class="time">3:55</span></span
+              >
+            </button>
+            <button class="row" data-track aria-current="false">
+              <img class="cover" src="assets/covers/06.svg" alt="" loading="lazy" /><span
+                class="main"
+                ><span class="name clip">向海的房间</span
+                ><span class="sub clip">林屿 · 末班地铁</span></span
+              ><span class="end"
+                ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
+                ><span class="time">4:16</span></span
+              >
+            </button>
+            <button class="row" data-track aria-current="false">
+              <img class="cover" src="assets/covers/09.svg" alt="" loading="lazy" /><span
+                class="main"
+                ><span class="name clip">月亮背面</span
+                ><span class="sub clip">沈星野 · 轨道之外</span></span
+              ><span class="end"
+                ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
+                ><span class="time">4:44</span></span
+              >
+            </button>
+            <button class="row" data-track aria-current="false">
+              <img class="cover" src="assets/covers/08.svg" alt="" loading="lazy" /><span
+                class="main"
+                ><span class="name clip">一百级台阶</span
+                ><span class="sub clip">陈知遥 · 城市失眠录</span></span
+              ><span class="end"
+                ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
+                ><span class="time">3:18</span></span
+              >
+            </button>
+            <button class="row" data-track aria-current="false">
+              <img class="cover" src="assets/covers/10.svg" alt="" loading="lazy" /><span
+                class="main"
+                ><span class="name clip">慢一点，再慢一点</span
+                ><span class="sub clip">周末海岸 · 慢一点</span></span
+              ><span class="end"
+                ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
+                ><span class="time">4:59</span></span
+              >
+            </button>
+            <button class="row" data-track aria-current="false">
+              <img class="cover" src="assets/covers/12.svg" alt="" loading="lazy" /><span
+                class="main"
+                ><span class="name clip">蓝色信号灯</span
+                ><span class="sub clip">无人电台 · 调频 98.6</span></span
+              ><span class="end"
+                ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
+                ><span class="time">3:36</span></span
+              >
+            </button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </body>
+</html>

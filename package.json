@@ -1,0 +1,29 @@
+{
+  "name": "tt-music",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "fmt": "oxfmt",
+    "fmt:check": "oxfmt --check",
+    "ui:add": "pnpm --filter web exec shadcn add"
+  },
+  "devDependencies": {
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
+    "turbo": "^2.11.17"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.30.1",
+      "onFail": "download"
+    }
+  },
+  "packageManager": "pnpm@12.30.1"
+}

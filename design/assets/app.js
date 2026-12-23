@@ -1,0 +1,171 @@
+// 仅用于设计稿演示：切换状态、主题、弹层。不是业务实现。
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const params = new URLSearchParams(location.search);
+const root = document.documentElement;
+
+// 主题：?theme=dark|light，默认跟随系统
+const setTheme = (t) => (root.dataset.theme = t);
+setTheme(
+  params.get("theme") ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"),
+);
+
+// 主题色：?accent=teal|blue|violet|rose|orange|graphite
+function setAccent(name) {
+  root.dataset.accent = name;
+  for (const b of $$("[data-accent-value]"))
+    b.setAttribute("aria-checked", b.dataset.accentValue === name);
+}
+setAccent(params.get("accent") ?? "teal");
+addEventListener("message", (e) => {
+  if (e.data?.theme) setTheme(e.data.theme);
+  if (e.data?.accent) setAccent(e.data.accent);
+});
+
+// 状态：data-state="a b" 的元素只在 a 或 b 状态显示
+function setState(name) {
+  document.body.dataset.current = name;
+  for (const el of $$("[data-state]")) el.hidden = !el.dataset.state.split(" ").includes(name);
+  if (name === "progress") runImport();
+  const link = $("#link");
+  if (link) {
+    link.parentElement.classList.toggle("bad", name === "error");
+    if (name === "error") {
+      link.value = "https://example.com/share/abc";
+      $("#start").disabled = false;
+    }
+  }
+}
+setState(params.get("state") ?? document.body.dataset.default ?? "default");
+
+let toastTimer;
+function toast(text) {
+  $(".toast")?.remove();
+  const el = Object.assign(document.createElement("div"), {
+    className: "toast",
+    textContent: text,
+  });
+  el.setAttribute("role", "status");
+  $(".phone").append(el);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.remove(), 2000);
+}
+
+document.addEventListener("click", (e) => {
+  const link = e.target.closest("a[href]");
+  if (link) {
+    // 页面之间跳转时保留主题
+    const url = new URL(link.href);
+    url.searchParams.set("theme", root.dataset.theme);
+    url.searchParams.set("accent", root.dataset.accent);
+    link.href = url.href;
+    return;
+  }
+  if (e.target.matches(".overlay")) return setState(document.body.dataset.default ?? "default");
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.fill) {
+    const i = $("#link");
+    i.value = b.dataset.fill;
+    i.dispatchEvent(new Event("input"));
+  }
+  if (b.role === "switch") b.setAttribute("aria-checked", b.ariaChecked !== "true");
+  if (b.role === "tab")
+    for (const t of $$("[role=tab]", b.parentElement)) t.setAttribute("aria-selected", t === b);
+  if (b.role === "radio") {
+    for (const r of $$("[role=radio]", b.parentElement)) r.setAttribute("aria-checked", r === b);
+    if ($(".quality")) $(".quality").textContent = b.dataset.value;
+  }
+  if (b.matches(".row[data-track]"))
+    for (const r of $$(".row[data-track]", b.parentElement))
+      r.setAttribute("aria-current", r === b);
+  if (b.dataset.accentValue) {
+    setAccent(b.dataset.accentValue);
+    // 在总览里点选时，同步到所有页面
+    if (parent !== window) parent.postMessage({ accent: b.dataset.accentValue }, "*");
+  }
+  if (b.dataset.play !== undefined) togglePlay();
+  if (b.dataset.reveal) {
+    const i = $(b.dataset.reveal);
+    i.type = i.type === "password" ? "text" : "password";
+    b.setAttribute("aria-pressed", i.type === "text");
+  }
+  if (b.dataset.once) {
+    b.textContent = b.dataset.once;
+    b.disabled = true;
+  }
+  if (b.dataset.clear) {
+    const i = $(b.dataset.clear);
+    i.value = "";
+    i.focus();
+  }
+  if (b.dataset.go) setState(b.dataset.go);
+  if (b.dataset.toast) toast(b.dataset.toast);
+});
+
+// 没有内容时不能提交
+for (const i of $$("[data-enables]")) {
+  const sync = () => ($(i.dataset.enables).disabled = !i.value.trim());
+  i.addEventListener("input", sync);
+}
+
+// ---------- 播放演示 ----------
+let playing = true;
+function togglePlay() {
+  playing = !playing;
+  for (const b of $$("[data-play]")) {
+    b.setAttribute("aria-label", playing ? "暂停" : "播放");
+    $(".i-pause", b).toggleAttribute("hidden", !playing);
+    $(".i-play", b).toggleAttribute("hidden", playing);
+  }
+}
+const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const seek = $("#seek");
+if (seek) {
+  const lines = $$(".lyrics p");
+  let last;
+  const render = () => {
+    const t = +seek.value;
+    seek.style.setProperty("--p", `${(t / seek.max) * 100}%`);
+    seek.setAttribute("aria-valuetext", fmt(t));
+    $("#now").textContent = fmt(t);
+    const on = lines.findLast((l) => +l.dataset.t <= t);
+    if (on === last) return;
+    last?.classList.remove("on");
+    on?.classList.add("on");
+    const box = $(".lyrics");
+    if (on)
+      box.scrollTo({
+        top: on.offsetTop - box.offsetTop - box.clientHeight * 0.36,
+        behavior:
+          last && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "auto",
+      });
+    last = on;
+  };
+  seek.addEventListener("input", render);
+  render();
+  setInterval(() => {
+    if (!playing || ["limited", "auth"].includes(document.body.dataset.current)) return;
+    seek.value = +seek.value >= +seek.max ? 0 : +seek.value + 1;
+    render();
+  }, 1000);
+}
+
+// ---------- 导入进度演示 ----------
+let importTimer;
+function runImport() {
+  if (params.has("still")) return;
+  let n = 0;
+  clearInterval(importTimer);
+  importTimer = setInterval(() => {
+    if (document.body.dataset.current !== "progress") return clearInterval(importTimer);
+    n = Math.min(128, n + 8);
+    $("#got").textContent = n;
+    $("[role=progressbar]").setAttribute("aria-valuenow", n);
+    $("#bar").style.transform = `scaleX(${n / 128})`;
+    if (n === 128) {
+      clearInterval(importTimer);
+      setTimeout(() => setState("done"), 300);
+    }
+  }, 180);
+}

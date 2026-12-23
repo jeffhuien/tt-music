@@ -1,0 +1,237 @@
+/*
+ * 设计变量。颜色全部是十六进制 / rgba，可以直接搬到 React Native。
+ * 6 套主题色 × 深浅两种模式：<html data-theme="light|dark" data-accent="teal|blue|violet|rose|orange|graphite">
+ *
+ * --glow-a / --glow-b 是右上角光晕的两种颜色，光晕的画法见 app.css 的 .phone::before
+ * --muted 是半透明的主题色，叠在光晕上也能融进去
+ */
+:root {
+  color-scheme: light;
+  --destructive: #c4161c;
+  --scrim: rgba(0, 0, 0, 0.42);
+
+  /* 间距 4 的倍数；页面左右边距固定 20 */
+  --gutter: 20px;
+  --radius: 12px;
+  --radius-cover: 10px;
+  --hit: 48px;
+
+  /* 字号：28 页面标题 / 20 分区与歌单名 / 17 导航 / 16 正文 / 13 辅助 / 12 标签 */
+  --text-title: 28px;
+  --text-heading: 20px;
+  --text-nav: 17px;
+  --text-body: 16px;
+  --text-sub: 13px;
+  --text-label: 12px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --destructive: #ff8078;
+  --scrim: rgba(0, 0, 0, 0.6);
+}
+
+/* 青绿 · 浅色 */
+:root,
+:root[data-accent="teal"] {
+  --primary: #02756f;
+  --primary-foreground: #ffffff;
+  --background: #ffffff;
+  --foreground: #0e1817;
+  --muted: rgba(2, 117, 111, 0.07);
+  --muted-foreground: #505e5d;
+  --popover: #ffffff;
+  --raised: #ffffff;
+  --border: #dce5e4;
+  --input: #bbcbc9;
+  --track: #c8d8d6;
+  --glow-a: #bdf3ed;
+  --glow-b: #d8f8e2;
+}
+
+/* 天蓝 · 浅色 */
+:root[data-accent="blue"] {
+  --primary: #0065c6;
+  --primary-foreground: #ffffff;
+  --background: #ffffff;
+  --foreground: #12161c;
+  --muted: rgba(0, 101, 198, 0.07);
+  --muted-foreground: #555b64;
+  --popover: #ffffff;
+  --raised: #ffffff;
+  --border: #dfe3e8;
+  --input: #c0c8d2;
+  --track: #cdd5df;
+  --glow-a: #d7e8ff;
+  --glow-b: #d3f6ff;
+}
+
+/* 藤紫 · 浅色 */
+:root[data-accent="violet"] {
+  --primary: #724ccd;
+  --primary-foreground: #ffffff;
+  --background: #ffffff;
+  --foreground: #16151c;
+  --muted: rgba(114, 76, 205, 0.07);
+  --muted-foreground: #5b5964;
+  --popover: #ffffff;
+  --raised: #ffffff;
+  --border: #e3e2e8;
+  --input: #c7c6d2;
+  --track: #d4d2df;
+  --glow-a: #e6e2fe;
+  --glow-b: #ffe6f8;
+}
+
+/* 莓粉 · 浅色 */
+:root[data-accent="rose"] {
+  --primary: #c51064;
+  --primary-foreground: #ffffff;
+  --background: #ffffff;
+  --foreground: #1c1315;
+  --muted: rgba(197, 16, 100, 0.07);
+  --muted-foreground: #64575a;
+  --popover: #ffffff;
+  --raised: #ffffff;
+  --border: #e9e0e2;
+  --input: #d2c3c6;
+  --track: #dfcfd3;
+  --glow-a: #fedce4;
+  --glow-b: #feeae0;
+}
+
+/* 暖橙 · 浅色 */
+:root[data-accent="orange"] {
+  --primary: #b14100;
+  --primary-foreground: #ffffff;
+  --background: #ffffff;
+  --foreground: #1c1410;
+  --muted: rgba(177, 65, 0, 0.07);
+  --muted-foreground: #655752;
+  --popover: #ffffff;
+  --raised: #ffffff;
+  --border: #e9e1de;
+  --input: #d3c3bd;
+  --track: #e1d0ca;
+  --glow-a: #ffded2;
+  --glow-b: #feecce;
+}
+
+/* 石墨 · 浅色 */
+:root[data-accent="graphite"] {
+  --primary: #292e37;
+  --primary-foreground: #ffffff;
+  --background: #ffffff;
+  --foreground: #151617;
+  --muted: rgba(41, 46, 55, 0.07);
+  --muted-foreground: #595b5d;
+  --popover: #ffffff;
+  --raised: #ffffff;
+  --border: #e2e3e4;
+  --input: #c6c7ca;
+  --track: #d3d4d7;
+  --glow-a: #e2e6ee;
+  --glow-b: #e9eff4;
+}
+
+/* 青绿 · 深色 */
+:root[data-theme="dark"][data-accent="teal"] {
+  --primary: #6dd2c9;
+  --primary-foreground: #011b19;
+  --background: #080f0e;
+  --foreground: #f1f6f6;
+  --muted: rgba(109, 210, 201, 0.1);
+  --muted-foreground: #aebfbd;
+  --popover: #121c1b;
+  --raised: #334745;
+  --border: #1f2c2a;
+  --input: #42504f;
+  --track: #354341;
+  --glow-a: #013d39;
+  --glow-b: #12301e;
+}
+
+/* 天蓝 · 深色 */
+:root[data-theme="dark"][data-accent="blue"] {
+  --primary: #91c1ff;
+  --primary-foreground: #091628;
+  --background: #0a0e12;
+  --foreground: #f3f5f8;
+  --muted: rgba(145, 193, 255, 0.1);
+  --muted-foreground: #b4bbc5;
+  --popover: #151a20;
+  --raised: #3a434f;
+  --border: #232931;
+  --input: #474e56;
+  --track: #3a4049;
+  --glow-a: #21354f;
+  --glow-b: #062e37;
+}
+
+/* 藤紫 · 深色 */
+:root[data-theme="dark"][data-accent="violet"] {
+  --primary: #bfb1ff;
+  --primary-foreground: #171227;
+  --background: #0d0d11;
+  --foreground: #f5f4f8;
+  --muted: rgba(191, 177, 255, 0.1);
+  --muted-foreground: #bab9c5;
+  --popover: #19181f;
+  --raised: #42404e;
+  --border: #292731;
+  --input: #4d4c56;
+  --track: #403e48;
+  --glow-a: #352f4d;
+  --glow-b: #372032;
+}
+
+/* 莓粉 · 深色 */
+:root[data-theme="dark"][data-accent="rose"] {
+  --primary: #ff9cb7;
+  --primary-foreground: #250e15;
+  --background: #110b0d;
+  --foreground: #f9f4f5;
+  --muted: rgba(255, 156, 183, 0.1);
+  --muted-foreground: #c5b6b9;
+  --popover: #1f1719;
+  --raised: #4f3d41;
+  --border: #312528;
+  --input: #56494c;
+  --track: #493c3f;
+  --glow-a: #4c2732;
+  --glow-b: #3d2013;
+}
+
+/* 暖橙 · 深色 */
+:root[data-theme="dark"][data-accent="orange"] {
+  --primary: #ffa37f;
+  --primary-foreground: #250f07;
+  --background: #120c09;
+  --foreground: #f9f4f2;
+  --muted: rgba(255, 163, 127, 0.1);
+  --muted-foreground: #c6b7b1;
+  --popover: #201714;
+  --raised: #503e37;
+  --border: #322621;
+  --input: #574a45;
+  --track: #493c38;
+  --glow-a: #4f2819;
+  --glow-b: #372504;
+}
+
+/* 石墨 · 深色 */
+:root[data-theme="dark"][data-accent="graphite"] {
+  --primary: #e2e5e9;
+  --primary-foreground: #141619;
+  --background: #0d0d0e;
+  --foreground: #f5f5f6;
+  --muted: rgba(226, 229, 233, 0.1);
+  --muted-foreground: #b9bbbd;
+  --popover: #19191b;
+  --raised: #414245;
+  --border: #28292b;
+  --input: #4c4d4f;
+  --track: #3e4042;
+  --glow-a: #30343b;
+  --glow-b: #242a2e;
+}

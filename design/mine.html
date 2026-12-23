@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>我的 · tt-music 设计稿</title>
+    <link rel="stylesheet" href="assets/tokens.css" />
+    <link rel="stylesheet" href="assets/app.css" />
+    <script src="assets/app.js" defer></script>
+  </head>
+  <body data-default="default">
+    <div class="phone">
+      <div class="status" aria-hidden="true"><span>9:41</span><i></i></div>
+      <header class="page-title"><h1>我的</h1></header>
+      <main class="scroll">
+        <h2 class="group" style="padding-top: 8px">插件</h2>
+        <div data-state="default failed">
+          <div class="pluginrow">
+            <a class="row" href="plugin.html"
+              ><span class="badge" aria-hidden="true">聆</span
+              ><span class="main"
+                ><span class="name clip">聆澜音源</span
+                ><span class="sub clip">9.1.6 · 6 个音源</span></span
+              ></a
+            ><button
+              class="switch"
+              role="switch"
+              aria-checked="true"
+              aria-label="启用 聆澜音源"
+            ></button>
+          </div>
+          <div class="pluginrow off">
+            <a class="row" href="plugin.html"
+              ><span class="badge" aria-hidden="true">本</span
+              ><span class="main"
+                ><span class="name clip">本地测试源</span
+                ><span class="sub clip">0.1.0 · 已停用</span></span
+              ></a
+            ><button
+              class="switch"
+              role="switch"
+              aria-checked="false"
+              aria-label="启用 本地测试源"
+            ></button>
+          </div>
+        </div>
+        <p class="sub" data-state="empty" style="padding: 0 20px 8px">
+          还没有插件。搜索、歌单和播放都由插件提供。
+        </p>
+        <button class="row" data-toast="打开系统文件选择器">
+          <span class="badge plain"
+            ><svg class="icon" data-lucide="plus" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12h14" />
+              <path d="M12 5v14" /></svg></span
+          ><span class="main"
+            ><span class="name">安装插件</span><span class="sub">选择 .js 插件文件</span></span
+          >
+        </button>
+        <p class="error" data-state="failed" role="alert" style="margin: 4px 20px 0">
+          <svg
+            class="icon sm"
+            data-lucide="circle-exclamation-point"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" x2="12" y1="8" y2="12" />
+            <line x1="12" x2="12.01" y1="16" y2="16" /></svg
+          >安装失败：source.js 不是 v3 插件。
+        </p>
+        <h2 class="group">应用</h2>
+        <a class="row" href="settings.html"
+          ><span class="badge plain"
+            ><svg class="icon" data-lucide="settings" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"
+              />
+              <circle cx="12" cy="12" r="3" /></svg></span
+          ><span class="main"
+            ><span class="name">设置</span><span class="sub">主题色、默认音质、关于</span></span
+          ><svg
+            class="icon sm muted"
+            data-lucide="chevron-right"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path d="m9 18 6-6-6-6" /></svg
+        ></a>
+      </main>
+      <footer class="dock">
+        <div data-state="default failed">
+          <div class="mini">
+            <a class="row" href="player.html" aria-label="打开播放页"
+              ><img class="cover" src="assets/covers/01.svg" alt="" loading="lazy" /><span
+                class="main"
+                ><span class="name clip">晚风经过第七站</span
+                ><span class="sub clip">林屿</span></span
+              ></a
+            ><button class="iconbtn" data-play aria-label="暂停">
+              <svg
+                class="icon solid i-pause"
+                data-lucide="pause"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <rect x="14" y="3" width="5" height="18" rx="1" />
+                <rect x="5" y="3" width="5" height="18" rx="1" /></svg
+              ><svg
+                class="icon solid i-play"
+                data-lucide="play"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                hidden
+              >
+                <path
+                  d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"
+                />
+              </svg></button
+            ><button class="iconbtn" aria-label="下一首">
+              <svg
+                class="icon solid"
+                data-lucide="skip-forward"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path d="M21 4v16" />
+                <path
+                  d="M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <nav class="tabs" aria-label="主导航">
+          <a href="home.html"
+            ><svg class="icon" data-lucide="house" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
+              <path
+                d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+              /></svg
+            >首页</a
+          ><a href="playlists.html"
+            ><svg class="icon" data-lucide="list-music" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M16 5H3" />
+              <path d="M11 12H3" />
+              <path d="M11 19H3" />
+              <path d="M21 16V5" />
+              <circle cx="18" cy="16" r="3" /></svg
+            >歌单</a
+          ><a href="mine.html" aria-current="page"
+            ><svg class="icon" data-lucide="user" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" /></svg
+            >我的</a
+          >
+        </nav>
+        <div class="safe"></div>
+      </footer>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>设置 · tt-music 设计稿</title>
+    <link rel="stylesheet" href="assets/tokens.css" />
+    <link rel="stylesheet" href="assets/app.css" />
+    <script src="assets/app.js" defer></script>
+  </head>
+  <body data-default="default">
+    <div class="phone">
+      <div class="status" aria-hidden="true"><span>9:41</span><i></i></div>
+      <header class="nav">
+        <a class="iconbtn" href="mine.html" aria-label="返回"
+          ><svg class="icon" data-lucide="chevron-left" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m15 18-6-6 6-6" /></svg
+        ></a>
+        <h1>设置</h1>
+        <span></span>
+      </header>
+      <main class="scroll">
+        <h2 class="group" style="padding-top: 8px">主题色</h2>
+        <div class="accents" role="radiogroup" aria-label="主题色">
+          <button
+            role="radio"
+            aria-checked="true"
+            data-accent-value="teal"
+            style="--c: light-dark(#02756f, #6dd2c9)"
+          >
+            <i></i>青绿</button
+          ><button
+            role="radio"
+            aria-checked="false"
+            data-accent-value="blue"
+            style="--c: light-dark(#0065c6, #91c1ff)"
+          >
+            <i></i>天蓝</button
+          ><button
+            role="radio"
+            aria-checked="false"
+            data-accent-value="violet"
+            style="--c: light-dark(#724ccd, #bfb1ff)"
+          >
+            <i></i>藤紫</button
+          ><button
+            role="radio"
+            aria-checked="false"
+            data-accent-value="rose"
+            style="--c: light-dark(#c51064, #ff9cb7)"
+          >
+            <i></i>莓粉</button
+          ><button
+            role="radio"
+            aria-checked="false"
+            data-accent-value="orange"
+            style="--c: light-dark(#b14100, #ffa37f)"
+          >
+            <i></i>暖橙</button
+          ><button
+            role="radio"
+            aria-checked="false"
+            data-accent-value="graphite"
+            style="--c: light-dark(#292e37, #e2e5e9)"
+          >
+            <i></i>石墨
+          </button>
+        </div>
+        <h2 class="group">默认音质</h2>
+        <div role="radiogroup" aria-label="默认音质">
+          <button
+            class="row radio"
+            role="radio"
+            aria-checked="false"
+            data-value="128k"
+            style="min-height: 56px"
+          >
+            <span class="main"
+              ><span class="name">标准 <span class="sub">128k</span></span></span
+            ><svg class="icon check" data-lucide="check" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 6 9 17l-5-5" />
+            </svg></button
+          ><button
+            class="row radio"
+            role="radio"
+            aria-checked="true"
+            data-value="320k"
+            style="min-height: 56px"
+          >
+            <span class="main"
+              ><span class="name">高品质 <span class="sub">320k</span></span></span
+            ><svg class="icon check" data-lucide="check" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 6 9 17l-5-5" />
+            </svg></button
+          ><button
+            class="row radio"
+            role="radio"
+            aria-checked="false"
+            data-value="flac"
+            style="min-height: 56px"
+          >
+            <span class="main"
+              ><span class="name">无损 <span class="sub">flac</span></span></span
+            ><svg class="icon check" data-lucide="check" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 6 9 17l-5-5" />
+            </svg></button
+          ><button
+            class="row radio"
+            role="radio"
+            aria-checked="false"
+            data-value="24bit"
+            style="min-height: 56px"
+          >
+            <span class="main"
+              ><span class="name">Hi-Res <span class="sub">24bit</span></span></span
+            ><svg class="icon check" data-lucide="check" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+          </button>
+        </div>
+        <p class="sub" style="padding: 4px 20px 0">歌曲没有这一档时，自动使用更低的音质。</p>
+        <h2 class="group">关于</h2>
+        <div class="row" style="min-height: 52px">
+          <span class="main">版本</span><span class="end">1.0.0</span>
+        </div>
+        <div class="row" style="min-height: 52px">
+          <span class="main">插件规范</span><span class="end">澜音 v3</span>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

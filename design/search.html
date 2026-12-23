@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>搜索 · tt-music 设计稿</title>
+    <link rel="stylesheet" href="assets/tokens.css" />
+    <link rel="stylesheet" href="assets/app.css" />
+    <script src="assets/app.js" defer></script>
+  </head>
+  <body data-default="default">
+    <div class="phone">
+      <div class="status" aria-hidden="true"><span>9:41</span><i></i></div>
+      <div class="searchrow back">
+        <a class="iconbtn" href="home.html" aria-label="返回"
+          ><svg class="icon" data-lucide="chevron-left" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m15 18-6-6 6-6" /></svg></a
+        ><label class="searchbox" data-state="default playlists loading none error"
+          ><svg class="icon sm" data-lucide="search" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m21 21-4.34-4.34" />
+            <circle cx="11" cy="11" r="8" /></svg
+          ><input
+            id="q"
+            type="search"
+            enterkeyhint="search"
+            aria-label="搜索"
+            placeholder="搜索歌曲、歌单"
+            value="晚风" /><button class="iconbtn" aria-label="清空" data-clear="#q">
+            <svg class="icon sm" data-lucide="x" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg></button></label
+        ><label class="searchbox" data-state="initial"
+          ><svg class="icon sm" data-lucide="search" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m21 21-4.34-4.34" />
+            <circle cx="11" cy="11" r="8" /></svg
+          ><input
+            id="q0"
+            type="search"
+            enterkeyhint="search"
+            aria-label="搜索"
+            placeholder="搜索歌曲、歌单"
+            value=""
+            autofocus
+        /></label>
+      </div>
+      <div class="sources" role="tablist" aria-label="音源">
+        <button role="tab" aria-selected="true">QQ音乐</button
+        ><button role="tab" aria-selected="false">网易云音乐</button
+        ><button role="tab" aria-selected="false">酷狗音乐</button
+        ><button role="tab" aria-selected="false">酷我音乐</button
+        ><button role="tab" aria-selected="false">咪咕音乐</button
+        ><button role="tab" aria-selected="false">汽水音乐</button>
+      </div>
+      <div data-state="default loading none error">
+        <div class="segment" role="tablist" aria-label="搜索类型">
+          <button role="tab" aria-selected="true" data-go="default">歌曲</button
+          ><button role="tab" aria-selected="false" data-go="playlists">歌单</button>
+        </div>
+      </div>
+      <div data-state="playlists">
+        <div class="segment" role="tablist" aria-label="搜索类型">
+          <button role="tab" aria-selected="false" data-go="default">歌曲</button
+          ><button role="tab" aria-selected="true" data-go="playlists">歌单</button>
+        </div>
+      </div>
+      <main class="scroll">
+        <div data-state="default">
+          <div class="list">
+            <button class="row" data-track aria-current="true">
+              <img class="cover" src="assets/covers/01.svg" alt="" loading="lazy" /><span
+                class="main"
+                ><span class="name clip">晚风经过第七站</span
+                ><span class="sub clip">林屿 · 末班地铁</span></span
+              ><span class="end"
+                ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
+                ><span class="time">4:08</span></span
+              >
+            </button>
+            <button class="row" data-track aria-current="false">
+              <img class="cover" src="assets/covers/10.svg" alt="" loading="lazy" /><span
+                class="main"
+                ><span class="name clip">晚风与海</span
+                ><span class="sub clip">周末海岸 · 慢一点</span></span
+              ><span class="end"
+                ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
+                ><span class="time">3:51</span></span
+              >
+            </button>
+            <button class="row" data-track aria-current="false">
+              <img class="cover" src="assets/covers/09.svg" alt="" loading="lazy" /><span
+                class="main"
+                ><span class="name clip">晚风告诉我的事</span
+                ><span class="sub clip">沈星野、北野 · 轨道之外</span></span
+              ><span class="end"
+                ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
+                ><span class="time">4:20</span></span
+              >
+            </button>
+            <button class="row" data-track aria-current="false">
+              <img class="cover" src="assets/covers/03.svg" alt="" loading="lazy" /><span
+                class="main"
+                ><span class="name clip">借一点晚风</span
+                ><span class="sub clip">许听澜 · 气象台</span></span
+              ><span class="end"
+                ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
+                ><span class="time">3:33</span></span
+              >
+            </button>
+            <button class="row" data-track aria-current="false">
+              <img class="cover" src="assets/covers/06.svg" alt="" loading="lazy" /><span
+                class="main"
+                ><span class="name clip">晚风（Live）</span
+                ><span class="sub clip">林屿 · 末班地铁巡演现场</span></span
+              ><span class="end"
+                ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
+                ><span class="time">5:12</span></span
+              >
+            </button>
+            <button class="row" data-track aria-current="false">
+              <img class="cover" src="assets/covers/12.svg" alt="" loading="lazy" /><span
+                class="main"
+                ><span class="name clip">六月晚风</span
+                ><span class="sub clip">无人电台 · 调频 98.6</span></span
+              ><span class="end"
+                ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
+                ><span class="time">3:58</span></span
+              >
+            </button>
+            <button class="row" data-track aria-current="false">
+              <img class="cover" src="assets/covers/04.svg" alt="" loading="lazy" /><span
+                class="main"
+                ><span class="name clip">等晚风停</span
+                ><span class="sub clip">何以舟 · 三十六张底片</span></span
+              ><span class="end"
+                ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
+                ><span class="time">4:05</span></span
+              >
+            </button>
+            <button class="row" data-track aria-current="false">
+              <img class="cover" src="assets/covers/02.svg" alt="" loading="lazy" /><span
+                class="main"
+                ><span class="name clip">晚风来信</span
+                ><span class="sub clip">苏木 · 回信</span></span
+              ><span class="end"
+                ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
+                ><span class="time">4:47</span></span
+              >
+            </button>
+          </div>
+          <p class="more sub">正在加载更多…</p>
+        </div>
+        <div data-state="playlists">
+          <a class="row tall" href="playlist.html"
+            ><img class="cover" src="assets/covers/07.svg" alt="" loading="lazy" /><span
+              class="main"
+              ><span class="name clip">晚风吹过的夏天</span
+              ><span class="sub clip">62 首 · 小满</span></span
+            ></a
+          ><a class="row tall" href="playlist.html"
+            ><img class="cover" src="assets/covers/01.svg" alt="" loading="lazy" /><span
+              class="main"
+              ><span class="name clip">傍晚六点，吹着晚风回家</span
+              ><span class="sub clip">128 首 · 阿树的抽屉</span></span
+            ></a
+          ><a class="row tall" href="playlist.html"
+            ><img class="cover" src="assets/covers/10.svg" alt="" loading="lazy" /><span
+              class="main"
+              ><span class="name clip">晚风民谣集</span
+              ><span class="sub clip">45 首 · 山里来信</span></span
+            ></a
+          ><a class="row tall" href="playlist.html"
+            ><img class="cover" src="assets/covers/05.svg" alt="" loading="lazy" /><span
+              class="main"
+              ><span class="name clip">江边散步歌单</span
+              ><span class="sub clip">80 首 · 今天也走路</span></span
+            ></a
+          ><a class="row tall" href="playlist.html"
+            ><img class="cover" src="assets/covers/08.svg" alt="" loading="lazy" /><span
+              class="main"
+              ><span class="name clip">晚风，单车，十七岁</span
+              ><span class="sub clip">36 首 · 旧操场</span></span
+            ></a
+          >
+          <p class="more sub">没有更多了</p>
+        </div>
+        <div data-state="loading" aria-busy="true" aria-label="搜索中">
+          <div class="row">
+            <div class="sk" style="width: 48px; height: 48px"></div>
+            <div class="main">
+              <div class="sk" style="height: 16px; width: 55%"></div>
+              <div class="sk" style="height: 12px; width: 35%; margin-top: 10px"></div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="sk" style="width: 48px; height: 48px"></div>
+            <div class="main">
+              <div class="sk" style="height: 16px; width: 55%"></div>
+              <div class="sk" style="height: 12px; width: 35%; margin-top: 10px"></div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="sk" style="width: 48px; height: 48px"></div>
+            <div class="main">
+              <div class="sk" style="height: 16px; width: 55%"></div>
+              <div class="sk" style="height: 12px; width: 35%; margin-top: 10px"></div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="sk" style="width: 48px; height: 48px"></div>
+            <div class="main">
+              <div class="sk" style="height: 16px; width: 55%"></div>
+              <div class="sk" style="height: 12px; width: 35%; margin-top: 10px"></div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="sk" style="width: 48px; height: 48px"></div>
+            <div class="main">
+              <div class="sk" style="height: 16px; width: 55%"></div>
+              <div class="sk" style="height: 12px; width: 35%; margin-top: 10px"></div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="sk" style="width: 48px; height: 48px"></div>
+            <div class="main">
+              <div class="sk" style="height: 16px; width: 55%"></div>
+              <div class="sk" style="height: 12px; width: 35%; margin-top: 10px"></div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="sk" style="width: 48px; height: 48px"></div>
+            <div class="main">
+              <div class="sk" style="height: 16px; width: 55%"></div>
+              <div class="sk" style="height: 12px; width: 35%; margin-top: 10px"></div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="sk" style="width: 48px; height: 48px"></div>
+            <div class="main">
+              <div class="sk" style="height: 16px; width: 55%"></div>
+              <div class="sk" style="height: 12px; width: 35%; margin-top: 10px"></div>
+            </div>
+          </div>
+        </div>
+        <div class="blank" data-state="initial">
+          <p><span>输入歌名、歌手或歌单名，</span><span>在选中的音源里搜索。</span></p>
+        </div>
+        <div class="blank" data-state="none">
+          <h2>没有找到“晚风”</h2>
+          <p><span>换个关键词，</span><span>或切换到其他音源试试。</span></p>
+        </div>
+        <div class="blank" data-state="error">
+          <h2>搜索失败</h2>
+          <p><span>QQ音乐 没有响应，</span><span>请检查网络后重试。</span></p>
+          <button class="btn" data-go="default">重试</button>
+        </div>
+      </main>
+      <footer class="dock">
+        <div>
+          <div class="mini">
+            <a class="row" href="player.html" aria-label="打开播放页"
+              ><img class="cover" src="assets/covers/01.svg" alt="" loading="lazy" /><span
+                class="main"
+                ><span class="name clip">晚风经过第七站</span
+                ><span class="sub clip">林屿</span></span
+              ></a
+            ><button class="iconbtn" data-play aria-label="暂停">
+              <svg
+                class="icon solid i-pause"
+                data-lucide="pause"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <rect x="14" y="3" width="5" height="18" rx="1" />
+                <rect x="5" y="3" width="5" height="18" rx="1" /></svg
+              ><svg
+                class="icon solid i-play"
+                data-lucide="play"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                hidden
+              >
+                <path
+                  d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"
+                />
+              </svg></button
+            ><button class="iconbtn" aria-label="下一首">
+              <svg
+                class="icon solid"
+                data-lucide="skip-forward"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path d="M21 4v16" />
+                <path
+                  d="M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="safe"></div>
+      </footer>
+    </div>
+  </body>
+</html>

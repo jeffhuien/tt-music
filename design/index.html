@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>tt-music App 设计稿</title>
+    <link rel="stylesheet" href="assets/tokens.css" />
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        background: linear-gradient(var(--muted), var(--muted)), var(--background);
+        color: var(--foreground);
+        font:
+          400 16px/1.5 -apple-system,
+          "PingFang SC",
+          "Noto Sans SC",
+          "Noto Sans CJK SC",
+          "Microsoft YaHei",
+          sans-serif;
+        padding-bottom: 64px;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 12px 32px;
+        background: var(--background);
+        border-bottom: 1px solid var(--border);
+      }
+      h1 {
+        font-size: 17px;
+      }
+      button {
+        font: inherit;
+        min-height: 44px;
+        padding: 0 16px;
+        border: 1px solid var(--input);
+        border-radius: var(--radius);
+        background: none;
+        color: inherit;
+        cursor: pointer;
+      }
+      :focus-visible {
+        outline: 2px solid var(--foreground);
+        outline-offset: 2px;
+      }
+      header {
+        flex-wrap: wrap;
+      }
+      .accents {
+        display: flex;
+        gap: 4px;
+        margin-left: auto;
+      }
+      .accents button {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0 10px;
+        border: 0;
+        font-size: 14px;
+        color: var(--muted-foreground);
+      }
+      .accents i {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: var(--c);
+      }
+      .accents [aria-checked="true"] {
+        background: var(--muted);
+        color: var(--foreground);
+        font-weight: 600;
+      }
+      section h2 {
+        padding: 40px 32px 12px;
+        font-size: 24px;
+      }
+      .strip {
+        display: flex;
+        gap: 32px;
+        padding: 0 32px 12px;
+        overflow-x: auto;
+      }
+      figure {
+        flex: none;
+      }
+      figcaption {
+        padding-bottom: 8px;
+        font-size: 14px;
+      }
+      figcaption a {
+        color: var(--muted-foreground);
+        text-underline-offset: 3px;
+      }
+      iframe {
+        display: block;
+        border: 1px solid var(--border);
+        border-radius: 28px;
+        background: var(--background);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>tt-music App 设计稿</h1>
+      <div class="accents" role="radiogroup" aria-label="主题色">
+        <button
+          type="button"
+          role="radio"
+          data-accent-value="teal"
+          style="--c: light-dark(#02756f, #6dd2c9)"
+        >
+          <i></i>青绿</button
+        ><button
+          type="button"
+          role="radio"
+          data-accent-value="blue"
+          style="--c: light-dark(#0065c6, #91c1ff)"
+        >
+          <i></i>天蓝</button
+        ><button
+          type="button"
+          role="radio"
+          data-accent-value="violet"
+          style="--c: light-dark(#724ccd, #bfb1ff)"
+        >
+          <i></i>藤紫</button
+        ><button
+          type="button"
+          role="radio"
+          data-accent-value="rose"
+          style="--c: light-dark(#c51064, #ff9cb7)"
+        >
+          <i></i>莓粉</button
+        ><button
+          type="button"
+          role="radio"
+          data-accent-value="orange"
+          style="--c: light-dark(#b14100, #ffa37f)"
+        >
+          <i></i>暖橙</button
+        ><button
+          type="button"
+          role="radio"
+          data-accent-value="graphite"
+          style="--c: light-dark(#292e37, #e2e5e9)"
+        >
+          <i></i>石墨
+        </button>
+      </div>
+      <button id="theme" type="button">切换深色</button>
+    </header>
+    <main>
+      <section>
+        <h2>首页</h2>
+        <div class="strip">
+          <figure>
+            <figcaption><a href="home.html?state=default" target="_blank">推荐内容</a></figcaption>
+            <iframe
+              src="home.html?state=default&still"
+              title="首页：推荐内容"
+              width="390"
+              height="844"
+              loading="lazy"
+            ></iframe>
+          </figure>
+          <figure>
+            <figcaption><a href="home.html?state=loading" target="_blank">加载中</a></figcaption>
+            <iframe
+              src="home.html?state=loading&still"
+              title="首页：加载中"
+              width="390"
+              height="844"
+              loading="lazy"
+            ></iframe>
+          </figure>
+          <figure>
+            <figcaption><a href="home.html?state=error" target="_blank">加载失败</a></figcaption>
+            <iframe
+              src="home.html?state=error&still"
+              title="首页：加载失败"
+              width="390"
+              height="844"
+              loading="lazy"
+            ></iframe>
+          </figure>
+          <figure>
+            <figcaption><a href="home.html?state=empty" target="_blank">没有音源</a></figcaption>
+            <iframe
+              src="home.html?state=empty&still"
+              title="首页：没有音源"
+              width="390"
+              height="844"
+              loading="lazy"
+            ></iframe>
+          </figure>
+        </div>
+      </section>
+      <section>
+        <h2>搜索</h2>
+        <div class="strip">
+          <figure>
+            <figcaption><a href="search.html?state=initial" target="_blank">未输入</a></figcaption>
+            <iframe
+              src="search.html?state=initial&still"
+              title="搜索：未输入"
+              width="390"
+              height="844"
+              loading="lazy"
+            ></iframe>
+          </figure>
+          <figure>
+            <figcaption>
+              <a href="search.html?state=default" target="_blank">歌曲结果</a>
+            </figcaption>
+            <iframe
+              src="search.html?state=default&still"
+              title="搜索：歌曲结果"
+              width="390"
+              height="844"
+              loading="lazy"
+            ></iframe>
+          </figure>
+          <figure>
+            <figcaption>
+              <a href="search.html?state=playlists" target="_blank">歌单结果</a>
+            </figcaption>
+            <iframe
+              src="search.html?state=playlists&still"
+              title="搜索：歌单结果"
+              width="390"
+              height="844"
+              loading="lazy"
+            ></iframe>
+          </figure>
+          <figure>
+            <figcaption><a href="search.html?state=loading" target="_blank">搜索中</a></figcaption>
+            <iframe
+              src="search.html?state=loading&still"
+              title="搜索：搜索中"
+              width="390"
+              height="844"
+              loading="lazy"
+            ></iframe>
+          </figure>
+          <figure>
+            <figcaption><a href="search.html?state=none" target="_blank">无结果</a></figcaption>
+            <iframe
+              src="search.html?state=none&still"
+              title="搜索：无结果"
+              width="390"
+              height="844"
+              loading="lazy"
+            ></iframe>
+          </figure>
+          <figure>
+            <figcaption><a href="search.html?state=error" target="_blank">搜索失败</a></figcaption>
+            <iframe
+              src="search.html?state=error&still"
+              title="搜索：搜索失败"
+              width="390"
+              height="844"
+              loading="lazy"
+            ></iframe>
+          </figure>
+        </div>
+      </section>
+      <section>
+        <h2>歌单</h2>
+        <div class="strip">
+          <figure>
+            <figcaption>
+              <a href="playlists.html?state=default" target="_blank">本地歌单</a>
+            </figcaption>
+            <iframe
+              src="playlists.html?state=default&still"
+              title="歌单：本地歌单"
+              width="390"
+              height="844"
+              loading="lazy"
+            ></iframe>
+          </figure>
+          <figure>
+            <figcaption>
+              <a href="playlists.html?state=empty" target="_blank">没有歌单</a>
+            </figcaption>
+            <iframe
+              src="playlists.html?state=empty&still"
+              title="歌单：没有歌单"
+              width="390"
+              height="844"
+              loading="lazy"
+            ></iframe>
+          </figure>
+        </div>
+      </section>
+      <section>
+        <h2>歌单详情</h2>
+        <div class="strip">
+          <figure>
+            <figcaption>
+              <a href="playlist.html?state=default" target="_blank">平台歌单</a>
+            </figcaption>
+            <iframe
+              src="playlist.html?state=default&still"
+              title="歌单详情：平台歌单"
+              width="390"
+              height="844"
+              loading="lazy"
+            ></iframe>
+          </figure>
+          <figure>
+            <figcaption><a href="playlist.html?state=chart" target="_blank">排行榜</a></figcaption>
+            <iframe
+              src="playlist.html?state=chart&still"
+              title="歌单详情：排行榜"
+              width="390"
+              height="844"
+              loading="lazy"
+            ></iframe>
+          </figure>
+          <figure>
+            <figcaption>
+              <a href="playlist.html?state=local" target="_blank">本地歌单</a>
+            </figcaption>
+            <iframe
+              src="playlist.html?state=local&still"
+              title="歌单详情：本地歌单"
+              width="390"
+              height="844"
+              loading="lazy"
+            ></iframe>
+          </figure>
+          <figure>
+            <figcaption>
+              <a href="playlist.html?state=delete" target="_blank">删除确认</a>
+            </figcaption>
+            <iframe
+              src="playlist.html?state=delete&still"
+              title="歌单详情：删除确认"
+              width="390"
+              height="844"
+              loading="lazy"
+            ></iframe>
+          </figure>
+        </div>
+      </section>
+      <section>
+        <h2>导入歌单</h2>
+        <div class="strip">
+          <figure>
+            <figcaption>
+              <a href="import.html?state=default" target="_blank">粘贴链接</a>
+            </figcaption>
+            <iframe
+              src="import.html?state=default&still"
+              title="导入歌单：粘贴链接"
+              width="390"
+              height="844"
+              loading="lazy"
+            ></iframe>
+          </figure>
+          <figure>
+            <figcaption><a href="import.html?state=error" target="_blank">链接无效</a></figcaption>
+            <iframe
+              src="import.html?state=error&still"
+              title="导入歌单：链接无效"
+              width="390"
+              height="844"
+              loading="lazy"
+            ></iframe>
+          </figure>
+          <figure>
+            <figcaption><a href="import.html?state=progress" target="_blank">导入中</a></figcaption>
+            <iframe
+              src="import.html?state=progress&still"
+              title="导入歌单：导入中"
+              width="390"
+              height="844"
+              loading="lazy"
+            ></iframe>
+          </figure>
+          <figure>
+            <figcaption><a href="import.html?state=done" target="_blank">导入完成</a></figcaption>
+            <iframe
+              src="import.html?state=done&still"
+              title="导入歌单：导入完成"
+              width="390"
+              height="844"
+              loading="lazy"
+            ></iframe>
+          </figure>
+        </div>
+      </section>
+      <section>
+        <h2>播放页</h2>
+        <div class="strip">
+          <figure>
+            <figcaption><a href="player.html?state=default" target="_blank">歌词</a></figcaption>
+            <iframe
+              src="player.html?state=default&still"
+              title="播放页：歌词"
+              width="390"
+              height="844"
+              loading="lazy"
+            ></iframe>
+          </figure>
+          <figure>
+            <figcaption>
+              <a href="player.html?state=nolyric" target="_blank">没有歌词</a>
+            </figcaption>
+            <iframe
+              src="player.html?state=nolyric&still"
+              title="播放页：没有歌词"
+              width="390"
+              height="844"
+              loading="lazy"
+            ></iframe>
+          </figure>
+          <figure>
+            <figcaption>
+              <a href="player.html?state=quality" target="_blank">切换音质</a>
+            </figcaption>
+            <iframe
+              src="player.html?state=quality&still"
+              title="播放页：切换音质"
+              width="390"
+              height="844"
+              loading="lazy"
+            ></iframe>
+          </figure>
+          <figure>
+            <figcaption><a href="player.html?state=queue" target="_blank">播放队列</a></figcaption>
+            <iframe
+              src="player.html?state=queue&still"
+              title="播放页：播放队列"
+              width="390"
+              height="844"
+              loading="lazy"
+            ></iframe>
+          </figure>
+          <figure>
+            <figcaption>
+              <a href="player.html?state=limited" target="_blank">接口限流</a>
+            </figcaption>
+            <iframe
+              src="player.html?state=limited&still"
+              title="播放页：接口限流"
+              width="390"
+              height="844"
+              loading="lazy"
+            ></iframe>
+          </figure>
+          <figure>
+            <figcaption><a href="player.html?state=auth" target="_blank">卡密失效</a></figcaption>
+            <iframe
+              src="player.html?state=auth&still"
+              title="播放页：卡密失效"
+              width="390"
+              height="844"
+              loading="lazy"
+            ></iframe>
+          </figure>
+        </div>
+      </section>
+      <section>
+        <h2>我的（插件管理）</h2>
+        <div class="strip">
+          <figure>
+            <figcaption>
+              <a href="mine.html?state=default" target="_blank">已安装插件</a>
+            </figcaption>
+            <iframe
+              src="mine.html?state=default&still"
+              title="我的（插件管理）：已安装插件"
+              width="390"
+              height="844"
+              loading="lazy"
+            ></iframe>
+          </figure>
+          <figure>
+            <figcaption><a href="mine.html?state=failed" target="_blank">安装失败</a></figcaption>
+            <iframe
+              src="mine.html?state=failed&still"
+              title="我的（插件管理）：安装失败"
+              width="390"
+              height="844"
+              loading="lazy"
+            ></iframe>
+          </figure>
+          <figure>
+            <figcaption><a href="mine.html?state=empty" target="_blank">没有插件</a></figcaption>
+            <iframe
+              src="mine.html?state=empty&still"
+              title="我的（插件管理）：没有插件"
+              width="390"
+              height="844"
+              loading="lazy"
+            ></iframe>
+          </figure>
+        </div>
+      </section>
+      <section>
+        <h2>插件详情</h2>
+        <div class="strip">
+          <figure>
+            <figcaption>
+              <a href="plugin.html?state=default" target="_blank">配置与权限</a>
+            </figcaption>
+            <iframe
+              src="plugin.html?state=default&still"
+              title="插件详情：配置与权限"
+              width="390"
+              height="844"
+              loading="lazy"
+            ></iframe>
+          </figure>
+          <figure>
+            <figcaption><a href="plugin.html?state=remove" target="_blank">移除确认</a></figcaption>
+            <iframe
+              src="plugin.html?state=remove&still"
+              title="插件详情：移除确认"
+              width="390"
+              height="844"
+              loading="lazy"
+            ></iframe>
+          </figure>
+        </div>
+      </section>
+      <section>
+        <h2>设置</h2>
+        <div class="strip">
+          <figure>
+            <figcaption>
+              <a href="settings.html?state=default" target="_blank">主题色、默认音质、关于</a>
+            </figcaption>
+            <iframe
+              src="settings.html?state=default&still"
+              title="设置：主题色、默认音质、关于"
+              width="390"
+              height="844"
+              loading="lazy"
+            ></iframe>
+          </figure>
+        </div>
+      </section>
+    </main>
+    <script>
+      const root = document.documentElement;
+      const btn = document.getElementById("theme");
+      const frames = [...document.querySelectorAll("iframe")];
+      const send = (f) =>
+        f.contentWindow?.postMessage(
+          { theme: root.dataset.theme, accent: root.dataset.accent },
+          "*",
+        );
+      const accents = [...document.querySelectorAll("[data-accent-value]")];
+      function setAccent(name) {
+        root.dataset.accent = name;
+        accents.forEach((b) => b.setAttribute("aria-checked", b.dataset.accentValue === name));
+        frames.forEach(send);
+      }
+      accents.forEach((b) => b.addEventListener("click", () => setAccent(b.dataset.accentValue)));
+      addEventListener("message", (e) => e.data?.accent && setAccent(e.data.accent));
+      function apply(theme) {
+        root.dataset.theme = theme;
+        btn.textContent = theme === "dark" ? "切换浅色" : "切换深色";
+        frames.forEach(send);
+      }
+      frames.forEach((f) => f.addEventListener("load", () => send(f)));
+      btn.addEventListener("click", () => apply(root.dataset.theme === "dark" ? "light" : "dark"));
+      setAccent(new URLSearchParams(location.search).get("accent") ?? "teal");
+      apply(new URLSearchParams(location.search).get("theme") ?? "light");
+    </script>
+  </body>
+</html>

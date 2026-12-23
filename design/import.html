@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>导入歌单 · tt-music 设计稿</title>
+    <link rel="stylesheet" href="assets/tokens.css" />
+    <link rel="stylesheet" href="assets/app.css" />
+    <script src="assets/app.js" defer></script>
+  </head>
+  <body data-default="default">
+    <div class="phone">
+      <div class="status" aria-hidden="true"><span>9:41</span><i></i></div>
+      <header class="nav">
+        <a class="iconbtn" href="playlists.html" aria-label="返回"
+          ><svg class="icon" data-lucide="chevron-left" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m15 18-6-6 6-6" /></svg
+        ></a>
+        <h1>导入歌单</h1>
+        <span></span>
+      </header>
+      <div data-state="default error">
+        <div class="sources" role="tablist" aria-label="导入来源">
+          <button role="tab" aria-selected="true">QQ音乐</button
+          ><button role="tab" aria-selected="false">网易云音乐</button
+          ><button role="tab" aria-selected="false">酷狗音乐</button
+          ><button role="tab" aria-selected="false">酷我音乐</button
+          ><button role="tab" aria-selected="false">咪咕音乐</button
+          ><button role="tab" aria-selected="false">汽水音乐</button>
+        </div>
+      </div>
+      <main class="scroll">
+        <div data-state="default error">
+          <div class="field">
+            <label for="link">歌单链接或 ID</label>
+            <div class="control">
+              <textarea
+                id="link"
+                rows="3"
+                placeholder="粘贴 QQ音乐 歌单的分享链接"
+                data-enables="#start"
+                aria-describedby="err"
+              ></textarea>
+            </div>
+            <p class="error" id="err" data-state="error" role="alert">
+              <svg
+                class="icon sm"
+                data-lucide="circle-exclamation-point"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" x2="12" y1="8" y2="12" />
+                <line x1="12" x2="12.01" y1="16" y2="16" /></svg
+              >无法识别这个链接。请确认它来自 QQ音乐，并且歌单是公开的。
+            </p>
+          </div>
+          <h2 class="group">示例</h2>
+          <button class="example" data-fill="https://y.qq.com/n/ryqq/playlist/12345678">
+            <span
+              ><span class="sub">网页链接</span
+              ><span class="url">https://y.qq.com/n/ryqq/playlist/12345678</span></span
+            ><span class="sub">填入</span>
+          </button>
+          <button class="example" data-fill="12345678">
+            <span><span class="sub">歌单 ID</span><span class="url">12345678</span></span
+            ><span class="sub">填入</span>
+          </button>
+          <h2 class="group">操作说明</h2>
+          <ol class="steps">
+            <li>在 QQ音乐 打开要导入的歌单</li>
+            <li>点分享，选择复制链接</li>
+            <li>回到这里粘贴</li>
+          </ol>
+        </div>
+        <div class="blank" data-state="progress">
+          <h2>正在导入</h2>
+          <p style="font-variant-numeric: tabular-nums">已获取 <span id="got">80</span> / 128 首</p>
+          <div
+            role="progressbar"
+            aria-label="导入进度"
+            aria-valuemin="0"
+            aria-valuemax="128"
+            aria-valuenow="80"
+            style="
+              width: 220px;
+              height: 4px;
+              margin-top: 12px;
+              border-radius: 2px;
+              overflow: hidden;
+              background: var(--track);
+            "
+          >
+            <div
+              id="bar"
+              style="
+                height: 100%;
+                background: var(--foreground);
+                transform-origin: left;
+                transform: scaleX(0.625);
+              "
+            ></div>
+          </div>
+        </div>
+        <div class="blank" data-state="done">
+          <div style="width: 148px; margin-bottom: 12px">
+            <img class="cover" src="assets/covers/01.svg" alt="" loading="lazy" />
+          </div>
+          <h2>傍晚六点，吹着晚风回家</h2>
+          <p>已导入 128 首</p>
+        </div>
+      </main>
+      <div class="bottom" data-state="default error">
+        <button class="btn primary" id="start" data-go="progress" disabled>开始导入</button>
+      </div>
+      <div class="bottom" data-state="progress">
+        <button class="btn" data-go="default">取消</button>
+      </div>
+      <div class="bottom" data-state="done">
+        <a class="btn primary" href="playlist.html?state=local">查看歌单</a>
+      </div>
+    </div>
+  </body>
+</html>

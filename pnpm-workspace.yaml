@@ -1,0 +1,37 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# 多个子包共用的依赖版本统一写在这里，子包中用 "catalog:" 引用
+catalog:
+  "@types/node": ^26.6.12
+  "@types/react": ^19.3.4
+  "@types/react-dom": ^19.3.0
+  lucide-react: ^1.96.0
+  lucide-react-native: ^1.96.0
+  react: ^19.3.1
+  react-dom: ^19.3.1
+  tailwindcss: ^4.3.5
+  typescript: ^7.1.2
+
+minimumReleaseAgeExclude:
+  - "@vitejs/plugin-react@6.4.0"
+  - lucide-react@1.96.0
+  - "@expo/cli@58.1.27"
+  - "@expo/config-plugins@58.0.15"
+  - "@expo/config@58.0.14"
+  - "@expo/inline-modules@0.2.12"
+  - "@expo/local-build-cache-provider@58.0.14"
+  - "@expo/metro-config@58.0.29"
+  - "@expo/plist@0.10.3"
+  - "@expo/prebuild-config@58.0.22"
+  - "@expo/ui@58.2.1"
+  - babel-preset-expo@58.0.32
+  - expo-linking@58.0.18
+  - expo-modules-autolinking@58.1.1
+  - expo-modules-core@58.2.4
+  - expo-router@58.1.2
+  - expo-splash-screen@58.0.16
+  - expo@58.1.5
+  - expo-sqlite@58.0.20
+  - lucide-react-native@1.96.0

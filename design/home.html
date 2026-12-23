@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>首页 · tt-music 设计稿</title>
+    <link rel="stylesheet" href="assets/tokens.css" />
+    <link rel="stylesheet" href="assets/app.css" />
+    <script src="assets/app.js" defer></script>
+  </head>
+  <body data-default="default">
+    <div class="phone">
+      <div class="status" aria-hidden="true"><span>9:41</span><i></i></div>
+      <div data-state="default loading error">
+        <div class="searchrow">
+          <a class="searchbox" href="search.html?state=initial"
+            ><svg class="icon sm" data-lucide="search" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m21 21-4.34-4.34" />
+              <circle cx="11" cy="11" r="8" /></svg
+            >搜索歌曲、歌单</a
+          >
+        </div>
+        <div class="sources" role="tablist" aria-label="音源">
+          <button role="tab" aria-selected="true">QQ音乐</button
+          ><button role="tab" aria-selected="false">网易云音乐</button
+          ><button role="tab" aria-selected="false">酷狗音乐</button
+          ><button role="tab" aria-selected="false">酷我音乐</button
+          ><button role="tab" aria-selected="false">咪咕音乐</button
+          ><button role="tab" aria-selected="false">汽水音乐</button>
+        </div>
+      </div>
+      <main class="scroll">
+        <div data-state="default">
+          <h2 class="heading">排行榜</h2>
+          <div class="charts">
+            <a href="playlist.html?state=chart" aria-label="热歌榜"
+              ><img class="cover" src="assets/covers/chart-1.svg" alt="热歌榜" loading="lazy" /></a
+            ><a href="playlist.html?state=chart" aria-label="新歌榜"
+              ><img class="cover" src="assets/covers/chart-2.svg" alt="新歌榜" loading="lazy" /></a
+            ><a href="playlist.html?state=chart" aria-label="飙升榜"
+              ><img class="cover" src="assets/covers/chart-3.svg" alt="飙升榜" loading="lazy" /></a
+            ><a href="playlist.html?state=chart" aria-label="原创榜"
+              ><img class="cover" src="assets/covers/chart-4.svg" alt="原创榜" loading="lazy" /></a
+            ><a href="playlist.html?state=chart" aria-label="民谣榜"
+              ><img class="cover" src="assets/covers/chart-5.svg" alt="民谣榜" loading="lazy"
+            /></a>
+          </div>
+          <h2 class="heading">推荐歌单</h2>
+          <div class="grid">
+            <a href="playlist.html"
+              ><img class="cover" src="assets/covers/05.svg" alt="" loading="lazy" />
+              <p>深夜写字楼，适合戴耳机的 50 首</p></a
+            >
+            <a href="playlist.html"
+              ><img class="cover" src="assets/covers/08.svg" alt="" loading="lazy" />
+              <p>通勤路上的一点好心情</p></a
+            >
+            <a href="playlist.html"
+              ><img class="cover" src="assets/covers/10.svg" alt="" loading="lazy" />
+              <p>华语民谣｜把日子唱慢</p></a
+            >
+            <a href="playlist.html"
+              ><img class="cover" src="assets/covers/01.svg" alt="" loading="lazy" />
+              <p>一个人开车时听</p></a
+            >
+            <a href="playlist.html"
+              ><img class="cover" src="assets/covers/03.svg" alt="" loading="lazy" />
+              <p>下雨天，窗边，热咖啡</p></a
+            >
+            <a href="playlist.html"
+              ><img class="cover" src="assets/covers/06.svg" alt="" loading="lazy" />
+              <p>器乐：专注两小时</p></a
+            >
+            <a href="playlist.html"
+              ><img class="cover" src="assets/covers/11.svg" alt="" loading="lazy" />
+              <p>旧唱片里的城市</p></a
+            >
+            <a href="playlist.html"
+              ><img class="cover" src="assets/covers/09.svg" alt="" loading="lazy" />
+              <p>睡前半小时</p></a
+            >
+          </div>
+          <p class="more sub">正在加载更多…</p>
+        </div>
+        <div data-state="loading" aria-busy="true" aria-label="加载中">
+          <div class="heading"><div class="sk" style="width: 80px; height: 24px"></div></div>
+          <div class="charts">
+            <div class="sk" style="flex: none; width: 104px; height: 104px"></div>
+            <div class="sk" style="flex: none; width: 104px; height: 104px"></div>
+            <div class="sk" style="flex: none; width: 104px; height: 104px"></div>
+            <div class="sk" style="flex: none; width: 104px; height: 104px"></div>
+          </div>
+          <div class="heading"><div class="sk" style="width: 104px; height: 24px"></div></div>
+          <div class="grid">
+            <div>
+              <div class="sk" style="aspect-ratio: 1"></div>
+              <div class="sk" style="height: 16px; margin-top: 12px; width: 80%"></div>
+            </div>
+            <div>
+              <div class="sk" style="aspect-ratio: 1"></div>
+              <div class="sk" style="height: 16px; margin-top: 12px; width: 80%"></div>
+            </div>
+            <div>
+              <div class="sk" style="aspect-ratio: 1"></div>
+              <div class="sk" style="height: 16px; margin-top: 12px; width: 80%"></div>
+            </div>
+            <div>
+              <div class="sk" style="aspect-ratio: 1"></div>
+              <div class="sk" style="height: 16px; margin-top: 12px; width: 80%"></div>
+            </div>
+          </div>
+        </div>
+        <div class="blank" data-state="error">
+          <h2>加载失败</h2>
+          <p><span>没能从 QQ音乐 获取推荐内容，</span><span>请检查网络后重试。</span></p>
+          <button class="btn" data-go="default">重试</button>
+        </div>
+        <div class="blank" data-state="empty">
+          <h2>还没有音源</h2>
+          <p><span>安装插件后，</span><span>这里会显示音源推荐的歌单和排行榜。</span></p>
+          <a class="btn primary" href="mine.html?state=empty">去安装插件</a>
+        </div>
+      </main>
+      <footer class="dock">
+        <div data-state="default loading error">
+          <div class="mini">
+            <a class="row" href="player.html" aria-label="打开播放页"
+              ><img class="cover" src="assets/covers/01.svg" alt="" loading="lazy" /><span
+                class="main"
+                ><span class="name clip">晚风经过第七站</span
+                ><span class="sub clip">林屿</span></span
+              ></a
+            ><button class="iconbtn" data-play aria-label="暂停">
+              <svg
+                class="icon solid i-pause"
+                data-lucide="pause"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <rect x="14" y="3" width="5" height="18" rx="1" />
+                <rect x="5" y="3" width="5" height="18" rx="1" /></svg
+              ><svg
+                class="icon solid i-play"
+                data-lucide="play"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                hidden
+              >
+                <path
+                  d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"
+                />
+              </svg></button
+            ><button class="iconbtn" aria-label="下一首">
+              <svg
+                class="icon solid"
+                data-lucide="skip-forward"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path d="M21 4v16" />
+                <path
+                  d="M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <nav class="tabs" aria-label="主导航">
+          <a href="home.html" aria-current="page"
+            ><svg class="icon" data-lucide="house" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
+              <path
+                d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+              /></svg
+            >首页</a
+          ><a href="playlists.html"
+            ><svg class="icon" data-lucide="list-music" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M16 5H3" />
+              <path d="M11 12H3" />
+              <path d="M11 19H3" />
+              <path d="M21 16V5" />
+              <circle cx="18" cy="16" r="3" /></svg
+            >歌单</a
+          ><a href="mine.html"
+            ><svg class="icon" data-lucide="user" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" /></svg
+            >我的</a
+          >
+        </nav>
+        <div class="safe"></div>
+      </footer>
+    </div>
+  </body>
+</html>
