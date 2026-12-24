@@ -2,6 +2,7 @@ import "@/global.css";
 
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { SafeAreaListener } from "react-native-safe-area-context";
 import { Uniwind, useUniwind } from "uniwind";
@@ -21,6 +22,9 @@ export default function RootLayout() {
     // 把安全区数值交给 Uniwind，pt-safe、pb-safe 这类类名才会生效
     <SafeAreaListener onChange={({ insets }) => Uniwind.updateInsets(insets)}>
       <NavigationTheme>
+        {/* 图标颜色跟随深浅色。不设的话打包后一直是白色，浅色背景上看不见 */}
+        {/* oxlint-disable-next-line react/style-prop-object -- 这里的 style 是样式名，不是样式对象 */}
+        <StatusBar style="auto" />
         <AnimatedSplashOverlay />
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="player" options={{ animation: "slide_from_bottom" }} />

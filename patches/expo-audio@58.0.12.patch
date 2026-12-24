@@ -31,10 +31,52 @@ index fb2d0b57fb8718df04e5c073b70837b2658f2c16..d646bb6696b023bd036bcfcc4e71d846
      get() = ref.isCurrentMediaItemLive
  
 diff --git a/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt b/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
-index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..b7fbafb3ec40fb63c25429ff00490412d3d8baab 100644
+index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..4f1b9ec3ecfbfdec69d6bcd9d308ba97eb3ec5d2 100644
 --- a/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
 +++ b/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
-@@ -419,8 +419,29 @@ class AudioControlsService : MediaSessionService() {
+@@ -291,16 +291,13 @@ class AudioControlsService : MediaSessionService() {
+ 
+     val playable = currentPlayable
+ 
+-    if (currentOptions?.showPreviousTrack == true && playable?.supportsPreviousTrack == true) {
+-      mediaButtons.add(
+-        CommandButton.Builder(CommandButton.ICON_PREVIOUS)
+-          .setDisplayName("Previous Track")
+-          .setEnabled(true)
+-          .setSessionCommand(SessionCommand(ACTION_PREVIOUS_TRACK, Bundle.EMPTY))
+-          .setSlots(CommandButton.SLOT_BACK)
+-          .build()
+-      )
+-    } else if (currentOptions?.showSeekBackward == true) {
++    // The track buttons are published as the standard previous and next actions of the session
++    // player, see resolveSessionPlayer. Adding them here as custom buttons would remove those
++    // actions, and some system UIs then hide the progress bar.
++    val showPreviousTrack = currentOptions?.showPreviousTrack == true && playable?.supportsPreviousTrack == true
++    val showNextTrack = currentOptions?.showNextTrack == true && playable?.supportsNextTrack == true
++
++    if (!showPreviousTrack && currentOptions?.showSeekBackward == true) {
+       val backwardSeconds = seekIntervalMs(currentOptions?.seekBackwardIntervalSeconds) / 1000.0
+       mediaButtons.add(
+         CommandButton.Builder(skipBackIcon(backwardSeconds))
+@@ -333,16 +330,7 @@ class AudioControlsService : MediaSessionService() {
+         .build()
+     )
+ 
+-    if (currentOptions?.showNextTrack == true && playable?.supportsNextTrack == true) {
+-      mediaButtons.add(
+-        CommandButton.Builder(CommandButton.ICON_NEXT)
+-          .setDisplayName("Next Track")
+-          .setEnabled(true)
+-          .setSessionCommand(SessionCommand(ACTION_NEXT_TRACK, Bundle.EMPTY))
+-          .setSlots(CommandButton.SLOT_FORWARD)
+-          .build()
+-      )
+-    } else if (currentOptions?.showSeekForward == true) {
++    if (!showNextTrack && currentOptions?.showSeekForward == true) {
+       val forwardSeconds = seekIntervalMs(currentOptions?.seekForwardIntervalSeconds) / 1000.0
+       mediaButtons.add(
+         CommandButton.Builder(skipForwardIcon(forwardSeconds))
+@@ -419,8 +407,29 @@ class AudioControlsService : MediaSessionService() {
          seekTo((currentPosition - backwardMs).coerceAtLeast(0))
        }
  

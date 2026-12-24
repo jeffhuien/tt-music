@@ -128,6 +128,8 @@ type Source = {
   opened: number;
   /** 打开了，但还没有加载好 */
   opening: boolean;
+  /** 已经显示在锁屏和通知栏上 */
+  shown: boolean;
 };
 
 function getAudio() {
@@ -168,7 +170,7 @@ async function load({ position = 0, announce }: LoadOptions = {}) {
     const cached = await findCached(track.ref, wanted).catch(warn);
     if (signal.aborted) return;
     if (cached) {
-      source = { uri: cached.uri, opened: 0, opening: false };
+      source = { uri: cached.uri, opened: 0, opening: false, shown: false };
       update({ quality: cached.quality });
     } else {
       const { download, quality, providerKey, switchedTo } = await fetchTrack(
@@ -179,7 +181,7 @@ async function load({ position = 0, announce }: LoadOptions = {}) {
       );
       if (signal.aborted) return;
       const { uri, headers } = download;
-      source = { providerKey, download, uri, headers, opened: 0, opening: false };
+      source = { providerKey, download, uri, headers, opened: 0, opening: false, shown: false };
       update({ quality });
       if (switchedTo) {
         const own = findProvider(track.ref)?.name ?? "原音源";
@@ -188,7 +190,6 @@ async function load({ position = 0, announce }: LoadOptions = {}) {
         notify(`${qualityLabel(wanted)}暂时不能播放，已改用${qualityLabel(quality)}`);
       }
     }
-    showOnLockScreen();
     // 加载期间可能拖动过进度
     await open(progress.position, { settle: true });
   } catch (error) {
@@ -232,6 +233,7 @@ async function open(position: number, { settle, whole }: OpenOptions = {}) {
 
   current.opened = download ? download.loaded : 1;
   current.opening = true;
+  current.shown = false;
   player.replace({ uri, headers });
   if (position > 0) void player.seekTo(position);
   if (state.playing) player.play();
@@ -247,6 +249,10 @@ function onStatus(status: AudioStatus) {
     const ready = status.isLoaded && status.playing === state.playing;
     if (!ready && !status.didJustFinish) return;
     source.opening = false;
+    if (!source.shown) {
+      source.shown = true;
+      showOnLockScreen();
+    }
     skips = 0;
     if (state.loading) update({ loading: false });
   }
@@ -353,7 +359,10 @@ function goTo(index: number) {
   void load();
 }
 
-/** 锁屏和通知栏上的播放控制。安卓上还要靠它才能在后台长时间播放 */
+/**
+ * 锁屏和通知栏上的播放控制。安卓上还要靠它才能在后台长时间播放。
+ * 要在音频加载好之后调用：有的手机只读一次时长，那时还不知道的话，进度条会一直是灰的。
+ */
 function showOnLockScreen() {
   const track = currentTrack();
   // Expo Go 里没有所需的后台服务，调用会报错。要在自己打包的 App 里才有效
