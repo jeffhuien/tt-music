@@ -3,6 +3,7 @@ import type {
   JsonValue,
   MusicFault,
   OperationContext,
+  PlaylistImporterImpl,
   PluginManifest,
   ProviderImpl,
   ResolveResult,
@@ -27,6 +28,7 @@ export function createContext(manifest: PluginManifest, host: PluginHost) {
   const { id, version } = manifest;
   const providers = new Map<string, ProviderImpl>();
   const actions = new Map<string, PluginAction>();
+  const importers = new Map<string, PlaylistImporterImpl>();
   const effects: Dispose[] = [];
 
   // 目前不弹授权窗口：manifest 里声明过的一律允许，没声明的拒绝
@@ -80,8 +82,16 @@ export function createContext(manifest: PluginManifest, host: PluginHost) {
       delete: async (key: StorageKey) => host.storage.delete(storageKey(key)),
     },
 
+    playlistImporters: {
+      register(importerId: string, impl: PlaylistImporterImpl) {
+        importers.set(importerId, impl);
+        return () => {
+          if (importers.get(importerId) === impl) importers.delete(importerId);
+        };
+      },
+    },
+
     // 以下还没做
-    playlistImporters: { register: ignore },
     lyricConverters: { register: ignore },
     services: { register: ignore },
     streams: { registerTransform: ignore },
@@ -111,7 +121,8 @@ export function createContext(manifest: PluginManifest, host: PluginHost) {
     }
     providers.clear();
     actions.clear();
+    importers.clear();
   }
 
-  return { ctx, providers, actions, dispose };
+  return { ctx, providers, actions, importers, dispose };
 }

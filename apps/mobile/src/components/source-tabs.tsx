@@ -1,4 +1,3 @@
-import type { Provider } from "@repo/core";
 import { useRef } from "react";
 import {
   type LayoutRectangle,
@@ -13,14 +12,20 @@ import {
 import { cn } from "@/lib/cn";
 import { providerKey } from "@/music/providers";
 
-type SourceTabsProps = {
-  providers: Provider[];
-  selected: Provider;
-  onSelect: (provider: Provider) => void;
+type Source = { pluginId: string; id: string; name: string };
+
+type SourceTabsProps<T extends Source> = {
+  providers: T[];
+  selected: T;
+  onSelect: (provider: T) => void;
 };
 
-/** 音源切换，首页、搜索共用 */
-export function SourceTabs({ providers, selected, onSelect }: SourceTabsProps) {
+/** 音源切换，首页、搜索、导入歌单共用 */
+export function SourceTabs<T extends Source>({
+  providers,
+  selected,
+  onSelect,
+}: SourceTabsProps<T>) {
   const scroll = useRef<ScrollViewInstance>(null);
   const { width: screenWidth } = useWindowDimensions();
   const positioned = useRef(false);

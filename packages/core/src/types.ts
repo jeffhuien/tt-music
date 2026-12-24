@@ -172,6 +172,34 @@ export interface ProviderImpl {
   };
 }
 
+/** 导入歌单：插件通过 ctx.playlistImporters.register 注册，宿主负责分页和界面 */
+export interface PlaylistImporterImpl {
+  /** 识别用户粘贴的链接或 ID，返回一页歌曲。链接无法识别时抛出错误 */
+  getTracks(
+    request: { value: string; cursor?: string; limit: number },
+    op: OperationContext,
+  ): Promise<PlaylistTrackPage>;
+}
+
+/** manifest 里 provides.importers 的一项，界面上的文字都来自这里 */
+export interface ImporterDeclaration {
+  id: string;
+  title: string;
+  description?: string;
+  placeholder?: string;
+  examples?: { label: string; value: string }[];
+  /** 操作说明，一条一步 */
+  instructions?: string[];
+}
+
+/** 一个导入来源：manifest 里的声明 + 插件注册的实现 */
+export interface Importer extends Omit<ImporterDeclaration, "title"> {
+  pluginId: string;
+  /** 来源名称，即声明里的 title */
+  name: string;
+  getTracks: PlaylistImporterImpl["getTracks"];
+}
+
 /** 一个音源：manifest 里的名称 + 插件注册的实现 */
 export interface Provider {
   pluginId: string;
@@ -196,6 +224,7 @@ export interface PluginManifest {
   engines: { hostApi: string; logicRuntime: string };
   provides?: {
     providers?: { id: string; name: string; qualities?: string[] }[];
+    importers?: ImporterDeclaration[];
   };
   uses?: {
     permissions?: { key: string; name: string; reason: string; optional?: boolean }[];

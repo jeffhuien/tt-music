@@ -12,7 +12,7 @@ function update(next: Provider[]) {
   for (const listener of listeners) listener();
 }
 
-export const providerKey = (p: Provider) => `${p.pluginId}/${p.id}`;
+export const providerKey = (p: { pluginId: string; id: string }) => `${p.pluginId}/${p.id}`;
 
 export function registerProvider(provider: Provider) {
   const key = providerKey(provider);

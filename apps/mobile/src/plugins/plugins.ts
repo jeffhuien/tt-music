@@ -2,6 +2,7 @@ import { compilePlugin, COMPILER_VERSION, type LoadedPlugin, loadPlugin } from "
 import { useSyncExternalStore } from "react";
 
 import { getStorage } from "@/lib/local-storage";
+import { registerImporter } from "@/music/importers";
 import { registerProvider } from "@/music/providers";
 
 import { host } from "./host";
@@ -49,8 +50,8 @@ function savePlugins(plugins: InstalledPlugin[]) {
 const setError = (id: string, message: string | undefined) =>
   update({ errors: { ...state.errors, [id]: message } });
 
-function run({ manifest, providers, dispose }: LoadedPlugin) {
-  const unregister = providers.map(registerProvider);
+function run({ manifest, providers, importers, dispose }: LoadedPlugin) {
+  const unregister = [...providers.map(registerProvider), ...importers.map(registerImporter)];
   running.set(manifest.id, async () => {
     running.delete(manifest.id);
     for (const remove of unregister) remove();
