@@ -72,11 +72,11 @@ export function createHttp(
     if (url.protocol !== "https:" && url.protocol !== "http:") throw new Error("只支持 HTTP 地址");
 
     const method = (options.method ?? "GET").toUpperCase();
-    // 日志里只留域名和路径，查询参数里可能有卡密
     const entry = {
       time: Date.now(),
       kind: "http",
       title: `${method} ${url.host}${url.pathname}`,
+      url: redactedUrl(url),
     } as const;
     let response;
     try {
@@ -100,10 +100,12 @@ export function createHttp(
       }
       throw error;
     }
+    const ok = response.status < 400;
     record({
       ...entry,
-      ok: response.status < 400,
-      detail: String(response.status),
+      ok,
+      status: response.status,
+      detail: ok ? undefined : `服务器返回 ${response.status}`,
       ms: Date.now() - entry.time,
     });
     return {
@@ -164,6 +166,14 @@ export function createHttp(
   }
 
   return { request, create };
+}
+
+/** 日志里的网址：保留参数名，值隐藏，参数里可能有卡密 */
+function redactedUrl({ origin, pathname, searchParams }: URL) {
+  const names = [...new Set(searchParams.keys())];
+  return (
+    origin + pathname + (names.length > 0 ? `?${names.map((n) => `${n}=<已隐藏>`).join("&")}` : "")
+  );
 }
 
 function setContentType(headers: Record<string, string>, value: string) {

@@ -9,8 +9,12 @@ export interface PluginLogEntry {
   title: string;
   /** false 会归入「异常」 */
   ok: boolean;
-  /** 失败原因、HTTP 状态码等补充说明 */
+  /** 失败原因 */
   detail?: string;
+  /** 网络请求的 HTTP 状态码 */
+  status?: number;
+  /** 网络请求的完整网址，查询参数的值已替换成「<已隐藏>」，因为参数里可能有卡密 */
+  url?: string;
   ms?: number;
 }
 
