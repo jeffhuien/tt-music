@@ -1,5 +1,6 @@
 import type { JsonValue, OperationContext } from "../types.ts";
 import type { PluginHost } from "./host.ts";
+import type { PluginLogger } from "./log.ts";
 
 const DEFAULT_TIMEOUT = 15_000;
 
@@ -54,7 +55,11 @@ class HttpError extends Error {
   }
 }
 
-export function createHttp(host: PluginHost, isGranted: (permissionKey: string) => boolean) {
+export function createHttp(
+  host: PluginHost,
+  isGranted: (permissionKey: string) => boolean,
+  record: PluginLogger,
+) {
   function checkPermission(key: string) {
     if (!isGranted(key)) throw new Error(`插件没有声明权限 ${key}`);
   }
@@ -66,15 +71,41 @@ export function createHttp(host: PluginHost, isGranted: (permissionKey: string) 
     const url = new URL(options.url);
     if (url.protocol !== "https:" && url.protocol !== "http:") throw new Error("只支持 HTTP 地址");
 
-    const response = await withSignal(operation.signal, timeoutMs, (signal) =>
-      host.request({
-        url: url.href,
-        method: (options.method ?? "GET").toUpperCase(),
-        headers: options.headers ?? {},
-        body: options.body,
-        signal,
-      }),
-    );
+    const method = (options.method ?? "GET").toUpperCase();
+    // 日志里只留域名和路径，查询参数里可能有卡密
+    const entry = {
+      time: Date.now(),
+      kind: "http",
+      title: `${method} ${url.host}${url.pathname}`,
+    } as const;
+    let response;
+    try {
+      response = await withSignal(operation.signal, timeoutMs, (signal) =>
+        host.request({
+          url: url.href,
+          method,
+          headers: options.headers ?? {},
+          body: options.body,
+          signal,
+        }),
+      );
+    } catch (error) {
+      if (!operation.signal.aborted) {
+        record({
+          ...entry,
+          ok: false,
+          detail: (error as Error).message,
+          ms: Date.now() - entry.time,
+        });
+      }
+      throw error;
+    }
+    record({
+      ...entry,
+      ok: response.status < 400,
+      detail: String(response.status),
+      ms: Date.now() - entry.time,
+    });
     return {
       status: response.status,
       headers: response.headers,

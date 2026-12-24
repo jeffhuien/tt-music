@@ -1,4 +1,10 @@
-import { compilePlugin, COMPILER_VERSION, type LoadedPlugin, loadPlugin } from "@repo/core";
+import {
+  compilePlugin,
+  COMPILER_VERSION,
+  type LoadedPlugin,
+  loadPlugin,
+  type PluginManifest,
+} from "@repo/core";
 import { useSyncExternalStore } from "react";
 
 import { getStorage } from "@/lib/local-storage";
@@ -6,6 +12,7 @@ import { registerImporter } from "@/music/importers";
 import { registerProvider } from "@/music/providers";
 
 import { host } from "./host";
+import { recordLog } from "./plugin-log";
 
 // 已安装的插件：安装、启用、停用，并在启动时恢复
 
@@ -15,6 +22,8 @@ export type InstalledPlugin = {
   version: string;
   providerCount: number;
   enabled: boolean;
+  /** 详情页用。旧版本安装的没有，下次加载成功时补上 */
+  manifest?: PluginManifest;
 };
 
 type State = {
@@ -51,6 +60,10 @@ const setError = (id: string, message: string | undefined) =>
   update({ errors: { ...state.errors, [id]: message } });
 
 function run({ manifest, providers, importers, dispose }: LoadedPlugin) {
+  // 旧版本安装的插件没有保存 manifest，趁这次加载补上
+  if (state.plugins.some((p) => p.id === manifest.id && !p.manifest)) {
+    savePlugins(state.plugins.map((p) => (p.id === manifest.id ? { ...p, manifest } : p)));
+  }
   const unregister = [...providers.map(registerProvider), ...importers.map(registerImporter)];
   running.set(manifest.id, async () => {
     running.delete(manifest.id);
@@ -83,10 +96,18 @@ function readCompiled(id: string) {
 /** 加载已保存的插件。失败时记下原因，不抛出 */
 async function start(id: string) {
   try {
-    run(await loadPlugin(readCompiled(id), host));
+    run(await loadPlugin(readCompiled(id), host, recordLog));
     setError(id, undefined);
   } catch (error) {
     console.warn(`插件 ${id} 加载失败`, error);
+    // 也写进运行日志，详情页里能看到
+    recordLog(id, {
+      time: Date.now(),
+      kind: "log",
+      title: "加载失败",
+      ok: false,
+      detail: (error as Error).message,
+    });
     setError(id, (error as Error).message);
   }
 }
@@ -120,9 +141,16 @@ export function restorePlugins() {
 export function installPlugin(source: string) {
   return enqueue(async () => {
     const code = compilePlugin(source);
-    const loaded = await loadPlugin(code, host);
+    const loaded = await loadPlugin(code, host, recordLog);
     const { id, name, version } = loaded.manifest;
-    const plugin = { id, name, version, providerCount: loaded.providers.length, enabled: true };
+    const plugin = {
+      id,
+      name,
+      version,
+      providerCount: loaded.providers.length,
+      enabled: true,
+      manifest: loaded.manifest,
+    };
     const exists = state.plugins.some((p) => p.id === id);
     try {
       getStorage().setItem(sourceKey(id), source);

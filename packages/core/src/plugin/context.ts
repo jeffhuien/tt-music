@@ -10,6 +10,7 @@ import type {
 } from "../types.ts";
 import type { PluginHost } from "./host.ts";
 import { createHttp } from "./http.ts";
+import type { PluginLogger } from "./log.ts";
 import { createModules } from "./modules.ts";
 
 type Dispose = () => unknown;
@@ -24,7 +25,7 @@ const ignore = () => () => {};
 export type PluginContext = ReturnType<typeof createContext>["ctx"];
 
 /** 插件激活时拿到的 ctx。插件会用到、但还没做的接口给空实现，否则激活时会报错 */
-export function createContext(manifest: PluginManifest, host: PluginHost) {
+export function createContext(manifest: PluginManifest, host: PluginHost, record: PluginLogger) {
   const { id, version } = manifest;
   const providers = new Map<string, ProviderImpl>();
   const actions = new Map<string, PluginAction>();
@@ -42,8 +43,10 @@ export function createContext(manifest: PluginManifest, host: PluginHost) {
   // 插件记录的错误是它已经处理过的，用 warn，避免开发时弹出全屏报错
   const log =
     (level: "debug" | "info" | "warn") =>
-    (message: string, ...data: unknown[]) =>
+    (message: string, ...data: unknown[]) => {
       console[level](`[${manifest.name}] ${message}`, ...data);
+      record({ time: Date.now(), kind: "log", title: message, ok: level !== "warn" });
+    };
 
   const storageKey = (key: StorageKey) =>
     `plugin-data:${id}:${typeof key === "string" ? key : key.key}`;
@@ -52,7 +55,7 @@ export function createContext(manifest: PluginManifest, host: PluginHost) {
     plugin: { id, version, manifest },
     config: { get: async (): Promise<JsonObject> => ({ ...manifest.config }) },
     permissions,
-    http: createHttp(host, (key) => status(key) === "granted"),
+    http: createHttp(host, (key) => status(key) === "granted", record),
     providers: {
       register(providerId: string, impl: ProviderImpl) {
         providers.set(providerId, impl);

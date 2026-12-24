@@ -1,3 +1,4 @@
+import { Link } from "expo-router";
 import CircleAlert from "lucide-react-native/icons/circle-alert";
 import Plus from "lucide-react-native/icons/plus";
 import { useState } from "react";
@@ -85,32 +86,39 @@ function PluginRow({ plugin, error }: { plugin: InstalledPlugin; error?: string 
   const failed = enabled && error;
 
   return (
-    <View className="row min-h-16 gap-3 px-gutter py-2">
-      <View className={cn("size-hit center rounded-control", enabled ? "bg-primary" : "bg-muted")}>
-        <Text
-          className={cn(
-            "text-heading",
-            enabled ? "text-primary-foreground" : "text-muted-foreground",
-          )}
-          aria-hidden
-        >
-          {[...name][0]}
-        </Text>
-      </View>
-      <View className="flex-1">
-        <Text
-          numberOfLines={1}
-          className={cn("text-body", enabled ? "text-foreground" : "text-muted-foreground")}
-        >
-          {name}
-        </Text>
-        <Text
-          numberOfLines={failed ? 3 : 1}
-          className={cn("text-sub", failed ? "text-destructive" : "text-muted-foreground")}
-        >
-          {failed || `${version} · ${enabled ? `${providerCount} 个音源` : "已停用"}`}
-        </Text>
-      </View>
+    <View className="row min-h-16 px-gutter">
+      {/* 点名称进入详情，开关单独响应 */}
+      <Link asChild href={{ pathname: "/plugin", params: { id } }}>
+        <Pressable role="link" className="row min-h-16 flex-1 gap-3 py-2 active:opacity-55">
+          <View
+            className={cn("size-hit center rounded-control", enabled ? "bg-primary" : "bg-muted")}
+          >
+            <Text
+              className={cn(
+                "text-heading",
+                enabled ? "text-primary-foreground" : "text-muted-foreground",
+              )}
+              aria-hidden
+            >
+              {[...name][0]}
+            </Text>
+          </View>
+          <View className="flex-1">
+            <Text
+              numberOfLines={1}
+              className={cn("text-body", enabled ? "text-foreground" : "text-muted-foreground")}
+            >
+              {name}
+            </Text>
+            <Text
+              numberOfLines={failed ? 3 : 1}
+              className={cn("text-sub", failed ? "text-destructive" : "text-muted-foreground")}
+            >
+              {failed || `${version} · ${enabled ? `${providerCount} 个音源` : "已停用"}`}
+            </Text>
+          </View>
+        </Pressable>
+      </Link>
       <Switch
         checked={enabled}
         aria-label={`启用 ${name}`}
