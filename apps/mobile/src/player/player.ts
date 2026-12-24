@@ -81,6 +81,8 @@ const currentTrack = () => state.queue[state.index] as ContentEntity | undefined
 const wantedQuality = () => state.wanted;
 
 function readWanted() {
+  // 网页版在服务端渲染、打包生成路由时没有存储
+  if (typeof window === "undefined") return DEFAULT_QUALITY;
   return getStorage().getItem(QUALITY_KEY) ?? DEFAULT_QUALITY;
 }
 
