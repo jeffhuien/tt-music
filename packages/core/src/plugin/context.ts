@@ -8,7 +8,7 @@ import type {
   ProviderImpl,
   ResolveResult,
 } from "../types.ts";
-import type { PluginHost } from "./host.ts";
+import type { PluginHost, UpdateRequest, UpdateResult } from "./host.ts";
 import { createHttp } from "./http.ts";
 import { createModules } from "./modules.ts";
 
@@ -24,12 +24,17 @@ const ignore = () => () => {};
 export type PluginContext = ReturnType<typeof createContext>["ctx"];
 
 /** 插件激活时拿到的 ctx。插件会用到、但还没做的接口给空实现，否则激活时会报错 */
-export function createContext(manifest: PluginManifest, host: PluginHost) {
+export function createContext(
+  manifest: PluginManifest,
+  host: PluginHost,
+  requestUpdate: (pluginId: string, request: UpdateRequest) => Promise<UpdateResult>,
+) {
   const { id, version } = manifest;
   const providers = new Map<string, ProviderImpl>();
   const actions = new Map<string, PluginAction>();
   const importers = new Map<string, PlaylistImporterImpl>();
   const effects: Dispose[] = [];
+  const appReadyHandlers = new Set<() => unknown>();
 
   // 目前不弹授权窗口：manifest 里声明过的一律允许，没声明的拒绝
   const declared = new Set(manifest.uses?.permissions?.map((permission) => permission.key));
@@ -101,13 +106,38 @@ export function createContext(manifest: PluginManifest, host: PluginHost) {
         throw new Error("App 不支持插件的本地服务");
       },
     },
-    lifecycle: new Proxy({}, { get: () => ignore }),
+    // 只有 onAppReady 会被调用（见 appReady），其余登记后不会触发
+    lifecycle: new Proxy(
+      {},
+      {
+        get: (_, name) =>
+          name === "onAppReady"
+            ? (handler: () => unknown) => {
+                appReadyHandlers.add(handler);
+                return () => appReadyHandlers.delete(handler);
+              }
+            : ignore,
+      },
+    ),
     ui: {
       toast: async ({ message }: { message: string }) => log("info")(message),
       playlistImport: { open: async () => {} },
-      pluginUpdate: { request: async () => ({ accepted: false, updated: false }) },
+      pluginUpdate: { request: (request: UpdateRequest) => requestUpdate(id, request) },
     },
   };
+
+  /** App 启动后调用，执行插件登记的 onAppReady（插件在这里检查更新）。某一个出错不影响其余的 */
+  async function appReady() {
+    await Promise.all(
+      [...appReadyHandlers].map(async (handler) => {
+        try {
+          await handler();
+        } catch (error) {
+          ctx.log.warn("onAppReady 出错", error);
+        }
+      }),
+    );
+  }
 
   /** 后登记的先清理。某一个出错不影响其余的 */
   async function dispose() {
@@ -122,7 +152,8 @@ export function createContext(manifest: PluginManifest, host: PluginHost) {
     providers.clear();
     actions.clear();
     importers.clear();
+    appReadyHandlers.clear();
   }
 
-  return { ctx, providers, actions, importers, dispose };
+  return { ctx, providers, actions, importers, appReady, dispose };
 }
