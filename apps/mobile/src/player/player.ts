@@ -14,7 +14,7 @@ import { getStorage } from "@/lib/local-storage";
 import { findProvider } from "@/music/providers";
 import { entityKey } from "@/music/use-pages";
 
-import { type Download, findCached, removeCached } from "./audio-cache";
+import { clearCache, type Download, findCached, removeCached } from "./audio-cache";
 import { fetchTrack } from "./fetch-track";
 import { modeAfter, type PlayMode, readMode, saveMode, ShuffleOrder } from "./play-mode";
 import { DEFAULT_QUALITY, qualityLabel } from "./quality";
@@ -33,6 +33,8 @@ type State = {
   loading: boolean;
   /** 实际播放的音质，加载完才有 */
   quality?: string;
+  /** 想要的音质，也就是设置里的默认音质；歌曲没有这一档时，实际播放的会更低 */
+  wanted: string;
   notice?: Notice;
   mode: PlayMode;
 };
@@ -51,7 +53,14 @@ const BUFFER_AHEAD = 20;
 /** 网速快时稍等一下就能全部下完，之后不用再切换文件 */
 const WHOLE_FILE_WAIT = 1000;
 
-const initial: State = { queue: [], index: 0, playing: false, loading: false, mode: readMode() };
+const initial: State = {
+  queue: [],
+  index: 0,
+  playing: false,
+  loading: false,
+  mode: readMode(),
+  wanted: readWanted(),
+};
 /** 上次关掉 App 时的队列和进度，恢复后是暂停状态 */
 const saved = readSaved();
 let state: State = saved
@@ -64,7 +73,11 @@ let progress: Progress = {
 const listeners = new Set<() => void>();
 
 const currentTrack = () => state.queue[state.index] as ContentEntity | undefined;
-const wantedQuality = () => getStorage().getItem(QUALITY_KEY) ?? DEFAULT_QUALITY;
+const wantedQuality = () => state.wanted;
+
+function readWanted() {
+  return getStorage().getItem(QUALITY_KEY) ?? DEFAULT_QUALITY;
+}
 
 /** 音源给出的时长，单位秒。没有时是 0 */
 function knownDuration(track: ContentEntity | undefined) {
@@ -498,6 +511,7 @@ export function seek(position: number) {
 /** 换音质，从当前位置接着放。之后的歌也用这一档 */
 export function setQuality(quality: string) {
   getStorage().setItem(QUALITY_KEY, quality);
+  update({ wanted: quality });
   if (quality === state.quality) return;
   tried = new Set();
   update({ notice: undefined });
@@ -505,6 +519,9 @@ export function setQuality(quality: string) {
   if (!source && !state.loading) return update({ quality });
   void load({ position: progress.position, announce: true });
 }
+
+/** 清空缓存。正在播放的那首留着，不然播放会中断 */
+export const clearAudioCache = () => clearCache(source?.uri);
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
