@@ -23,12 +23,7 @@ import { readSaved, savePosition, saveQueue } from "./saved-state";
 
 // 播放器：播放队列、切歌、音质、出错处理。全 App 只有一个，离开页面也继续播放
 
-export type Notice = {
-  text: string;
-  action?: "retry" | "settings";
-  /** action 是 settings 时，要去检查的插件 */
-  pluginId?: string;
-};
+export type Notice = { text: string; action?: "retry" | "settings" };
 
 type State = {
   queue: ContentEntity[];
@@ -360,11 +355,7 @@ function fail(error: unknown) {
   update({
     playing: false,
     loading: false,
-    notice: {
-      text: message,
-      action: kind === "auth" ? "settings" : "retry",
-      pluginId: error instanceof PlayError ? error.pluginId : undefined,
-    },
+    notice: { text: message, action: kind === "auth" ? "settings" : "retry" },
   });
 }
 

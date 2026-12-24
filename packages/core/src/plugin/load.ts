@@ -7,7 +7,6 @@ import type { PluginHost } from "./host.ts";
 import { createModules } from "./modules.ts";
 
 export { COMPILER_VERSION, compilePlugin } from "./compile.ts";
-export { configKey, dataKeyPrefix, readConfig } from "./context.ts";
 export type { HttpRequest, HttpResponse, PluginHost } from "./host.ts";
 
 const ACTIVATE_TIMEOUT = 15_000;
