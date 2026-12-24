@@ -1,4 +1,13 @@
-import { compilePlugin, COMPILER_VERSION, type LoadedPlugin, loadPlugin } from "@repo/core";
+import {
+  compilePlugin,
+  COMPILER_VERSION,
+  configKey,
+  dataKeyPrefix,
+  type JsonObject,
+  type LoadedPlugin,
+  loadPlugin,
+  type PluginManifest,
+} from "@repo/core";
 import { useSyncExternalStore } from "react";
 
 import { getStorage } from "@/lib/local-storage";
@@ -7,7 +16,7 @@ import { registerProvider } from "@/music/providers";
 
 import { host } from "./host";
 
-// 已安装的插件：安装、启用、停用，并在启动时恢复
+// 已安装的插件：安装、启用、停用、改配置、移除，并在启动时恢复
 
 export type InstalledPlugin = {
   id: string;
@@ -15,6 +24,8 @@ export type InstalledPlugin = {
   version: string;
   providerCount: number;
   enabled: boolean;
+  /** 详情页用。旧版本安装的没有，下次加载成功时补上 */
+  manifest?: PluginManifest;
 };
 
 type State = {
@@ -51,6 +62,10 @@ const setError = (id: string, message: string | undefined) =>
   update({ errors: { ...state.errors, [id]: message } });
 
 function run({ manifest, providers, importers, dispose }: LoadedPlugin) {
+  // 旧版本安装的插件没有保存 manifest，趁这次加载补上
+  if (state.plugins.some((p) => p.id === manifest.id && !p.manifest)) {
+    savePlugins(state.plugins.map((p) => (p.id === manifest.id ? { ...p, manifest } : p)));
+  }
   const unregister = [...providers.map(registerProvider), ...importers.map(registerImporter)];
   running.set(manifest.id, async () => {
     running.delete(manifest.id);
@@ -122,7 +137,14 @@ export function installPlugin(source: string) {
     const code = compilePlugin(source);
     const loaded = await loadPlugin(code, host);
     const { id, name, version } = loaded.manifest;
-    const plugin = { id, name, version, providerCount: loaded.providers.length, enabled: true };
+    const plugin = {
+      id,
+      name,
+      version,
+      providerCount: loaded.providers.length,
+      enabled: true,
+      manifest: loaded.manifest,
+    };
     const exists = state.plugins.some((p) => p.id === id);
     try {
       getStorage().setItem(sourceKey(id), source);
@@ -149,6 +171,33 @@ export function setPluginEnabled(id: string, enabled: boolean) {
     const wanted = state.plugins.find((p) => p.id === id)?.enabled;
     if (!wanted) await stop(id);
     else if (!running.has(id)) await start(id);
+  });
+}
+
+/** 保存配置。插件在运行时重新加载一次，让只在启动时读配置的插件也能用上新值 */
+export function savePluginConfig(id: string, config: JsonObject) {
+  getStorage().setItem(configKey(id), JSON.stringify(config));
+  return enqueue(async () => {
+    // 启用了但加载失败的插件（如卡密失效）也要重试
+    if (!state.plugins.find((p) => p.id === id)?.enabled) return;
+    await stop(id);
+    await start(id);
+  });
+}
+
+/** 移除插件：停止运行，并删除它的文件、配置和它自己存的数据 */
+export function removePlugin(id: string) {
+  return enqueue(async () => {
+    await stop(id);
+    const storage = getStorage();
+    const prefix = dataKeyPrefix(id);
+    const keys = Array.from({ length: storage.length }, (_, index) => storage.key(index));
+    for (const key of keys) {
+      if (key?.startsWith(prefix)) storage.removeItem(key);
+    }
+    for (const key of [sourceKey(id), compiledKey(id), configKey(id)]) storage.removeItem(key);
+    savePlugins(state.plugins.filter((p) => p.id !== id));
+    setError(id, undefined);
   });
 }
 
