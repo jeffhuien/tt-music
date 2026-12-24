@@ -33,8 +33,8 @@ export default function PlayerScreen() {
   const { track, notice } = usePlayer();
   const lyrics = useLyrics(track);
   const hasLyrics = lyrics.status === "timed" || lyrics.status === "plain";
-  // 歌词加载中沿用当前布局，确定有没有歌词后才切换，免得每次切歌都跳一下
-  const [lyricsLayout, setLyricsLayout] = useState(false);
+  // 歌词加载中沿用当前布局（第一次先用歌词布局），确定有没有歌词后才切换，免得每次切歌都跳一下
+  const [lyricsLayout, setLyricsLayout] = useState(true);
   if (lyrics.status !== "loading" && hasLyrics !== lyricsLayout) setLyricsLayout(hasLyrics);
   const { toast, showToast } = useToast();
   const { width, height } = useWindowDimensions();
