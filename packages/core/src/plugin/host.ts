@@ -25,3 +25,17 @@ export interface HttpResponse {
   headers: Record<string, string>;
   body: ArrayBuffer;
 }
+
+/** 插件通过 ctx.ui.pluginUpdate.request 要求更新自己 */
+export interface UpdateRequest {
+  version: string;
+  /** 新版插件文件的地址 */
+  url: string;
+  notes?: string;
+}
+
+export interface UpdateResult {
+  accepted: boolean;
+  updated: boolean;
+  version?: string;
+}

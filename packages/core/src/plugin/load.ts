@@ -3,12 +3,12 @@ import { TextDecoder } from "@exodus/bytes/encoding.js";
 import type { Importer, PluginManifest, Provider, ProviderImpl } from "../types.ts";
 import { asyncGeneratorHelpers } from "./compile.ts";
 import { createContext, type PluginAction, type PluginContext } from "./context.ts";
-import type { PluginHost } from "./host.ts";
+import type { PluginHost, UpdateRequest, UpdateResult } from "./host.ts";
 import { type PluginLogEntry, type PluginLogger, traceCall, traceProvider } from "./log.ts";
 import { createModules } from "./modules.ts";
 
 export { COMPILER_VERSION, compilePlugin } from "./compile.ts";
-export type { HttpRequest, HttpResponse, PluginHost } from "./host.ts";
+export type { HttpRequest, HttpResponse, PluginHost, UpdateRequest, UpdateResult } from "./host.ts";
 export type { PluginLogEntry, PluginLogger } from "./log.ts";
 
 const ACTIVATE_TIMEOUT = 15_000;
@@ -19,6 +19,8 @@ export interface LoadedPlugin {
   providers: Provider[];
   /** 导入来源，按 manifest 里的顺序 */
   importers: Importer[];
+  /** App 启动后调用：执行插件登记的 onAppReady，插件在这里检查更新 */
+  appReady(): Promise<void>;
   /** 停用：执行插件登记的清理函数 */
   dispose(): Promise<void>;
 }
@@ -31,11 +33,18 @@ export interface LoadedPlugin {
 export async function loadPlugin(
   code: string,
   host: PluginHost,
+  /** 插件要求更新自己时调用：下载新文件并安装 */
+  requestUpdate: (pluginId: string, request: UpdateRequest) => Promise<UpdateResult>,
   onLog: (pluginId: string, entry: PluginLogEntry) => void,
 ): Promise<LoadedPlugin> {
   const { manifest, activate } = evaluate(code, host);
   const record: PluginLogger = (entry) => onLog(manifest.id, entry);
-  const { ctx, providers, actions, importers, dispose } = createContext(manifest, host, record);
+  const { ctx, providers, actions, importers, appReady, dispose } = createContext(
+    manifest,
+    host,
+    requestUpdate,
+    record,
+  );
 
   try {
     await withTimeout(activate(ctx));
@@ -77,6 +86,7 @@ export async function loadPlugin(
           ]
         : [];
     }),
+    appReady,
     dispose,
   };
 }
