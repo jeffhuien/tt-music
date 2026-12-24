@@ -7,75 +7,437 @@
     <link rel="stylesheet" href="assets/tokens.css" />
     <link rel="stylesheet" href="assets/app.css" />
     <script src="assets/app.js" defer></script>
+    <style>
+      /* 本页专用，定稿后再并入 app.css */
+      .hero {
+        display: flex;
+        gap: 14px;
+        padding: 8px var(--gutter) 4px;
+        align-items: center;
+      }
+      .hero .badge {
+        width: 56px;
+        height: 56px;
+        font-size: 24px;
+        border-radius: 16px;
+        flex: none;
+      }
+      .hero h2 {
+        font-size: var(--text-heading);
+        line-height: 28px;
+      }
+      .status-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: var(--text-label);
+        line-height: 16px;
+        color: var(--muted-foreground);
+      }
+      .status-chip i {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--primary);
+      }
+      .desc {
+        padding: 8px var(--gutter) 0;
+        font-size: 15px;
+        line-height: 23px;
+        color: var(--muted-foreground);
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 0 var(--gutter);
+      }
+      .chip {
+        min-height: 32px;
+        padding: 0 12px;
+        display: inline-flex;
+        align-items: center;
+        border-radius: 16px;
+        background: var(--muted);
+        font-size: 14px;
+        color: var(--foreground);
+        white-space: nowrap;
+      }
+      .chip[aria-pressed="true"] {
+        background: var(--primary);
+        color: var(--primary-foreground);
+        font-weight: 600;
+      }
+      .chip .n {
+        margin-left: 6px;
+        font-size: var(--text-label);
+        opacity: 0.75;
+        font-variant-numeric: tabular-nums;
+      }
+      .perm {
+        padding: 6px var(--gutter);
+        min-height: 52px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .perm .k {
+        font-size: var(--text-sub);
+        color: var(--muted-foreground);
+      }
+      .logentry {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: calc(100% - 2 * var(--gutter));
+        margin: 8px var(--gutter) 0;
+        min-height: 64px;
+        padding: 0 14px;
+        background: var(--muted);
+        border-radius: var(--radius);
+        text-align: left;
+      }
+      .logentry .main {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .logentry .n {
+        font-size: var(--text-body);
+      }
+      .logentry .s {
+        font-size: var(--text-sub);
+        color: var(--muted-foreground);
+      }
+      .logentry .s b {
+        color: var(--destructive);
+        font-weight: 600;
+      }
+      .tall {
+        height: 88%;
+        max-height: 88%;
+      }
+      .tall .body {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .tall .searchrow {
+        padding-top: 8px;
+      }
+      .tall .chips-scroll {
+        flex: none;
+        display: flex;
+        gap: 8px;
+        padding: 4px var(--gutter) 8px;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .tall .list {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        border-top: 1px solid var(--border);
+      }
+      .lrow {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        min-height: 56px;
+        padding: 4px var(--gutter);
+        text-align: left;
+      }
+      .lrow .main {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .lrow .t {
+        font-size: 14px;
+        line-height: 20px;
+      }
+      .lrow .m {
+        font-size: var(--text-label);
+        line-height: 16px;
+        color: var(--muted-foreground);
+        font-variant-numeric: tabular-nums;
+      }
+      .sheet header .tools {
+        display: flex;
+        align-items: center;
+      }
+      .kv {
+        padding: 10px var(--gutter);
+        border-bottom: 1px solid var(--border);
+      }
+      .kv .k {
+        font-size: var(--text-label);
+        line-height: 16px;
+        color: var(--muted-foreground);
+      }
+      .kv .v {
+        font-size: 15px;
+        line-height: 22px;
+        word-break: break-all;
+        user-select: text;
+      }
+      .kv .v.bad {
+        color: var(--destructive);
+      }
+      .kv .note {
+        font-size: var(--text-label);
+        color: var(--muted-foreground);
+        margin-top: 2px;
+      }
+      .tall .actions {
+        flex: none;
+        padding: 12px var(--gutter) 0;
+      }
+      .blankin {
+        padding: 40px 40px;
+        text-align: center;
+        color: var(--muted-foreground);
+        font-size: 15px;
+        line-height: 23px;
+      }
+      .blankin b {
+        display: block;
+        color: var(--foreground);
+        font-size: var(--text-nav);
+        margin-bottom: 4px;
+      }
+    </style>
   </head>
   <body data-default="default">
     <div class="phone">
       <div class="status" aria-hidden="true"><span>9:41</span><i></i></div>
       <header class="nav">
         <a class="iconbtn" href="mine.html" aria-label="返回"
-          ><svg class="icon" data-lucide="chevron-left" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="m15 18-6-6 6-6" /></svg
+          ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg
         ></a>
         <h1>插件</h1>
         <span></span>
       </header>
       <main class="scroll">
-        <div class="row" style="min-height: 64px">
-          <span class="badge" aria-hidden="true">聆</span
-          ><span class="main"
-            ><span class="name clip" style="font-weight: 600">聆澜音源</span
-            ><span class="sub clip">版本 9.1.6 · 已启用</span></span
-          >
+        <div class="hero">
+          <span class="badge" aria-hidden="true">聆</span>
+          <div>
+            <h2>聆澜音源</h2>
+            <p class="muted" style="font-size: var(--text-sub)">版本 9.1.6 · 作者 ceru</p>
+            <span class="status-chip"><i></i>已启用</span>
+          </div>
         </div>
-        <h2 class="group">音源</h2>
-        <p style="padding: 0 20px; font-size: 15px; line-height: 24px" class="muted">
-          QQ音乐、网易云音乐、酷狗音乐、酷我音乐、咪咕音乐、汽水音乐
+        <p class="desc">
+          聚合 QQ、网易云、酷狗、酷我、咪咕、汽水六个平台的搜索、歌单、榜单和播放。
         </p>
-        <h2 class="group">权限</h2>
-        <div class="row" style="min-height: 56px">
-          <span class="main"
-            ><span class="name">访问网络</span><span class="sub">network.request</span></span
-          >
+
+        <h2 class="group">音源 <span class="muted" style="font-weight: 400">6</span></h2>
+        <div class="chips">
+          <span class="chip">QQ音乐</span><span class="chip">网易云音乐</span
+          ><span class="chip">酷狗音乐</span> <span class="chip">酷我音乐</span
+          ><span class="chip">咪咕音乐</span><span class="chip">汽水音乐</span>
         </div>
-        <div class="row" style="min-height: 56px">
-          <span class="main"
-            ><span class="name">失败时暂缓切歌（可选）</span
-            ><span class="sub">playback.fallback.hold</span></span
-          >
+
+        <h2 class="group">权限 <span class="muted" style="font-weight: 400">2</span></h2>
+        <div class="perm">
+          <span class="name">访问网络</span><span class="k">network.request</span>
         </div>
-        <div style="display: flex; justify-content: space-between; align-items: flex-end">
-          <h2 class="group">运行日志</h2>
-          <button class="muted" style="padding: 0 20px 4px; font-size: 13px; min-height: 44px">
-            清空
-          </button>
+        <div class="perm">
+          <span class="name">失败时暂缓切歌（可选）</span
+          ><span class="k">playback.fallback.hold</span>
         </div>
-        <div class="segment" role="tablist" aria-label="日志类型">
-          <button role="tab" aria-selected="true">全部</button>
-          <button role="tab" aria-selected="false">接口调用</button>
-          <button role="tab" aria-selected="false">网络请求</button>
-          <button role="tab" aria-selected="false">异常</button>
-        </div>
-        <div style="padding: 4px 20px; min-height: 48px">
-          <div style="font-size: 13px; line-height: 20px">qq tracks.resolve</div>
-          <div class="muted" style="font-size: 12px; line-height: 16px">
-            21:33:08 · CALL · 249 ms
-          </div>
-        </div>
-        <div style="padding: 4px 20px; min-height: 48px">
-          <div style="font-size: 13px; line-height: 20px">
-            POST api.qishui.com/luna/pc/discover/mix
-          </div>
-          <div class="muted" style="font-size: 12px; line-height: 16px">
-            21:31:59 · HTTP · 200 · 243 ms
-          </div>
-        </div>
-        <div style="padding: 4px 20px; min-height: 48px">
-          <div style="font-size: 13px; line-height: 20px">kugou tracks.resolve</div>
-          <div style="font-size: 12px; line-height: 16px; color: var(--destructive)">
-            21:31:58 · CALL · 失败 · 卡密无效或已过期 · 221 ms
-          </div>
-        </div>
+
+        <h2 class="group">运行日志</h2>
+        <button class="logentry" data-go="logs">
+          <span class="main">
+            <span class="n">查看运行日志</span>
+            <span class="s">最近 128 条 · <b>3 条异常</b> · 21:33:08</span>
+          </span>
+          <svg class="icon sm muted" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </button>
+        <p class="muted" style="padding: 8px var(--gutter) 24px; font-size: var(--text-label)">
+          只记录这次启动后的调用，重启 App 后清空。插件只能导入，不能在 App 里改配置或移除。
+        </p>
       </main>
+
+      <!-- 运行日志：列表 -->
+      <div class="overlay" data-state="logs empty">
+        <section class="sheet tall" role="dialog" aria-modal="true" aria-label="运行日志">
+          <header>
+            <h2>运行日志 <span class="muted" style="font-weight: 400">128</span></h2>
+            <span class="tools">
+              <button class="textbtn" style="min-height: 44px; padding: 0 8px">清空</button>
+              <button class="iconbtn" aria-label="关闭" data-go="default">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M18 6 6 18" />
+                  <path d="m6 6 12 12" />
+                </svg>
+              </button>
+            </span>
+          </header>
+          <div class="body">
+            <div class="searchrow">
+              <label class="searchbox"
+                ><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" /></svg
+                ><input type="search" placeholder="搜索名称、网址、失败原因" aria-label="搜索日志"
+              /></label>
+            </div>
+            <div class="chips-scroll" role="group" aria-label="类型">
+              <button class="chip" aria-pressed="true">全部<span class="n">128</span></button>
+              <button class="chip" aria-pressed="false">接口调用<span class="n">79</span></button>
+              <button class="chip" aria-pressed="false">网络请求<span class="n">46</span></button>
+              <button class="chip" aria-pressed="false">异常<span class="n">3</span></button>
+            </div>
+            <div class="list" data-state="logs">
+              <button class="lrow" data-go="detail">
+                <span class="main"
+                  ><span class="t clip">qq tracks.resolve</span
+                  ><span class="m clip">21:33:08 · CALL · 249 ms</span></span
+                ><svg class="icon sm muted" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg></button
+              ><button class="lrow" data-go="detail">
+                <span class="main"
+                  ><span class="t clip">POST api.qishui.com/luna/pc/discover/mix</span
+                  ><span class="m clip">21:31:59 · HTTP 200 · 243 ms</span></span
+                ><svg class="icon sm muted" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg></button
+              ><button class="lrow" data-go="detail">
+                <span class="main"
+                  ><span class="t clip">kugou tracks.resolve</span
+                  ><span class="m clip" style="color: var(--destructive)"
+                    >21:31:58 · CALL · 失败 · 卡密无效或已过期</span
+                  ></span
+                ><svg class="icon sm muted" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg></button
+              ><button class="lrow" data-go="detail">
+                <span class="main"
+                  ><span class="t clip">GET source.shiqianjiang.cn/api/script</span
+                  ><span class="m clip" style="color: var(--destructive)"
+                    >21:31:58 · HTTP 502 · 1.2 s</span
+                  ></span
+                ><svg class="icon sm muted" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg></button
+              ><button class="lrow" data-go="detail">
+                <span class="main"
+                  ><span class="t clip">netease playlists.list</span
+                  ><span class="m clip">21:31:57 · CALL · 221 ms</span></span
+                ><svg class="icon sm muted" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg></button
+              ><button class="lrow" data-go="detail">
+                <span class="main"
+                  ><span class="t clip">qq tracks.search</span
+                  ><span class="m clip">21:31:55 · CALL · 180 ms</span></span
+                ><svg class="icon sm muted" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg></button
+              ><button class="lrow" data-go="detail">
+                <span class="main"
+                  ><span class="t clip">POST api.qishui.com/luna/pc/search</span
+                  ><span class="m clip">21:31:55 · HTTP 200 · 176 ms</span></span
+                ><svg class="icon sm muted" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg></button
+              ><button class="lrow" data-go="detail">
+                <span class="main"
+                  ><span class="t clip">migu charts.getTracks</span
+                  ><span class="m clip">21:31:52 · CALL · 305 ms</span></span
+                ><svg class="icon sm muted" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg></button
+              ><button class="lrow" data-go="detail">
+                <span class="main"
+                  ><span class="t clip">kuwo tracks.lyrics</span
+                  ><span class="m clip">21:31:50 · CALL · 96 ms</span></span
+                ><svg class="icon sm muted" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </button>
+            </div>
+            <div class="list" data-state="empty">
+              <p class="blankin"><b>没有找到「xyz」</b>换个关键词，或切换上面的类型再试。</p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 运行日志：单条详情（弹层内部切换，返回回到列表） -->
+      <div class="overlay" data-state="detail">
+        <section class="sheet tall" role="dialog" aria-modal="true" aria-label="日志详情">
+          <header>
+            <span class="tools"
+              ><button class="iconbtn" aria-label="返回列表" data-go="logs">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m15 18-6-6 6-6" />
+                </svg>
+              </button>
+              <h2>日志详情</h2></span
+            >
+            <button class="iconbtn" aria-label="关闭" data-go="default">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M18 6 6 18" />
+                <path d="m6 6 12 12" />
+              </svg>
+            </button>
+          </header>
+          <div class="body">
+            <div class="list" style="border-top: 0">
+              <div class="kv">
+                <div class="k">名称</div>
+                <div class="v">GET source.shiqianjiang.cn/api/script</div>
+              </div>
+              <div class="kv">
+                <div class="k">类型</div>
+                <div class="v">网络请求（HTTP）</div>
+              </div>
+              <div class="kv">
+                <div class="k">结果</div>
+                <div class="v bad">失败 · 状态码 502</div>
+              </div>
+              <div class="kv">
+                <div class="k">失败原因</div>
+                <div class="v bad">服务器返回 502，请稍后重试</div>
+              </div>
+              <div class="kv">
+                <div class="k">时间</div>
+                <div class="v">2026-12-24 21:31:58.412</div>
+              </div>
+              <div class="kv">
+                <div class="k">耗时</div>
+                <div class="v">1.2 s</div>
+              </div>
+              <div class="kv">
+                <div class="k">完整网址</div>
+                <div class="v">
+                  https://source.shiqianjiang.cn/api/script?id=&lt;已隐藏&gt;&amp;key=&lt;已隐藏&gt;
+                </div>
+                <div class="note">查询参数的值已隐藏，避免泄露卡密；不记请求头和响应内容</div>
+              </div>
+            </div>
+            <div class="actions">
+              <button class="btn" data-toast="已复制">
+                <svg class="icon sm" viewBox="0 0 24 24" aria-hidden="true">
+                  <rect width="14" height="14" x="8" y="8" rx="2" />
+                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                </svg>
+                复制这条
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
     </div>
   </body>
 </html>
