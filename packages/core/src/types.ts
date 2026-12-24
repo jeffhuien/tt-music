@@ -112,6 +112,29 @@ export type ResolveResult =
     }
   | { ok: false; error: MusicFault };
 
+/** 歌词。时间单位都是毫秒 */
+export interface CrLyric {
+  format: "crlyric";
+  version: 1;
+  track: ResourceRef;
+  /** 整体偏移 */
+  offsetMs: number;
+  /** 有时间轴的歌词 */
+  lines: LyricLine[];
+  /** 没有时间轴的纯文本歌词。lines 和它都为空表示没有歌词 */
+  plainText?: string;
+}
+
+export interface LyricLine {
+  startTimeMs: number;
+  endTimeMs?: number;
+  text: string;
+  translation?: string;
+  romanization?: string;
+  /** 逐字时间，目前不用 */
+  words?: unknown[];
+}
+
 /** 插件通过 ctx.providers.register 注册的实现。方法都可能没有，用之前先判断 */
 export interface ProviderImpl {
   tracks?: {
@@ -122,6 +145,7 @@ export interface ProviderImpl {
       quality: string | undefined,
       op: OperationContext,
     ): Promise<ResolveResult>;
+    lyrics?(ref: ResourceRef, op: OperationContext): Promise<CrLyric>;
   };
   playlists?: {
     search?(request: SearchRequest, op: OperationContext): Promise<Page<ContentEntity>>;
