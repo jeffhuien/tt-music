@@ -1,6 +1,6 @@
 import { TextDecoder } from "@exodus/bytes/encoding.js";
 
-import type { PluginManifest, Provider, ProviderImpl } from "../types.ts";
+import type { Importer, PluginManifest, Provider, ProviderImpl } from "../types.ts";
 import { asyncGeneratorHelpers } from "./compile.ts";
 import { createContext, type PluginAction, type PluginContext } from "./context.ts";
 import type { PluginHost } from "./host.ts";
@@ -15,6 +15,8 @@ export interface LoadedPlugin {
   manifest: PluginManifest;
   /** 按 manifest 里的顺序 */
   providers: Provider[];
+  /** 导入来源，按 manifest 里的顺序 */
+  importers: Importer[];
   /** 停用：执行插件登记的清理函数 */
   dispose(): Promise<void>;
 }
@@ -26,7 +28,7 @@ export interface LoadedPlugin {
  */
 export async function loadPlugin(code: string, host: PluginHost): Promise<LoadedPlugin> {
   const { manifest, activate } = evaluate(code, host);
-  const { ctx, providers, actions, dispose } = createContext(manifest, host);
+  const { ctx, providers, actions, importers, dispose } = createContext(manifest, host);
 
   try {
     await withTimeout(activate(ctx));
@@ -48,6 +50,20 @@ export async function loadPlugin(code: string, host: PluginHost): Promise<Loaded
               qualities,
               impl,
               hotSearch: hotSearchOf(id, impl, actions),
+            },
+          ]
+        : [];
+    }),
+    importers: (manifest.provides?.importers ?? []).flatMap(({ id, title, ...declaration }) => {
+      const impl = importers.get(id);
+      return impl
+        ? [
+            {
+              ...declaration,
+              id,
+              name: title,
+              pluginId: manifest.id,
+              getTracks: (request, op) => impl.getTracks(request, op),
             },
           ]
         : [];

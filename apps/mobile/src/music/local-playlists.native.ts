@@ -77,8 +77,10 @@ export function readLocalPlaylist(id: number) {
   return { ...toPlaylist(row), tracks };
 }
 
+/** 返回新歌单的 id */
 export function addLocalPlaylist(name: string, cover: string | undefined, tracks: ContentEntity[]) {
   const db = open();
+  let id = 0;
   db.withTransactionSync(() => {
     const { lastInsertRowId } = db.runSync(
       "INSERT INTO playlists (name, cover, count) VALUES (?, ?, ?)",
@@ -94,8 +96,10 @@ export function addLocalPlaylist(name: string, cover: string | undefined, tracks
         JSON.stringify(track),
       ),
     );
+    id = lastInsertRowId;
   });
   changed();
+  return id;
 }
 
 export function deleteLocalPlaylist(id: number) {

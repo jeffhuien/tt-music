@@ -27,7 +27,7 @@ export function addLocalPlaylist(
   _name: string,
   _cover: string | undefined,
   _tracks: ContentEntity[],
-) {
+): number {
   throw unsupported();
 }
 
