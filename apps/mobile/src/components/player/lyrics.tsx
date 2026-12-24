@@ -15,6 +15,8 @@ import { useColors } from "@/theme/use-colors";
 
 /** 当前行停在歌词区域从上往下的这个位置 */
 const FOCUS = 0.36;
+/** 上下渐隐的范围，占歌词区域高度的比例 */
+const FADE = 0.12;
 
 type LyricsViewProps = { lyrics: Extract<Lyrics, { status: "timed" | "plain" }> };
 
@@ -52,6 +54,7 @@ type FadeRowProps = {
   height: number;
   /** 行量好位置后调用，参数是行顶部在内容里的位置 */
   onTop?: (top: number) => void;
+  className?: string;
   children: ReactNode;
 };
 
@@ -59,7 +62,7 @@ type FadeRowProps = {
  * 一行歌词。React Native 没有 mask-image，所以按这一行离上下边缘的距离调透明度，
  * 效果和设计稿一样：顶部 0→12% 渐显，底部 82%→100% 渐隐。
  */
-function FadeRow({ offset, height, onTop, children }: FadeRowProps) {
+function FadeRow({ offset, height, onTop, className, children }: FadeRowProps) {
   const top = useSharedValue(0);
   const size = useSharedValue(0);
   const style = useAnimatedStyle(() => {
@@ -68,7 +71,7 @@ function FadeRow({ offset, height, onTop, children }: FadeRowProps) {
     return {
       opacity: interpolate(
         center,
-        [0, height * 0.12, height * 0.82, height],
+        [0, height * FADE, height * 0.82, height],
         [0, 1, 1, 0],
         Extrapolation.CLAMP,
       ),
@@ -77,7 +80,7 @@ function FadeRow({ offset, height, onTop, children }: FadeRowProps) {
 
   return (
     <Animated.View
-      className="py-2"
+      className={className}
       style={style}
       onLayout={(event) => {
         top.value = event.nativeEvent.layout.y;
@@ -93,7 +96,13 @@ function FadeRow({ offset, height, onTop, children }: FadeRowProps) {
 function PlainLyrics({ text }: { text: string }) {
   const { offset, height, scrollProps } = useFade();
   return (
-    <ScrollView className="flex-1 px-7" showsVerticalScrollIndicator={false} {...scrollProps}>
+    <ScrollView
+      className="flex-1 px-7"
+      showsVerticalScrollIndicator={false}
+      {...scrollProps}
+      // 顶部、底部各留出渐隐的范围，第一行和最后一行静止时是正常亮度
+      contentContainerStyle={{ paddingVertical: height * FADE }}
+    >
       {text.split("\n").map((line, i) => (
         // 纯文本歌词没有别的标识，行号就是顺序，不会变
         // oxlint-disable-next-line react/no-array-index-key
@@ -144,6 +153,7 @@ function TimedLyrics({ lines, offsetMs }: { lines: LyricLine[]; offsetMs: number
         <FadeRow
           // 同一时间可能有多行，不能只用时间做 key
           key={`${line.startTimeMs}-${i}`}
+          className="py-2"
           offset={offset}
           height={height}
           onTop={(top) => {
