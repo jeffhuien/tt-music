@@ -415,6 +415,14 @@ export function playTrack(track: ContentEntity) {
   }
 }
 
+/** 播放全部：用这些歌替换整个队列，从第一首开始 */
+export function playAll(tracks: ContentEntity[]) {
+  if (tracks.length === 0) return;
+  update({ queue: tracks });
+  shuffled.reset(tracks.map(entityKey), entityKey(tracks[0]));
+  start(0);
+}
+
 /** 播放队列里的第 index 首，不改变顺序 */
 export function playAt(index: number) {
   if (index === state.index) return resume();
