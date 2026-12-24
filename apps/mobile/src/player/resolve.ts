@@ -15,13 +15,10 @@ export type AudioFile = {
 export class PlayError extends Error {
   /** missing 没有这首歌或不让播；offline 没有响应；auth 卡密或配置有问题 */
   readonly kind: "missing" | "offline" | "auth";
-  /** auth 时是出问题的插件，用来跳到它的详情页 */
-  readonly pluginId?: string;
 
-  constructor(message: string, kind: PlayError["kind"], pluginId?: string) {
+  constructor(message: string, kind: PlayError["kind"]) {
     super(message);
     this.kind = kind;
-    this.pluginId = pluginId;
   }
 }
 
@@ -41,17 +38,16 @@ export async function resolveTrack(
     if (result.ok && result.url && !result.stream) {
       return { uri: result.url, headers: result.requestHeaders, quality };
     }
-    if (!result.ok && result.error.code !== "UNSUPPORTED")
-      throw toPlayError(result.error, provider.pluginId);
+    if (!result.ok && result.error.code !== "UNSUPPORTED") throw toPlayError(result.error);
   }
   throw new PlayError("没有能播放的音质", "missing");
 }
 
-function toPlayError({ code, message }: MusicFault, pluginId: string) {
+function toPlayError({ code, message }: MusicFault) {
   switch (code) {
     case "AUTH_REQUIRED":
     case "ENTITLEMENT_EXPIRED":
-      return new PlayError(message || "卡密无效或已过期", "auth", pluginId);
+      return new PlayError(message || "卡密无效或已过期", "auth");
     case "NETWORK_ERROR":
     case "RATE_LIMITED":
       return new PlayError(message, "offline");

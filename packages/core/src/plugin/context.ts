@@ -21,17 +21,6 @@ export type PluginAction = (input: JsonObject, op: OperationContext) => Promise<
 /** 还没做的注册接口：收下，但不会调用 */
 const ignore = () => () => {};
 
-/** 用户修改过的配置存放的位置，只保存修改后的完整配置 */
-export const configKey = (pluginId: string) => `plugin-config:${pluginId}`;
-/** 插件自己用 ctx.storage 存的数据的前缀 */
-export const dataKeyPrefix = (pluginId: string) => `plugin-data:${pluginId}:`;
-
-/** 插件当前的配置：用户保存过的，没有就用 manifest 里的默认值 */
-export function readConfig(manifest: PluginManifest, storage: PluginHost["storage"]): JsonObject {
-  const saved = storage.get(configKey(manifest.id));
-  return { ...manifest.config, ...(saved === null ? {} : (JSON.parse(saved) as JsonObject)) };
-}
-
 export type PluginContext = ReturnType<typeof createContext>["ctx"];
 
 /** 插件激活时拿到的 ctx。插件会用到、但还没做的接口给空实现，否则激活时会报错 */
@@ -57,12 +46,11 @@ export function createContext(manifest: PluginManifest, host: PluginHost) {
       console[level](`[${manifest.name}] ${message}`, ...data);
 
   const storageKey = (key: StorageKey) =>
-    `${dataKeyPrefix(id)}${typeof key === "string" ? key : key.key}`;
+    `plugin-data:${id}:${typeof key === "string" ? key : key.key}`;
 
   const ctx = {
     plugin: { id, version, manifest },
-    // 每次都重新读取，保存配置后不用重启插件就能拿到新值
-    config: { get: async (): Promise<JsonObject> => readConfig(manifest, host.storage) },
+    config: { get: async (): Promise<JsonObject> => ({ ...manifest.config }) },
     permissions,
     http: createHttp(host, (key) => status(key) === "granted"),
     providers: {

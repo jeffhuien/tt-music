@@ -161,14 +161,7 @@ function NoticeBar({ notice }: { notice: Notice }) {
   const router = useRouter();
   const actions = {
     retry: { title: "重试", onPress: retry },
-    settings: {
-      title: "去检查",
-      // 没有具体插件时（如还没装插件），回到「我的」页
-      onPress: () =>
-        notice.pluginId
-          ? router.navigate({ pathname: "/plugin", params: { id: notice.pluginId } })
-          : router.navigate("/mine"),
-    },
+    settings: { title: "去检查", onPress: () => router.navigate("/mine") },
   };
   const action = notice.action && actions[notice.action];
 
