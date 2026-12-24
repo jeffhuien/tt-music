@@ -15,6 +15,16 @@ type Loaded = { key: string; lyrics: Lyrics };
 
 const loading: Lyrics = { status: "loading" };
 
+/** 有的音源把没解析的 LRC / KRC 原文当纯文本返回，去掉其中的时间和标签（[00:12.30]、[0,882]、[ti:]、(0,147)） */
+function stripLyricMarks(text: string) {
+  return text
+    .replace(/\[\d+(?:[:.,]\d+)*\]|\[[a-z]+:[^\]]*\]|[(<]\d+,\d+(?:,\d+)?[)>]/gi, "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .join("\n");
+}
+
 /**
  * 请求歌曲的歌词。换源播放时 track 还是原来那首歌，所以歌词用原歌曲的 ref 请求。
  * 切歌后旧请求会被取消，不会显示上一首的歌词。
@@ -36,7 +46,7 @@ export function useLyrics(track: ContentEntity | undefined): Lyrics {
     callPlugin(signal, (op) => lyrics(ref, op)).then(
       (doc) => {
         const lines = (doc.lines ?? []).filter((line) => line.text.trim());
-        const text = doc.plainText?.trim();
+        const text = doc.plainText && stripLyricMarks(doc.plainText);
         if (lines.length) {
           done({
             status: "timed",

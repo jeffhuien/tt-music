@@ -12,6 +12,7 @@ import SkipBack from "lucide-react-native/icons/skip-back";
 import SkipForward from "lucide-react-native/icons/skip-forward";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, Text, useWindowDimensions, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 
 import { Blank } from "@/components/blank";
 import { Cover } from "@/components/cover";
@@ -31,6 +32,10 @@ export default function PlayerScreen() {
   const router = useRouter();
   const { track, notice } = usePlayer();
   const lyrics = useLyrics(track);
+  const hasLyrics = lyrics.status === "timed" || lyrics.status === "plain";
+  // 歌词加载中沿用当前布局，确定有没有歌词后才切换，免得每次切歌都跳一下
+  const [lyricsLayout, setLyricsLayout] = useState(false);
+  if (lyrics.status !== "loading" && hasLyrics !== lyricsLayout) setLyricsLayout(hasLyrics);
   const { toast, showToast } = useToast();
   const { width, height } = useWindowDimensions();
   // 屏幕小时跟着缩小，给下面的歌名和控制栏留出位置
@@ -53,8 +58,8 @@ export default function PlayerScreen() {
 
       {track ? (
         <>
-          {lyrics.status === "timed" || lyrics.status === "plain" ? (
-            <>
+          {lyricsLayout ? (
+            <Animated.View entering={FadeIn.duration(250)} className="min-h-0 flex-1">
               <View className="row gap-3.5 px-8 pt-1 pb-3">
                 <Cover url={track.metadata?.artworkUrl} className="size-16 shrink-0" />
                 <View className="min-w-0 flex-1">
@@ -63,12 +68,16 @@ export default function PlayerScreen() {
                 </View>
               </View>
               <View className="min-h-0 flex-1">
-                <LyricsView lyrics={lyrics} />
+                {hasLyrics ? (
+                  <Animated.View entering={FadeIn.duration(250)} className="flex-1">
+                    <LyricsView lyrics={lyrics} />
+                  </Animated.View>
+                ) : null}
                 <Toast toast={toast} />
               </View>
-            </>
+            </Animated.View>
           ) : (
-            <>
+            <Animated.View entering={FadeIn.duration(250)} className="min-h-0 flex-1">
               <View className="min-h-0 flex-1 center px-8">
                 <View
                   className="rounded-sheet"
@@ -86,7 +95,7 @@ export default function PlayerScreen() {
                 <TrackTitle track={track} numberOfLines={2} className="text-center" />
                 <TrackArtists track={track} className="text-center" />
               </View>
-            </>
+            </Animated.View>
           )}
           {notice ? <NoticeBar notice={notice} /> : null}
           <SeekBar />
