@@ -1,13 +1,21 @@
-import { compilePlugin, COMPILER_VERSION, type LoadedPlugin, loadPlugin } from "@repo/core";
+import {
+  compilePlugin,
+  COMPILER_VERSION,
+  type LoadedPlugin,
+  loadPlugin,
+  type UpdateRequest,
+  type UpdateResult,
+} from "@repo/core";
 import { useSyncExternalStore } from "react";
 
 import { getStorage } from "@/lib/local-storage";
 import { registerImporter } from "@/music/importers";
 import { registerProvider } from "@/music/providers";
 
+import { downloadPlugin } from "./download-plugin";
 import { host } from "./host";
 
-// 已安装的插件：安装、启用、停用，并在启动时恢复
+// 已安装的插件：安装、启用、停用，并在启动时恢复、让插件检查更新
 
 export type InstalledPlugin = {
   id: string;
@@ -30,12 +38,14 @@ const sourceKey = (id: string) => `plugin-source:${id}`;
 const compiledKey = (id: string) => `plugin-compiled:${id}`;
 /** 缓存的第一行是改写规则的版本 */
 const compiledHeader = `//${COMPILER_VERSION}\n`;
+/** 启动后等一会儿再让插件检查更新，不和启动抢资源 */
+const APP_READY_DELAY = 4000;
 
 const initial: State = { restoring: true, plugins: [], errors: {} };
 let state = initial;
 const listeners = new Set<() => void>();
-/** 正在运行的插件，值是停止函数 */
-const running = new Map<string, () => Promise<void>>();
+/** 正在运行的插件 */
+const running = new Map<string, { appReady: () => Promise<void>; stop: () => Promise<void> }>();
 
 function update(next: Partial<State>) {
   state = { ...state, ...next };
@@ -50,16 +60,19 @@ function savePlugins(plugins: InstalledPlugin[]) {
 const setError = (id: string, message: string | undefined) =>
   update({ errors: { ...state.errors, [id]: message } });
 
-function run({ manifest, providers, importers, dispose }: LoadedPlugin) {
+function run({ manifest, providers, importers, appReady, dispose }: LoadedPlugin) {
   const unregister = [...providers.map(registerProvider), ...importers.map(registerImporter)];
-  running.set(manifest.id, async () => {
-    running.delete(manifest.id);
-    for (const remove of unregister) remove();
-    await dispose();
+  running.set(manifest.id, {
+    appReady,
+    stop: async () => {
+      running.delete(manifest.id);
+      for (const remove of unregister) remove();
+      await dispose();
+    },
   });
 }
 
-const stop = async (id: string) => running.get(id)?.();
+const stop = async (id: string) => running.get(id)?.stop();
 
 function saveCompiled(id: string, code: string) {
   try {
@@ -83,7 +96,7 @@ function readCompiled(id: string) {
 /** 加载已保存的插件。失败时记下原因，不抛出 */
 async function start(id: string) {
   try {
-    run(await loadPlugin(readCompiled(id), host));
+    run(await loadPlugin(readCompiled(id), host, updatePlugin));
     setError(id, undefined);
   } catch (error) {
     console.warn(`插件 ${id} 加载失败`, error);
@@ -93,7 +106,7 @@ async function start(id: string) {
 
 /** 安装、启停依次执行，避免同一个插件同时被加载和停止 */
 let queue: Promise<unknown> = Promise.resolve();
-function enqueue(task: () => Promise<void>) {
+function enqueue<T>(task: () => Promise<T>) {
   const result = queue.then(task);
   queue = result.catch(() => {});
   return result;
@@ -114,14 +127,27 @@ export function restorePlugins() {
     }
     update({ restoring: false });
   });
+  setTimeout(() => {
+    // 等启动时的加载排完。插件检查更新要联网，不放进队列里等
+    void enqueue(async () => {
+      for (const { appReady } of running.values()) void appReady();
+    });
+  }, APP_READY_DELAY);
 }
 
-/** 安装插件。已经装过同一个插件时替换成新的。失败时抛出，原来的不受影响 */
-export function installPlugin(source: string) {
+/**
+ * 安装插件。已经装过同一个插件时替换成新的。失败时抛出，原来的不受影响。
+ * 传了 expectedId 时，文件必须是这个插件，用于插件更新自己
+ */
+export function installPlugin(source: string, expectedId?: string) {
   return enqueue(async () => {
     const code = compilePlugin(source);
-    const loaded = await loadPlugin(code, host);
+    const loaded = await loadPlugin(code, host, updatePlugin);
     const { id, name, version } = loaded.manifest;
+    if (expectedId !== undefined && id !== expectedId) {
+      await loaded.dispose();
+      throw new Error("下载的文件不是这个插件");
+    }
     const plugin = { id, name, version, providerCount: loaded.providers.length, enabled: true };
     const exists = state.plugins.some((p) => p.id === id);
     try {
@@ -138,7 +164,19 @@ export function installPlugin(source: string) {
     await stop(id);
     run(loaded);
     setError(id, undefined);
+    return version;
   });
+}
+
+/** 插件检查到新版后，通过 ctx.ui.pluginUpdate.request 要求更新自己：下载新文件并替换 */
+async function updatePlugin(id: string, { url }: UpdateRequest): Promise<UpdateResult> {
+  try {
+    const version = await installPlugin(await downloadPlugin(url), id);
+    return { accepted: true, updated: true, version };
+  } catch (error) {
+    console.warn(`插件 ${id} 更新失败`, error);
+    return { accepted: false, updated: false };
+  }
 }
 
 export function setPluginEnabled(id: string, enabled: boolean) {

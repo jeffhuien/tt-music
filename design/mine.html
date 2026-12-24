@@ -49,13 +49,14 @@
         <p class="sub" data-state="empty" style="padding: 0 20px 8px">
           还没有插件。搜索、歌单和播放都由插件提供。
         </p>
-        <button class="row" data-toast="打开系统文件选择器">
+        <button class="row" data-go="install">
           <span class="badge plain"
             ><svg class="icon" data-lucide="plus" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M5 12h14" />
               <path d="M12 5v14" /></svg></span
           ><span class="main"
-            ><span class="name">安装插件</span><span class="sub">选择 .js 插件文件</span></span
+            ><span class="name">安装插件</span
+            ><span class="sub">从本地文件或链接导入插件</span></span
           >
         </button>
         <p class="error" data-state="failed" role="alert" style="margin: 4px 20px 0">
@@ -158,6 +159,81 @@
         </nav>
         <div class="safe"></div>
       </footer>
+      <div class="overlay" data-state="install">
+        <section class="sheet" role="dialog" aria-modal="true" aria-label="安装插件">
+          <header>
+            <h2>安装插件</h2>
+            <button class="iconbtn" aria-label="关闭" data-go="default">
+              <svg class="icon" data-lucide="x" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M18 6 6 18" />
+                <path d="m6 6 12 12" />
+              </svg>
+            </button>
+          </header>
+          <div class="list">
+            <button class="row" data-toast="打开系统文件选择器">
+              <span class="badge plain"
+                ><svg class="icon" data-lucide="file-up" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"
+                  />
+                  <path d="M14 2v5a1 1 0 0 0 1 1h5" />
+                  <path d="M12 12v6" />
+                  <path d="m15 15-3-3-3 3" /></svg></span
+              ><span class="main"
+                ><span class="name">从本地文件</span
+                ><span class="sub">选择 .js 插件文件</span></span
+              >
+            </button>
+            <button class="row" data-go="link">
+              <span class="badge plain"
+                ><svg class="icon" data-lucide="link" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                  <path
+                    d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"
+                  /></svg></span
+              ><span class="main"
+                ><span class="name">从链接</span
+                ><span class="sub">输入插件 .js 文件的链接</span></span
+              >
+            </button>
+          </div>
+        </section>
+      </div>
+      <div class="overlay" data-state="link">
+        <section class="sheet" role="dialog" aria-modal="true" aria-label="安装插件">
+          <header>
+            <h2>安装插件</h2>
+            <button class="iconbtn" aria-label="关闭" data-go="default">
+              <svg class="icon" data-lucide="x" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M18 6 6 18" />
+                <path d="m6 6 12 12" />
+              </svg>
+            </button>
+          </header>
+          <div class="field" style="padding: 8px var(--gutter) 16px">
+            <div class="control">
+              <input
+                id="link"
+                type="url"
+                aria-label="插件链接"
+                placeholder="粘贴插件 .js 文件的链接"
+                data-enables="#install"
+              />
+            </div>
+            <button
+              id="install"
+              class="btn primary"
+              style="width: 100%; margin-top: 16px"
+              disabled
+              data-go="default"
+              data-toast="正在安装…"
+            >
+              安装
+            </button>
+          </div>
+        </section>
+      </div>
     </div>
   </body>
 </html>
