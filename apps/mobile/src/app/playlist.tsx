@@ -1,6 +1,9 @@
 import type { PlaylistMetadata, Provider, ResourceRef } from "@repo/core";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import type { LucideIcon } from "lucide-react-native";
 import Play from "lucide-react-native/icons/play";
+import Plus from "lucide-react-native/icons/plus";
+import Trash from "lucide-react-native/icons/trash";
 import { useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, Text, View } from "react-native";
 
@@ -12,17 +15,25 @@ import { LoadMore } from "@/components/load-more";
 import { MiniPlayerDock } from "@/components/mini-player";
 import { NavBar } from "@/components/nav-bar";
 import { Screen } from "@/components/screen";
+import { Sheet } from "@/components/sheet";
 import { Skeleton } from "@/components/skeleton";
 import { Toast, useToast } from "@/components/toast";
 import { TrackRow } from "@/components/track-row";
+import { cn } from "@/lib/cn";
+import { addLocalPlaylist, deleteLocalPlaylist, readLocalPlaylist } from "@/music/local-playlists";
 import { findProvider } from "@/music/providers";
 import { entityKey, usePages } from "@/music/use-pages";
 import { playAll, playTrack, usePlayer } from "@/player/player";
 import { useColors } from "@/theme/use-colors";
 
-/** 歌单和排行榜共用。参数 ref 是 JSON 字符串，解析后原样传给插件 */
+/**
+ * 在线歌单、排行榜和本地歌单共用。
+ * 在线的参数 ref 是 JSON 字符串，解析后原样传给插件；本地的参数 local 是本地歌单 id
+ */
 export default function PlaylistScreen() {
-  const params = useLocalSearchParams<{ ref: string; title?: string }>();
+  const params = useLocalSearchParams<{ ref?: string; title?: string; local?: string }>();
+  if (params.local) return <LocalPlaylistScreen id={Number(params.local)} />;
+
   const ref = parseRef(params.ref);
   const provider = ref && findProvider(ref);
 
@@ -41,6 +52,72 @@ export default function PlaylistScreen() {
         <Blank title="打不开" text={"找不到这个歌单所属的音源，\n可能已被停用。"} />
       )}
       <MiniPlayerDock />
+    </Screen>
+  );
+}
+
+function LocalPlaylistScreen({ id }: { id: number }) {
+  const router = useRouter();
+  // 本地歌单打开后不会变，读一次就够；删除后页面马上退出，不会闪出「不存在」
+  const [playlist] = useState(() => readLocalPlaylist(id));
+  const [confirming, setConfirming] = useState(false);
+  const { track } = usePlayer();
+
+  function onDelete() {
+    deleteLocalPlaylist(id);
+    router.back();
+  }
+
+  return (
+    <Screen className="pt-safe">
+      <NavBar title="歌单">
+        {playlist ? (
+          <Pressable
+            role="button"
+            aria-label="删除歌单"
+            className="size-hit center active:opacity-55"
+            onPress={() => setConfirming(true)}
+          >
+            <Icon as={Trash} />
+          </Pressable>
+        ) : null}
+      </NavBar>
+      {playlist ? (
+        <FlatList
+          data={playlist.tracks}
+          keyExtractor={entityKey}
+          contentContainerClassName="pb-safe"
+          ListHeaderComponent={
+            <Head
+              title={playlist.name}
+              cover={playlist.cover}
+              lines={[`${playlist.count} 首`]}
+              onPlayAll={() => playAll(playlist.tracks)}
+            />
+          }
+          renderItem={({ item }) => (
+            <TrackRow
+              track={item}
+              current={track !== undefined && entityKey(track) === entityKey(item)}
+              onPress={() => playTrack(item)}
+            />
+          )}
+        />
+      ) : (
+        <Blank title="打不开" text="这个歌单已经不存在。" />
+      )}
+      <MiniPlayerDock />
+      {confirming && playlist ? (
+        <Sheet title="删除这个歌单？" onClose={() => setConfirming(false)}>
+          <Text className="px-gutter pb-4 text-[15px] leading-[23px] text-muted-foreground">
+            “{playlist.name}”将从本机删除，不影响原平台上的歌单。
+          </Text>
+          <View className="row gap-3 px-gutter pb-4">
+            <Button title="取消" className="flex-1" onPress={() => setConfirming(false)} />
+            <Button danger title="删除" className="flex-1" onPress={onDelete} />
+          </View>
+        </Sheet>
+      ) : null}
     </Screen>
   );
 }
@@ -72,19 +149,38 @@ function PlaylistTracks({ provider, playlistRef, title }: TracksProps) {
   });
   const { track } = usePlayer();
   const { toast, showToast } = useToast();
-  const [loadingAll, setLoadingAll] = useState(false);
+  // 正在把剩下的分页加载完，期间两个按钮都不能点
+  const [busy, setBusy] = useState<"play" | "add">();
+  const [added, setAdded] = useState(false);
 
   /** 先把没加载的分页加载完，再替换整个播放列表 */
   async function onPlayAll() {
-    if (loadingAll) return;
-    setLoadingAll(true);
+    if (busy) return;
+    setBusy("play");
     try {
       const all = await loadAll();
       if (all) playAll(all);
     } catch {
       showToast({ text: "加载失败，请重试" });
     } finally {
-      setLoadingAll(false);
+      setBusy(undefined);
+    }
+  }
+
+  /** 先把没加载的分页加载完，再把全部歌曲存成一个新的本地歌单 */
+  async function onAdd() {
+    if (busy || added) return;
+    setBusy("add");
+    try {
+      const all = await loadAll();
+      if (!all) return;
+      addLocalPlaylist(title || provider.name, cover, all);
+      setAdded(true);
+      showToast({ text: "已加入本地歌单" });
+    } catch {
+      showToast({ text: "加入失败，请重试" });
+    } finally {
+      setBusy(undefined);
     }
   }
 
@@ -103,6 +199,7 @@ function PlaylistTracks({ provider, playlistRef, title }: TracksProps) {
 
   // 插件没给总数时，加载完才知道有多少首
   const count = info?.trackCount ?? (cursor ? undefined : items.length);
+  const cover = info?.artworkUrl ?? items[0]?.metadata?.artworkUrl;
 
   return (
     <View className="flex-1">
@@ -113,11 +210,13 @@ function PlaylistTracks({ provider, playlistRef, title }: TracksProps) {
         ListHeaderComponent={
           <Head
             title={title}
-            cover={info?.artworkUrl ?? items[0]?.metadata?.artworkUrl}
+            cover={cover}
             lines={[info?.author ?? provider.name, count ? `${count} 首` : undefined]}
             description={info?.description}
-            loading={loadingAll}
+            busy={busy}
             onPlayAll={onPlayAll}
+            onAdd={onAdd}
+            added={added}
           />
         }
         renderItem={({ item }) => (
@@ -147,13 +246,15 @@ type HeadProps = {
   lines: (string | undefined)[];
   description?: string;
   /** 正在加载全部分页 */
-  loading: boolean;
+  busy?: "play" | "add";
   onPlayAll: () => void;
+  /** 本地歌单没有这个按钮 */
+  onAdd?: () => void;
+  added?: boolean;
 };
 
-/** 顶部：封面、名称、作者和歌曲数、简介、播放全部 */
-function Head({ title, cover, lines, description, loading, onPlayAll }: HeadProps) {
-  const colors = useColors();
+/** 顶部：封面、名称、作者和歌曲数、简介、播放全部、加入本地歌单 */
+function Head({ title, cover, lines, description, busy, onPlayAll, onAdd, added }: HeadProps) {
   return (
     <View className="pb-2">
       <View className="row items-start gap-4 px-gutter pt-1">
@@ -176,24 +277,59 @@ function Head({ title, cover, lines, description, loading, onPlayAll }: HeadProp
           {description}
         </Text>
       ) : null}
-      <View className="px-gutter pt-4 pb-1">
-        <Pressable
-          role="button"
-          aria-busy={loading}
-          className="row min-h-hit center gap-2 rounded-control bg-primary active:opacity-55"
+      <View className="row gap-3 px-gutter pt-4 pb-1">
+        <HeadButton
+          primary
+          icon={Play}
+          label={busy === "play" ? "正在加载…" : "播放全部"}
+          busy={busy === "play"}
           onPress={onPlayAll}
-        >
-          {loading ? (
-            <ActivityIndicator color={colors["primary-foreground"]} />
-          ) : (
-            <Icon as={Play} solid className="size-4.5 text-primary-foreground" />
-          )}
-          <Text className="text-body font-semibold text-primary-foreground">
-            {loading ? "正在加载…" : "播放全部"}
-          </Text>
-        </Pressable>
+        />
+        {onAdd ? (
+          <HeadButton
+            icon={Plus}
+            label={busy === "add" ? "正在加入…" : added ? "已加入" : "加入本地歌单"}
+            busy={busy === "add"}
+            disabled={added}
+            onPress={onAdd}
+          />
+        ) : null}
       </View>
     </View>
+  );
+}
+
+type HeadButtonProps = {
+  icon: LucideIcon;
+  label: string;
+  primary?: boolean;
+  busy: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+};
+
+function HeadButton({ icon, label, primary, busy, disabled, onPress }: HeadButtonProps) {
+  const colors = useColors();
+  const text = primary ? "text-primary-foreground" : "text-foreground";
+  return (
+    <Pressable
+      role="button"
+      aria-busy={busy}
+      aria-disabled={disabled}
+      className={cn(
+        "row min-h-hit flex-1 center gap-2 rounded-control active:opacity-55",
+        primary ? "bg-primary" : "bg-muted",
+        disabled && "opacity-55",
+      )}
+      onPress={disabled ? undefined : onPress}
+    >
+      {busy ? (
+        <ActivityIndicator color={colors[primary ? "primary-foreground" : "foreground"]} />
+      ) : (
+        <Icon as={icon} solid={primary} className={cn("size-4.5", text)} />
+      )}
+      <Text className={cn("text-body font-semibold", text)}>{label}</Text>
+    </Pressable>
   );
 }
 

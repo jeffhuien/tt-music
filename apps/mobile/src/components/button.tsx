@@ -6,10 +6,12 @@ type ButtonProps = Omit<PressableProps, "children" | "className"> & {
   title: string;
   /** 主按钮用主题色 */
   primary?: boolean;
+  /** 删除等有破坏性的操作，文字用警示色 */
+  danger?: boolean;
   className?: string;
 };
 
-export function Button({ title, primary, className, ...props }: ButtonProps) {
+export function Button({ title, primary, danger, className, ...props }: ButtonProps) {
   return (
     <Pressable
       role="button"
@@ -23,7 +25,7 @@ export function Button({ title, primary, className, ...props }: ButtonProps) {
       <Text
         className={cn(
           "text-body font-semibold",
-          primary ? "text-primary-foreground" : "text-foreground",
+          primary ? "text-primary-foreground" : danger ? "text-destructive" : "text-foreground",
         )}
       >
         {title}
