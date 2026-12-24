@@ -1,3 +1,4 @@
+import type { ContentEntity } from "@repo/core";
 import { useRouter } from "expo-router";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
 import CircleAlert from "lucide-react-native/icons/circle-alert";
@@ -11,21 +12,30 @@ import SkipBack from "lucide-react-native/icons/skip-back";
 import SkipForward from "lucide-react-native/icons/skip-forward";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, Text, useWindowDimensions, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 
 import { Blank } from "@/components/blank";
 import { Cover } from "@/components/cover";
 import { Icon } from "@/components/icon";
 import { Backdrop } from "@/components/player/backdrop";
+import { LyricsView } from "@/components/player/lyrics";
 import { QueueSheet } from "@/components/player/queue-sheet";
 import { SeekBar } from "@/components/player/seek-bar";
 import { Screen } from "@/components/screen";
 import { Toast, useToast } from "@/components/toast";
+import { useLyrics } from "@/music/use-lyrics";
 import { next, type Notice, previous, retry, switchMode, toggle, usePlayer } from "@/player/player";
+import { cn } from "@/lib/cn";
 import { useColors } from "@/theme/use-colors";
 
 export default function PlayerScreen() {
   const router = useRouter();
   const { track, notice } = usePlayer();
+  const lyrics = useLyrics(track);
+  const hasLyrics = lyrics.status === "timed" || lyrics.status === "plain";
+  // 歌词加载中沿用当前布局（第一次先用歌词布局），确定有没有歌词后才切换，免得每次切歌都跳一下
+  const [lyricsLayout, setLyricsLayout] = useState(true);
+  if (lyrics.status !== "loading" && hasLyrics !== lyricsLayout) setLyricsLayout(hasLyrics);
   const { toast, showToast } = useToast();
   const { width, height } = useWindowDimensions();
   // 屏幕小时跟着缩小，给下面的歌名和控制栏留出位置
@@ -48,31 +58,45 @@ export default function PlayerScreen() {
 
       {track ? (
         <>
-          <View className="min-h-0 flex-1 center px-8">
-            <View
-              className="rounded-sheet"
-              style={{
-                width: coverSize,
-                height: coverSize,
-                boxShadow: "0 16px 36px rgba(0, 0, 0, 0.28)",
-              }}
-            >
-              <Cover url={track.metadata?.artworkUrl} className="size-full rounded-sheet" />
-            </View>
-            <Toast toast={toast} />
-          </View>
-          <View className="gap-1 px-8 pb-5">
-            <Text
-              accessibilityRole="header"
-              numberOfLines={2}
-              className="text-center text-[18px] leading-[25px] font-semibold text-foreground"
-            >
-              {track.title}
-            </Text>
-            <Text numberOfLines={1} className="text-center text-sub text-muted-foreground">
-              {track.metadata?.artists.join("、") || track.subtitle}
-            </Text>
-          </View>
+          {lyricsLayout ? (
+            <Animated.View entering={FadeIn.duration(250)} className="min-h-0 flex-1">
+              <View className="row gap-3.5 px-8 pt-1 pb-3">
+                <Cover url={track.metadata?.artworkUrl} className="size-16 shrink-0" />
+                <View className="min-w-0 flex-1">
+                  <TrackTitle track={track} numberOfLines={1} className="text-heading" />
+                  <TrackArtists track={track} />
+                </View>
+              </View>
+              <View className="min-h-0 flex-1">
+                {hasLyrics ? (
+                  <Animated.View entering={FadeIn.duration(250)} className="flex-1">
+                    <LyricsView lyrics={lyrics} />
+                  </Animated.View>
+                ) : null}
+                <Toast toast={toast} />
+              </View>
+            </Animated.View>
+          ) : (
+            <Animated.View entering={FadeIn.duration(250)} className="min-h-0 flex-1">
+              <View className="min-h-0 flex-1 center px-8">
+                <View
+                  className="rounded-sheet"
+                  style={{
+                    width: coverSize,
+                    height: coverSize,
+                    boxShadow: "0 16px 36px rgba(0, 0, 0, 0.28)",
+                  }}
+                >
+                  <Cover url={track.metadata?.artworkUrl} className="size-full rounded-sheet" />
+                </View>
+                <Toast toast={toast} />
+              </View>
+              <View className="gap-1 px-8 pb-5">
+                <TrackTitle track={track} numberOfLines={2} className="text-center" />
+                <TrackArtists track={track} className="text-center" />
+              </View>
+            </Animated.View>
+          )}
           {notice ? <NoticeBar notice={notice} /> : null}
           <SeekBar />
           <Controls showToast={showToast} />
@@ -81,6 +105,28 @@ export default function PlayerScreen() {
         <Blank title="没有正在播放的歌曲" />
       )}
     </Screen>
+  );
+}
+
+type TrackProps = { track: ContentEntity; className?: string };
+
+function TrackTitle({ track, numberOfLines, className }: TrackProps & { numberOfLines: number }) {
+  return (
+    <Text
+      accessibilityRole="header"
+      numberOfLines={numberOfLines}
+      className={cn("text-[18px] leading-[25px] font-semibold text-foreground", className)}
+    >
+      {track.title}
+    </Text>
+  );
+}
+
+function TrackArtists({ track, className }: TrackProps) {
+  return (
+    <Text numberOfLines={1} className={cn("text-sub text-muted-foreground", className)}>
+      {track.metadata?.artists.join("、") || track.subtitle}
+    </Text>
   );
 }
 
