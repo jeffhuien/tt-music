@@ -24,7 +24,7 @@ export type SwipeAction = {
 };
 
 type SwipeRowProps = {
-  /** 向左滑动后，从右侧露出的按钮 */
+  /** 向左滑动后露出的按钮，按顺序从右往左排：第一个在最右边 */
   actions: SwipeAction[];
   children: ReactNode;
 };

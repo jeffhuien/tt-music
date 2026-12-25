@@ -1204,3 +1204,43 @@ button:disabled {
 body[data-current="swipe"] .swipe .row {
   transform: translateX(-80px);
 }
+
+/* 歌单列表：行高 80，左滑可露出两个按钮（更新在左，删除在右） */
+.swipe.tall {
+  max-height: 80px;
+}
+.swipe-action.update {
+  right: 80px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+body[data-current="swipe"] .swipe.two .row {
+  transform: translateX(-160px);
+}
+/* 编辑模式：每行左侧的勾选框，底部的删除栏 */
+.pick {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--input);
+  border-radius: 50%;
+}
+.pick[aria-checked="true"] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.pick .icon {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3;
+}
+.editbar {
+  flex: none;
+  display: flex;
+  padding: 12px var(--gutter);
+  border-top: 1px solid var(--border);
+  background: var(--background);
+}
