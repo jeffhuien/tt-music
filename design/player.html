@@ -7,6 +7,78 @@
     <link rel="stylesheet" href="assets/tokens.css" />
     <link rel="stylesheet" href="assets/app.css" />
     <script src="assets/app.js" defer></script>
+    <style>
+      /*
+       * 播放页背景：按封面算出两个颜色（上半部分的主色、下半部分的主色），从上到下渐变，铺满整个页面。
+       * 不分浅色、深色主题，只看封面；下面两个颜色是示例封面算出来的，实际每首歌都不同。
+       * 文字、图标的深浅跟着背景走：背景偏暗用浅色字，背景够亮才用深色字（见 docs/HANDOFF.md）。
+       * 没有封面或取色失败时，不画渐变，也不画封面，沿用页面底色。
+       */
+      .phone.player {
+        --cover-top: #3d5a80;
+        --cover-bottom: #1b2a3f;
+        /* 偏暗的背景：用深色主题里的字色，两种主题下一样 */
+        --foreground: #f1f6f6;
+        --muted-foreground: #aebfbd;
+        --track: #354341;
+      }
+      .phone.player::before {
+        height: 100%;
+        background: linear-gradient(var(--cover-top), var(--cover-bottom));
+      }
+      /*
+       * 封面页：封面铺满宽度贴着页面顶部（高度最多是宽度的 1.15 倍），不再是圆角卡片；
+       * 封面下半部分慢慢融进背景下半色，和背景连成一片；左右滑动时封面跟着页面一起滑走。
+       * 封面按钮只留作点击区域（点封面去歌词页）。
+       */
+      .phone.player .page-cover {
+        padding: 0 28px;
+      }
+      .phone.player .cover-btn {
+        padding: 0;
+      }
+      .phone.player .cover-btn .cover {
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: -1;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1 / 1.15;
+        object-fit: cover;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      .phone.player .page-cover::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: -1;
+        width: 100%;
+        aspect-ratio: 1 / 1.15;
+        pointer-events: none;
+        /* 上面一层：封面顶部压暗，状态栏、收起按钮固定用浅色图标，封面顶部是白色也看得清；下面一层：封面下半段融进背景 */
+        background:
+          linear-gradient(rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.4) 55%, transparent) top / 100% 144px
+            no-repeat,
+          linear-gradient(
+            transparent 50%,
+            color-mix(in srgb, var(--cover-bottom) 55%, transparent) 75%,
+            var(--cover-bottom)
+          );
+      }
+      /* 封面页两行歌词换行：新行从下面滑上来并淡入，约 0.35 秒 */
+      .phone.player .cover-lyrics p {
+        animation: cover-line-in 0.35s;
+      }
+      @keyframes cover-line-in {
+        from {
+          opacity: 0;
+          transform: translateY(12px);
+        }
+      }
+    </style>
   </head>
   <body data-default="default">
     <div class="phone player">

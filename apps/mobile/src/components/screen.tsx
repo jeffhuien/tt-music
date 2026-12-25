@@ -6,15 +6,15 @@ import { cn } from "@/lib/cn";
 import { useColors } from "@/theme/use-colors";
 
 type ScreenProps = ViewProps & {
-  /** 光晕高度。播放页用 "70%" */
-  glow?: DimensionValue;
+  /** 光晕高度，false 表示不要光晕（播放页自己画背景） */
+  glow?: DimensionValue | false;
 };
 
 /** 页面外壳：底色 + 右上角光晕。每个页面的最外层都用它。 */
 export function Screen({ glow = 340, className, children, ...props }: ScreenProps) {
   return (
     <View className={cn("flex-1 bg-background", className)} {...props}>
-      <Glow height={glow} />
+      {glow === false ? null : <Glow height={glow} />}
       {children}
     </View>
   );
