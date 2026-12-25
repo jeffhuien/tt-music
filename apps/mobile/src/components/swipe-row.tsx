@@ -52,6 +52,11 @@ export function SwipeRow({ actions, children }: SwipeRowProps) {
           if (opened !== ref.current) opened?.close();
           opened = ref.current ?? undefined;
         }}
+        // 点展开的行时 Swipeable 自己会收回，不经过 closeSwipeRow：这里也要清掉，
+        // 否则下一次点歌会被当成「只收回」而吞掉
+        onSwipeableWillClose={() => {
+          if (opened === ref.current) opened = undefined;
+        }}
         renderRightActions={() =>
           actions.map(({ label, danger, onPress }) => (
             <Pressable
