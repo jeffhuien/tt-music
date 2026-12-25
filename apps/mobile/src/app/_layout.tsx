@@ -4,6 +4,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaListener } from "react-native-safe-area-context";
 import { Uniwind, useUniwind } from "uniwind";
 
@@ -26,13 +27,16 @@ export default function RootLayout() {
         {/* oxlint-disable-next-line react/style-prop-object -- 这里的 style 是样式名，不是样式对象 */}
         <StatusBar style="auto" />
         <AnimatedSplashOverlay />
-        <Stack screenOptions={{ headerShown: false }}>
-          {/* 透明弹层：打开和下拖关闭时，下面的页面都留在原地，不露底色 */}
-          <Stack.Screen
-            name="player"
-            options={{ presentation: "transparentModal", animation: "slide_from_bottom" }}
-          />
-        </Stack>
+        {/* 左滑手势要求根部有这个容器 */}
+        <GestureHandlerRootView className="flex-1">
+          <Stack screenOptions={{ headerShown: false }}>
+            {/* 透明弹层：打开和下拖关闭时，下面的页面都留在原地，不露底色 */}
+            <Stack.Screen
+              name="player"
+              options={{ presentation: "transparentModal", animation: "slide_from_bottom" }}
+            />
+          </Stack>
+        </GestureHandlerRootView>
       </NavigationTheme>
     </SafeAreaListener>
   );

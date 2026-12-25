@@ -1,0 +1,103 @@
+import { useEffect, useRef, useState } from "react";
+import { Text, View } from "react-native";
+
+import { importPlaylist } from "@/music/import-playlist";
+import { useImporters } from "@/music/importers";
+import { type LocalPlaylist, replaceLocalPlaylist } from "@/music/local-playlists";
+
+import { Button } from "./button";
+import { Sheet } from "./sheet";
+
+type Updating = { got: number; total?: number };
+
+/**
+ * 更新通过链接导入的本地歌单：确认 → 进度（可取消）→ 结果提示，歌单详情页和歌单列表页共用。
+ * 返回 request 和 sheets：request 开始一次更新，sheets 是要渲染的弹层。
+ * 取消或失败时歌单保持原样。
+ */
+export function useUpdatePlaylist(
+  showToast: (content: { text: string }) => void,
+  onUpdated?: () => void,
+) {
+  // 等待确认的歌单
+  const [confirming, setConfirming] = useState<LocalPlaylist>();
+  // 有值表示正在更新
+  const [updating, setUpdating] = useState<Updating>();
+  const controller = useRef<AbortController>(undefined);
+  const importers = useImporters();
+
+  // 离开页面时取消还在进行的更新
+  useEffect(() => () => controller.current?.abort(), []);
+
+  const findImporter = (playlist: LocalPlaylist) =>
+    importers.find(
+      (i) => i.pluginId === playlist.source?.pluginId && i.id === playlist.source.importerId,
+    );
+
+  /** 没有原链接的歌单不要调用；导入来源对应的插件停用后不能更新 */
+  function request(playlist: LocalPlaylist) {
+    if (findImporter(playlist)) setConfirming(playlist);
+    else showToast({ text: "导入来源不可用，请先启用插件" });
+  }
+
+  /** 重新导入，整个读完才替换 */
+  async function start() {
+    const playlist = confirming;
+    const importer = playlist && findImporter(playlist);
+    if (!playlist?.source || !importer) return;
+    const { signal } = (controller.current = new AbortController());
+    setConfirming(undefined);
+    setUpdating({ got: 0 });
+    try {
+      const result = await importPlaylist(importer, playlist.source.value, signal, setUpdating);
+      // 取消后插件可能仍然返回了结果，不能替换成残缺的内容
+      if (signal.aborted) return;
+      replaceLocalPlaylist(playlist.id, result.name, result.cover, result.tracks);
+      setUpdating(undefined);
+      onUpdated?.();
+      showToast({ text: `已更新，共 ${result.tracks.length} 首` });
+    } catch (error) {
+      if (signal.aborted) return;
+      setUpdating(undefined);
+      showToast({ text: `更新失败：${(error as Error).message}` });
+    }
+  }
+
+  function cancel() {
+    controller.current?.abort();
+    setUpdating(undefined);
+  }
+
+  const sheets = (
+    <>
+      {confirming ? (
+        <Sheet title="更新这个歌单？" onClose={() => setConfirming(undefined)}>
+          <Text className="px-gutter pb-4 text-[15px] leading-[23px] text-muted-foreground">
+            会用原歌单的最新内容替换当前歌曲。
+          </Text>
+          <View className="row gap-3 px-gutter pb-4">
+            <Button title="取消" className="flex-1" onPress={() => setConfirming(undefined)} />
+            <Button primary title="更新" className="flex-1" onPress={start} />
+          </View>
+        </Sheet>
+      ) : null}
+      {updating ? (
+        <Sheet title="正在更新" onClose={cancel}>
+          <Text
+            className="px-gutter pb-4 text-[15px] leading-[23px] text-muted-foreground"
+            style={{ fontVariant: ["tabular-nums"] }}
+          >
+            {updating.total
+              ? `已获取 ${updating.got} / ${updating.total} 首`
+              : `已获取 ${updating.got} 首`}
+          </Text>
+          <View className="row px-gutter pb-4">
+            <Button title="取消" className="flex-1" onPress={cancel} />
+          </View>
+        </Sheet>
+      ) : null}
+    </>
+  );
+
+  return { request, sheets };
+}

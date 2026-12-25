@@ -2,13 +2,21 @@ import type { ContentEntity } from "@repo/core";
 import { openDatabaseSync, type SQLiteDatabase } from "expo-sqlite";
 import { useSyncExternalStore } from "react";
 
-import type { LocalPlaylist } from "./local-playlists";
+import type { ImportSource, LocalPlaylist } from "./local-playlists";
 
 // 本地歌单存在 SQLite 里。每首歌存完整的 ContentEntity（含 ref），
 // 这样歌曲所属的平台停用后，仍能按原样交给播放器去换源。
 // 数据量不大，全部用同步接口，页面里不用处理加载状态。
 
-type PlaylistRow = { id: number; name: string; cover: string | null; count: number };
+type PlaylistRow = {
+  id: number;
+  name: string;
+  cover: string | null;
+  count: number;
+  import_plugin_id: string | null;
+  import_id: string | null;
+  import_value: string | null;
+};
 
 let database: SQLiteDatabase | undefined;
 
@@ -30,14 +38,35 @@ function open() {
       PRIMARY KEY (playlist_id, position)
     );
   `);
+  // 导入来源三列是后加的：老数据库没有，补上即可，老歌单这三列为空
+  const columns = db.getAllSync<{ name: string }>("PRAGMA table_info(playlists)");
+  for (const column of ["import_plugin_id", "import_id", "import_value"]) {
+    if (!columns.some(({ name }) => name === column)) {
+      db.execSync(`ALTER TABLE playlists ADD COLUMN ${column} TEXT`);
+    }
+  }
   database = db;
   return db;
 }
 
-const toPlaylist = ({ cover, ...rest }: PlaylistRow): LocalPlaylist => ({
-  ...rest,
-  cover: cover ?? undefined,
+const toPlaylist = (row: PlaylistRow): LocalPlaylist => ({
+  id: row.id,
+  name: row.name,
+  cover: row.cover ?? undefined,
+  count: row.count,
+  // 三列要同时有值才算有原链接
+  source:
+    row.import_plugin_id && row.import_id && row.import_value
+      ? { pluginId: row.import_plugin_id, importerId: row.import_id, value: row.import_value }
+      : undefined,
 });
+
+// 没有自带封面的歌单（cover 为空），封面用第一首歌的
+const SELECT_PLAYLIST = `
+  SELECT p.id, p.name, p.count, p.import_plugin_id, p.import_id, p.import_value,
+    COALESCE(p.cover, json_extract(t.data, '$.metadata.artworkUrl')) AS cover
+  FROM playlists p
+  LEFT JOIN tracks t ON t.playlist_id = p.id AND t.position = 0`;
 
 // 列表缓存在内存里，增删后清掉并通知页面
 let playlists: LocalPlaylist[] | undefined;
@@ -45,7 +74,7 @@ const listeners = new Set<() => void>();
 
 function getPlaylists() {
   playlists ??= open()
-    .getAllSync<PlaylistRow>("SELECT * FROM playlists ORDER BY id DESC")
+    .getAllSync<PlaylistRow>(`${SELECT_PLAYLIST} ORDER BY p.id DESC`)
     .map(toPlaylist);
   return playlists;
 }
@@ -66,7 +95,7 @@ export const useLocalPlaylists = () => useSyncExternalStore(subscribe, getPlayli
 
 export function readLocalPlaylist(id: number) {
   const db = open();
-  const row = db.getFirstSync<PlaylistRow>("SELECT * FROM playlists WHERE id = ?", id);
+  const row = db.getFirstSync<PlaylistRow>(`${SELECT_PLAYLIST} WHERE p.id = ?`, id);
   if (!row) return undefined;
   const tracks = db
     .getAllSync<{ data: string }>(
@@ -77,29 +106,130 @@ export function readLocalPlaylist(id: number) {
   return { ...toPlaylist(row), tracks };
 }
 
-/** 返回新歌单的 id */
-export function addLocalPlaylist(name: string, cover: string | undefined, tracks: ContentEntity[]) {
+function insertTracks(db: SQLiteDatabase, id: number, tracks: ContentEntity[]) {
+  tracks.forEach((track, position) =>
+    db.runSync(
+      "INSERT INTO tracks (playlist_id, position, data) VALUES (?, ?, ?)",
+      id,
+      position,
+      JSON.stringify(track),
+    ),
+  );
+}
+
+/** 返回新歌单的 id。通过链接导入的要传 source，之后才能更新 */
+export function addLocalPlaylist(
+  name: string,
+  cover: string | undefined,
+  tracks: ContentEntity[],
+  source?: ImportSource,
+) {
   const db = open();
   let id = 0;
   db.withTransactionSync(() => {
     const { lastInsertRowId } = db.runSync(
-      "INSERT INTO playlists (name, cover, count) VALUES (?, ?, ?)",
+      "INSERT INTO playlists (name, cover, count, import_plugin_id, import_id, import_value) VALUES (?, ?, ?, ?, ?, ?)",
       name,
       cover ?? null,
       tracks.length,
+      source?.pluginId ?? null,
+      source?.importerId ?? null,
+      source?.value ?? null,
     );
-    tracks.forEach((track, position) =>
-      db.runSync(
-        "INSERT INTO tracks (playlist_id, position, data) VALUES (?, ?, ?)",
-        lastInsertRowId,
-        position,
-        JSON.stringify(track),
-      ),
-    );
+    insertTracks(db, lastInsertRowId, tracks);
     id = lastInsertRowId;
   });
   changed();
   return id;
+}
+
+/**
+ * 把一首歌加到歌单末尾，歌曲数加一。歌单里已经有同一首（按 ref 的平台、类型、id 判断）时不加，返回 false。
+ * 歌单自带的封面不动；没有自带封面的歌单用第一首歌的，所以空歌单加歌后封面自动变成这首歌的
+ */
+export function addLocalPlaylistTrack(id: number, track: ContentEntity) {
+  const db = open();
+  const { providerId, kind, id: trackId } = track.ref;
+  let added = false;
+  db.withTransactionSync(() => {
+    const exists = db.getFirstSync(
+      `SELECT 1 FROM tracks WHERE playlist_id = ?
+        AND json_extract(data, '$.ref.providerId') = ?
+        AND json_extract(data, '$.ref.kind') = ?
+        AND json_extract(data, '$.ref.id') = ?`,
+      id,
+      providerId,
+      kind,
+      trackId,
+    );
+    if (exists) return;
+    // 位置从 0 连续排列，所以新歌的位置就是现有歌曲数
+    db.runSync(
+      "INSERT INTO tracks (playlist_id, position, data) SELECT id, count, ? FROM playlists WHERE id = ?",
+      JSON.stringify(track),
+      id,
+    );
+    db.runSync("UPDATE playlists SET count = count + 1 WHERE id = ?", id);
+    added = true;
+  });
+  if (added) changed();
+  return added;
+}
+
+/** 用新内容整个替换歌单的名称、封面和歌曲。id、导入来源和列表位置不变；一个事务，失败时保持原样 */
+export function replaceLocalPlaylist(
+  id: number,
+  name: string,
+  cover: string | undefined,
+  tracks: ContentEntity[],
+) {
+  const db = open();
+  db.withTransactionSync(() => {
+    db.runSync(
+      "UPDATE playlists SET name = ?, cover = ?, count = ? WHERE id = ?",
+      name,
+      cover ?? null,
+      tracks.length,
+      id,
+    );
+    db.runSync("DELETE FROM tracks WHERE playlist_id = ?", id);
+    insertTracks(db, id, tracks);
+  });
+  changed();
+}
+
+/**
+ * 删掉歌单里第 index 首歌（从 0 数），后面的歌往前补位；歌曲数同步变化。一个事务，失败时保持原样。
+ * 歌单自带的封面不动。老歌单导入时把第一首歌的封面也存成了 cover：删第一首时，
+ * 如果 cover 正是它的封面，就清空，改用新的第一首
+ */
+export function removeLocalPlaylistTrack(id: number, index: number) {
+  const db = open();
+  db.withTransactionSync(() => {
+    const first = db.getFirstSync<{ data: string; cover: string | null }>(
+      "SELECT t.data, p.cover FROM playlists p JOIN tracks t ON t.playlist_id = p.id AND t.position = 0 WHERE p.id = ?",
+      id,
+    );
+    if (index === 0 && first?.cover) {
+      const removed = JSON.parse(first.data) as ContentEntity;
+      if (removed.metadata?.artworkUrl === first.cover) {
+        db.runSync("UPDATE playlists SET cover = NULL WHERE id = ?", id);
+      }
+    }
+    db.runSync("DELETE FROM tracks WHERE playlist_id = ? AND position = ?", id, index);
+    // 位置是主键的一部分，直接减一可能临时重复：先改成负数，再改回来
+    db.runSync(
+      "UPDATE tracks SET position = -position WHERE playlist_id = ? AND position > ?",
+      id,
+      index,
+    );
+    db.runSync(
+      "UPDATE tracks SET position = -position - 1 WHERE playlist_id = ? AND position < 0",
+      id,
+    );
+    db.runSync("UPDATE playlists SET count = count - 1 WHERE id = ?", id);
+  });
+  changed();
 }
 
 export function deleteLocalPlaylist(id: number) {

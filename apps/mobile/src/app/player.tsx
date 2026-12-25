@@ -5,6 +5,7 @@ import ALargeSmall from "lucide-react-native/icons/a-large-small";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
 import CircleAlert from "lucide-react-native/icons/circle-alert";
 import ListMusic from "lucide-react-native/icons/list-music";
+import ListPlus from "lucide-react-native/icons/list-plus";
 import Pause from "lucide-react-native/icons/pause";
 import Play from "lucide-react-native/icons/play";
 import Repeat from "lucide-react-native/icons/repeat";
@@ -22,10 +23,10 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, { useSharedValue } from "react-native-reanimated";
 import { ScopedTheme, useUniwind } from "uniwind";
 
+import { useAddToPlaylist } from "@/components/add-to-playlist";
 import { Blank } from "@/components/blank";
 import { Icon } from "@/components/icon";
 import { PlayerBackdrop } from "@/components/player/backdrop";
@@ -58,6 +59,7 @@ export default function PlayerScreen() {
   // 状态栏图标和收起箭头同色，看它们背后的颜色：封面页看封面顶部，歌词页看背景（和字色一样跟着背景走）
   const headerTheme = page === 0 && colors ? (colors.coverTopDark ? "dark" : "light") : theme;
   const { toast, showToast } = useToast();
+  const addTo = useAddToPlaylist(showToast);
   const [lyricSize, setLyricSize] = useState(readLyricSize);
   const { height } = useWindowDimensions();
   // 封面撑到歌名上面：从页面顶部一直到封面页上方空白区的下沿
@@ -78,127 +80,136 @@ export default function PlayerScreen() {
 
   return (
     // 本页是透明弹层：下拖时页面整体下移，露出下面的页面
-    <GestureHandlerRootView className="flex-1">
-      <Animated.View className="flex-1" style={dragStyle}>
-        <Screen glow={false} className="pt-safe pb-safe">
-          <PlayerBackdrop
-            colors={colors}
-            url={track?.metadata?.artworkUrl}
-            coverHeight={pagerTop + coverEnd}
-            scrollX={scrollX}
-            width={pageWidth}
-            height={height}
-          />
-          <StatusBar style={headerTheme === "dark" ? "light" : "dark"} />
-          <ScopedTheme theme={theme}>
-            <DragZone drag={drag}>
-              <View className="row min-h-13 px-2">
+    <Animated.View className="flex-1" style={dragStyle}>
+      <Screen glow={false} className="pt-safe pb-safe">
+        <PlayerBackdrop
+          colors={colors}
+          url={track?.metadata?.artworkUrl}
+          coverHeight={pagerTop + coverEnd}
+          scrollX={scrollX}
+          width={pageWidth}
+          height={height}
+        />
+        <StatusBar style={headerTheme === "dark" ? "light" : "dark"} />
+        <ScopedTheme theme={theme}>
+          <DragZone drag={drag}>
+            <View className="between min-h-13 px-2">
+              <Pressable
+                role="button"
+                aria-label="收起"
+                className="size-hit center active:opacity-55"
+                onPress={close}
+              >
+                <HeaderIcon icon={ChevronDown} theme={headerTheme} />
+              </Pressable>
+              {track ? (
                 <Pressable
                   role="button"
-                  aria-label="收起"
+                  aria-label="加入歌单"
                   className="size-hit center active:opacity-55"
-                  onPress={close}
+                  onPress={() => addTo.add(track)}
                 >
-                  <CloseArrow theme={headerTheme} />
+                  <HeaderIcon icon={ListPlus} theme={headerTheme} />
                 </Pressable>
-              </View>
-            </DragZone>
+              ) : null}
+            </View>
+          </DragZone>
 
-            {track ? (
-              <>
-                <View
-                  className="min-h-0 flex-1"
-                  onLayout={(e) => {
-                    setPageWidth(e.nativeEvent.layout.width);
-                    setPagerTop(e.nativeEvent.layout.y);
-                  }}
+          {track ? (
+            <>
+              <View
+                className="min-h-0 flex-1"
+                onLayout={(e) => {
+                  setPageWidth(e.nativeEvent.layout.width);
+                  setPagerTop(e.nativeEvent.layout.y);
+                }}
+              >
+                <ScrollView
+                  ref={pager}
+                  horizontal
+                  pagingEnabled
+                  showsHorizontalScrollIndicator={false}
+                  scrollEventThrottle={16}
+                  onScroll={onPagerScroll}
                 >
-                  <ScrollView
-                    ref={pager}
-                    horizontal
-                    pagingEnabled
-                    showsHorizontalScrollIndicator={false}
-                    scrollEventThrottle={16}
-                    onScroll={onPagerScroll}
-                  >
-                    {/* 量出宽度后再显示，两页各占满一屏 */}
-                    {pageWidth ? (
-                      <>
+                  {/* 量出宽度后再显示，两页各占满一屏 */}
+                  {pageWidth ? (
+                    <>
+                      <DragZone drag={drag}>
+                        <View style={{ width: pageWidth }} className="px-8">
+                          {/* 封面画在背景里，这里只是封面上方的空白，点一下看歌词 */}
+                          <Pressable
+                            role="button"
+                            aria-label="查看歌词"
+                            onPress={showLyrics}
+                            className="min-h-0 flex-1"
+                            onLayout={(e) =>
+                              setCoverEnd(e.nativeEvent.layout.y + e.nativeEvent.layout.height)
+                            }
+                          />
+                          <View className="gap-1 pb-3">
+                            <TrackTitle track={track} numberOfLines={2} className="text-center" />
+                            <TrackArtists track={track} className="text-center" />
+                          </View>
+                          <Pressable role="button" aria-label="查看歌词" onPress={showLyrics}>
+                            <CoverLyrics lyrics={lyrics} />
+                          </Pressable>
+                        </View>
+                      </DragZone>
+                      <View style={{ width: pageWidth }}>
                         <DragZone drag={drag}>
-                          <View style={{ width: pageWidth }} className="px-8">
-                            {/* 封面画在背景里，这里只是封面上方的空白，点一下看歌词 */}
-                            <Pressable
-                              role="button"
-                              aria-label="查看歌词"
-                              onPress={showLyrics}
-                              className="min-h-0 flex-1"
-                              onLayout={(e) =>
-                                setCoverEnd(e.nativeEvent.layout.y + e.nativeEvent.layout.height)
-                              }
-                            />
-                            <View className="gap-1 pb-3">
-                              <TrackTitle track={track} numberOfLines={2} className="text-center" />
-                              <TrackArtists track={track} className="text-center" />
-                            </View>
-                            <Pressable role="button" aria-label="查看歌词" onPress={showLyrics}>
-                              <CoverLyrics lyrics={lyrics} />
-                            </Pressable>
+                          <View className="px-8 pt-1 pb-3">
+                            <TrackTitle track={track} numberOfLines={1} className="text-center" />
+                            <TrackArtists track={track} className="text-center" />
                           </View>
                         </DragZone>
-                        <View style={{ width: pageWidth }}>
+                        {hasLyrics ? (
+                          <View className="flex-1">
+                            <LyricsView lyrics={lyrics} onPress={showCover} size={lyricSize} />
+                            {/* 只有有时间轴的歌词能调字号 */}
+                            {lyrics.status === "timed" ? (
+                              <Pressable
+                                role="button"
+                                aria-label={`歌词字号：${LYRIC_SIZES[lyricSize].label}`}
+                                className="absolute right-2 bottom-1 size-hit center active:opacity-55"
+                                onPress={switchLyricSize}
+                              >
+                                <Icon as={ALargeSmall} className="size-5 text-muted-foreground" />
+                              </Pressable>
+                            ) : null}
+                          </View>
+                        ) : (
+                          // 没有歌词时这块空白区域也能点回封面页、往下拖关闭
                           <DragZone drag={drag}>
-                            <View className="px-8 pt-1 pb-3">
-                              <TrackTitle track={track} numberOfLines={1} className="text-center" />
-                              <TrackArtists track={track} className="text-center" />
+                            <View className="flex-1">
+                              <Pressable className="flex-1 pt-8" onPress={showCover}>
+                                <Text className="text-center text-sub text-muted-foreground">
+                                  {lyrics.status === "loading" ? "歌词加载中…" : "暂无歌词"}
+                                </Text>
+                              </Pressable>
                             </View>
                           </DragZone>
-                          {hasLyrics ? (
-                            <View className="flex-1">
-                              <LyricsView lyrics={lyrics} onPress={showCover} size={lyricSize} />
-                              {/* 只有有时间轴的歌词能调字号 */}
-                              {lyrics.status === "timed" ? (
-                                <Pressable
-                                  role="button"
-                                  aria-label={`歌词字号：${LYRIC_SIZES[lyricSize].label}`}
-                                  className="absolute right-2 bottom-1 size-hit center active:opacity-55"
-                                  onPress={switchLyricSize}
-                                >
-                                  <Icon as={ALargeSmall} className="size-5 text-muted-foreground" />
-                                </Pressable>
-                              ) : null}
-                            </View>
-                          ) : (
-                            // 没有歌词时这块空白区域也能点回封面页、往下拖关闭
-                            <DragZone drag={drag}>
-                              <View className="flex-1">
-                                <Pressable className="flex-1 pt-8" onPress={showCover}>
-                                  <Text className="text-center text-sub text-muted-foreground">
-                                    {lyrics.status === "loading" ? "歌词加载中…" : "暂无歌词"}
-                                  </Text>
-                                </Pressable>
-                              </View>
-                            </DragZone>
-                          )}
-                        </View>
-                      </>
-                    ) : null}
-                  </ScrollView>
-                  <PageDots page={page} />
-                  <Toast toast={toast} />
-                </View>
-                {notice ? <NoticeBar notice={notice} /> : null}
-                <SeekBar />
-                <Controls showToast={showToast} onOpenQueue={() => setQueueOpen(true)} />
-              </>
-            ) : (
-              <Blank title="没有正在播放的歌曲" />
-            )}
-          </ScopedTheme>
-          {/* 弹层不跟着封面变深浅，留在 ScopedTheme 外面 */}
-          {queueOpen ? <QueueSheet onClose={() => setQueueOpen(false)} /> : null}
-        </Screen>
-      </Animated.View>
-    </GestureHandlerRootView>
+                        )}
+                      </View>
+                    </>
+                  ) : null}
+                </ScrollView>
+                <PageDots page={page} />
+                <Toast toast={toast} />
+              </View>
+              {notice ? <NoticeBar notice={notice} /> : null}
+              <SeekBar />
+              <Controls showToast={showToast} onOpenQueue={() => setQueueOpen(true)} />
+            </>
+          ) : (
+            <Blank title="没有正在播放的歌曲" />
+          )}
+        </ScopedTheme>
+        {/* 弹层不跟着封面变深浅，留在 ScopedTheme 外面 */}
+        {queueOpen ? <QueueSheet onClose={() => setQueueOpen(false)} /> : null}
+        {addTo.sheets}
+      </Screen>
+    </Animated.View>
   );
 }
 
@@ -214,8 +225,8 @@ function usePagerScroll(pageWidth: number) {
   return { page, scrollX, onPagerScroll };
 }
 
-/** 收起箭头。深色、浅色两个叠在一起，换颜色时一个淡出一个淡入，不会闪 */
-function CloseArrow({ theme }: { theme: "light" | "dark" }) {
+/** 顶部栏的图标。深色、浅色两个叠在一起，换颜色时一个淡出一个淡入，不会闪 */
+function HeaderIcon({ icon, theme }: { icon: typeof ChevronDown; theme: "light" | "dark" }) {
   return (["light", "dark"] as const).map((name) => (
     <ScopedTheme key={name} theme={name}>
       <Animated.View
@@ -226,7 +237,7 @@ function CloseArrow({ theme }: { theme: "light" | "dark" }) {
           transitionDuration: 250,
         }}
       >
-        <Icon as={ChevronDown} className="size-5.5" />
+        <Icon as={icon} className="size-5.5" />
       </Animated.View>
     </ScopedTheme>
   ));

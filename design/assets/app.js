@@ -82,8 +82,10 @@ document.addEventListener("click", (e) => {
     if ($(".quality")) $(".quality").textContent = b.dataset.value;
   }
   if (b.matches(".row[data-track]"))
-    for (const r of $$(".row[data-track]", b.parentElement))
+    for (const r of $$(".row[data-track]", b.closest(".list")))
       r.setAttribute("aria-current", r === b);
+  // 左滑后点「删除」：这一行收起，不确认
+  if (b.matches("[data-remove]")) b.closest(".swipe").classList.add("removed");
   if (b.dataset.accentValue) {
     setAccent(b.dataset.accentValue);
     // 在总览里点选时，同步到所有页面
@@ -103,6 +105,12 @@ document.addEventListener("click", (e) => {
     const i = $(b.dataset.clear);
     i.value = "";
     i.focus();
+  }
+  if (b.dataset.toggleAll !== undefined) {
+    const picks = $$(".pick");
+    const all = picks.every((p) => p.getAttribute("aria-checked") === "true");
+    for (const p of picks) p.setAttribute("aria-checked", !all);
+    b.textContent = all ? "全选" : "取消全选";
   }
   if (b.dataset.go) setState(b.dataset.go);
   if (b.dataset.toast) toast(b.dataset.toast);
