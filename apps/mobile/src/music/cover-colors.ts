@@ -4,6 +4,8 @@ export type CoverColors = {
   bottom: string;
   /** 背景偏暗，上面要用浅色字 */
   darkBackground: boolean;
+  /** 封面顶部（状态栏、收起按钮压着的那一块）偏暗，上面要用浅色图标 */
+  coverTopDark: boolean;
 };
 
 // 网页版不取色，播放页沿用页面底色；手机端见 cover-colors.native.ts

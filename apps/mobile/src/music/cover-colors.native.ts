@@ -9,6 +9,11 @@ export type { CoverColors };
 /** 封面缩成这么大再取色：上下各一半，每半边有几百个点就够算主色 */
 const SAMPLE = 24;
 
+/** 封面最上面这一段（占封面高度的比例）压着状态栏和收起按钮，看它的亮度决定图标深浅 */
+const COVER_TOP_RATIO = 0.2;
+/** 图标背后的颜色亮度低于这个值用浅色图标，否则用深色图标（黑白两种图标对比度相同的亮度，约 0.18） */
+const ICON_DARK_BELOW_LUMINANCE = 0.18;
+
 let counter = 0;
 
 /**
@@ -32,7 +37,13 @@ export async function readCoverColors(url: string, signal: AbortSignal): Promise
       mainColor(pixels, 0, pixels.height / 2),
       mainColor(pixels, pixels.height / 2, pixels.height),
     );
-    return { top: css(top), bottom: css(bottom), darkBackground };
+    const coverTop = averageColor(pixels, 0, Math.ceil(pixels.height * COVER_TOP_RATIO));
+    return {
+      top: css(top),
+      bottom: css(bottom),
+      darkBackground,
+      coverTopDark: luminance(coverTop) < ICON_DARK_BELOW_LUMINANCE,
+    };
   } finally {
     if (source.exists) source.delete();
     if (small?.exists) small.delete();
@@ -125,6 +136,23 @@ function mainColor({ width, channels, data }: Pixels, from: number, to: number) 
     }
   }
   return [r / total, g / total, b / total] as const;
+}
+
+/** 取 [from, to) 行的平均色，不加权：看的是肉眼实际看到的亮度 */
+function averageColor({ width, channels, data }: Pixels, from: number, to: number) {
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  for (let y = from; y < to; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * channels;
+      r += data[i];
+      g += data[i + 1];
+      b += data[i + 2];
+    }
+  }
+  const count = (to - from) * width;
+  return [r / count, g / count, b / count] as const;
 }
 
 type Rgb = readonly [number, number, number];

@@ -33,7 +33,7 @@ import { PlayerBackdrop } from "@/components/player/backdrop";
 import { CoverLyrics, LyricsView } from "@/components/player/lyrics";
 import { QueueSheet } from "@/components/player/queue-sheet";
 import { SeekBar } from "@/components/player/seek-bar";
-import { useDragClose } from "@/components/player/use-drag-close";
+import { DragZone, useDragClose } from "@/components/player/use-drag-close";
 import { Screen } from "@/components/screen";
 import { Toast, useToast } from "@/components/toast";
 import { LYRIC_SIZES, readLyricSize, saveLyricSize, sizeAfter } from "@/music/lyric-size";
@@ -56,8 +56,8 @@ export default function PlayerScreen() {
   const pager = useRef<ScrollViewInstance>(null);
   const [pageWidth, setPageWidth] = useState(0);
   const { page, scrollX, onPagerScroll } = usePagerScroll(pageWidth);
-  // 封面页上，顶部栏压在封面上（封面顶部压暗了），固定用浅色图标；歌词页看不到封面，跟着背景走
-  const headerTheme = page === 0 && track?.metadata?.artworkUrl ? "dark" : theme;
+  // 状态栏图标和收起箭头同色，看它们背后的颜色：封面页看封面顶部，歌词页看背景（和字色一样跟着背景走）
+  const headerTheme = page === 0 && colors ? (colors.coverTopDark ? "dark" : "light") : theme;
   const { toast, showToast } = useToast();
   const addTo = useAddToPlaylist(showToast);
   const [lyricSize, setLyricSize] = useState(readLyricSize);
@@ -67,7 +67,7 @@ export default function PlayerScreen() {
   const [coverEnd, setCoverEnd] = useState(0);
   // 直接从链接打开时没有上一页，回到首页。收起按钮和下滑关闭都走这里
   const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
-  const drag = useDragClose(close);
+  const { style: dragStyle, drag } = useDragClose(close);
   const showCover = () => pager.current?.scrollTo({ x: 0 });
   const showLyrics = () => pager.current?.scrollTo({ x: pageWidth });
   // 点一下换一档歌词字号：小 → 中 → 大 → 小，记住选择
@@ -79,7 +79,8 @@ export default function PlayerScreen() {
   };
 
   return (
-    <Animated.View className="flex-1" style={drag.style}>
+    // 本页是透明弹层：下拖时页面整体下移，露出下面的页面
+    <Animated.View className="flex-1" style={dragStyle}>
       <Screen glow={false} className="pt-safe pb-safe">
         <PlayerBackdrop
           colors={colors}
@@ -91,15 +92,15 @@ export default function PlayerScreen() {
         />
         <StatusBar style={headerTheme === "dark" ? "light" : "dark"} />
         <ScopedTheme theme={theme}>
-          <ScopedTheme theme={headerTheme}>
-            <View className="between min-h-13 px-2" {...drag.handlers}>
+          <DragZone drag={drag}>
+            <View className="between min-h-13 px-2">
               <Pressable
                 role="button"
                 aria-label="收起"
                 className="size-hit center active:opacity-55"
                 onPress={close}
               >
-                <Icon as={ChevronDown} className="size-5.5" />
+                <HeaderIcon icon={ChevronDown} theme={headerTheme} />
               </Pressable>
               {track ? (
                 <Pressable
@@ -108,11 +109,11 @@ export default function PlayerScreen() {
                   className="size-hit center active:opacity-55"
                   onPress={() => addTo.add(track)}
                 >
-                  <Icon as={ListPlus} className="size-5.5" />
+                  <HeaderIcon icon={ListPlus} theme={headerTheme} />
                 </Pressable>
               ) : null}
             </View>
-          </ScopedTheme>
+          </DragZone>
 
           {track ? (
             <>
@@ -134,30 +135,34 @@ export default function PlayerScreen() {
                   {/* 量出宽度后再显示，两页各占满一屏 */}
                   {pageWidth ? (
                     <>
-                      <View style={{ width: pageWidth }} className="px-8" {...drag.handlers}>
-                        {/* 封面画在背景里，这里只是封面上方的空白，点一下看歌词 */}
-                        <Pressable
-                          role="button"
-                          aria-label="查看歌词"
-                          onPress={showLyrics}
-                          className="min-h-0 flex-1"
-                          onLayout={(e) =>
-                            setCoverEnd(e.nativeEvent.layout.y + e.nativeEvent.layout.height)
-                          }
-                        />
-                        <View className="gap-1 pb-3">
-                          <TrackTitle track={track} numberOfLines={2} className="text-center" />
-                          <TrackArtists track={track} className="text-center" />
+                      <DragZone drag={drag}>
+                        <View style={{ width: pageWidth }} className="px-8">
+                          {/* 封面画在背景里，这里只是封面上方的空白，点一下看歌词 */}
+                          <Pressable
+                            role="button"
+                            aria-label="查看歌词"
+                            onPress={showLyrics}
+                            className="min-h-0 flex-1"
+                            onLayout={(e) =>
+                              setCoverEnd(e.nativeEvent.layout.y + e.nativeEvent.layout.height)
+                            }
+                          />
+                          <View className="gap-1 pb-3">
+                            <TrackTitle track={track} numberOfLines={2} className="text-center" />
+                            <TrackArtists track={track} className="text-center" />
+                          </View>
+                          <Pressable role="button" aria-label="查看歌词" onPress={showLyrics}>
+                            <CoverLyrics lyrics={lyrics} />
+                          </Pressable>
                         </View>
-                        <Pressable role="button" aria-label="查看歌词" onPress={showLyrics}>
-                          <CoverLyrics lyrics={lyrics} />
-                        </Pressable>
-                      </View>
+                      </DragZone>
                       <View style={{ width: pageWidth }}>
-                        <View className="px-8 pt-1 pb-3" {...drag.handlers}>
-                          <TrackTitle track={track} numberOfLines={1} className="text-center" />
-                          <TrackArtists track={track} className="text-center" />
-                        </View>
+                        <DragZone drag={drag}>
+                          <View className="px-8 pt-1 pb-3">
+                            <TrackTitle track={track} numberOfLines={1} className="text-center" />
+                            <TrackArtists track={track} className="text-center" />
+                          </View>
+                        </DragZone>
                         {hasLyrics ? (
                           <View className="flex-1">
                             <LyricsView lyrics={lyrics} onPress={showCover} size={lyricSize} />
@@ -175,13 +180,15 @@ export default function PlayerScreen() {
                           </View>
                         ) : (
                           // 没有歌词时这块空白区域也能点回封面页、往下拖关闭
-                          <View className="flex-1" {...drag.handlers}>
-                            <Pressable className="flex-1 pt-8" onPress={showCover}>
-                              <Text className="text-center text-sub text-muted-foreground">
-                                {lyrics.status === "loading" ? "歌词加载中…" : "暂无歌词"}
-                              </Text>
-                            </Pressable>
-                          </View>
+                          <DragZone drag={drag}>
+                            <View className="flex-1">
+                              <Pressable className="flex-1 pt-8" onPress={showCover}>
+                                <Text className="text-center text-sub text-muted-foreground">
+                                  {lyrics.status === "loading" ? "歌词加载中…" : "暂无歌词"}
+                                </Text>
+                              </Pressable>
+                            </View>
+                          </DragZone>
                         )}
                       </View>
                     </>
@@ -216,6 +223,24 @@ function usePagerScroll(pageWidth: number) {
     setPage(x > pageWidth / 2 ? 1 : 0);
   };
   return { page, scrollX, onPagerScroll };
+}
+
+/** 顶部栏的图标。深色、浅色两个叠在一起，换颜色时一个淡出一个淡入，不会闪 */
+function HeaderIcon({ icon, theme }: { icon: typeof ChevronDown; theme: "light" | "dark" }) {
+  return (["light", "dark"] as const).map((name) => (
+    <ScopedTheme key={name} theme={name}>
+      <Animated.View
+        className="absolute"
+        style={{
+          opacity: name === theme ? 1 : 0,
+          transitionProperty: "opacity",
+          transitionDuration: 250,
+        }}
+      >
+        <Icon as={icon} className="size-5.5" />
+      </Animated.View>
+    </ScopedTheme>
+  ));
 }
 
 /** 两个小圆点，当前页的拉长并用主题色 */

@@ -58,15 +58,12 @@
         width: 100%;
         aspect-ratio: 1 / 1.15;
         pointer-events: none;
-        /* 上面一层：封面顶部压暗，状态栏、收起按钮固定用浅色图标，封面顶部是白色也看得清；下面一层：封面下半段融进背景 */
-        background:
-          linear-gradient(rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.4) 55%, transparent) top / 100% 144px
-            no-repeat,
-          linear-gradient(
-            transparent 50%,
-            color-mix(in srgb, var(--cover-bottom) 55%, transparent) 75%,
-            var(--cover-bottom)
-          );
+        /* 封面顶部不压暗；封面下半段融进背景。状态栏图标和收起箭头始终同色，看它们后面的颜色：封面页看封面顶部，歌词页看背景顶部，后面偏亮用深色、偏暗用浅色，左右切页时跟着变（收起箭头淡入淡出） */
+        background: linear-gradient(
+          transparent 50%,
+          color-mix(in srgb, var(--cover-bottom) 55%, transparent) 75%,
+          var(--cover-bottom)
+        );
       }
       /* 封面页两行歌词换行：新行从下面滑上来并淡入，约 0.35 秒 */
       .phone.player .cover-lyrics p {
@@ -90,7 +87,7 @@
         ><span></span><span></span>
       </header>
       <!-- 播放页有两页：封面页（默认）和歌词页，左右滑动、点封面或点歌词切换（封面页点封面下的两行歌词去歌词页，歌词页点歌词区域回封面页）；进度条、控制栏两页共用。
-           在播放页往下滑，页面跟手下移，松手时滑过约 1/4 屏或快速下划就关闭（和左上角收起一样），否则弹回；歌词区域的上下滑动、左右切页、进度条的手势不受影响。 -->
+           在播放页往下滑，页面跟手下移，松手时滑过约 1/4 屏或快速下划就关闭（和左上角收起一样），否则弹回；页面整体（背景、封面、歌词、控制栏）一起下移，上面空出来的地方露出打开播放页之前的页面（不露白底，打开时也是从底部滑上来、能看到下层页面）；歌词区域的上下滑动、左右切页、进度条的手势不受影响。 -->
       <div class="song" data-state="lyrics lyrics-empty">
         <h1 class="clip">晚风经过第七站</h1>
         <p class="sub clip">林屿</p>

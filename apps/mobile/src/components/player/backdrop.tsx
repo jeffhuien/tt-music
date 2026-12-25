@@ -11,8 +11,6 @@ import { useColors } from "@/theme/use-colors";
 const COVER_MAX_RATIO = 1.15;
 /** 换颜色时新背景淡入多久 */
 const BLEND_DURATION = 600;
-/** 封面顶部压暗的高度，盖住状态栏和收起按钮 */
-const TOP_SCRIM_HEIGHT = 144;
 
 type Gradient = Pick<CoverColors, "top" | "bottom">;
 
@@ -87,7 +85,6 @@ export function PlayerBackdrop({
             transition={400}
             accessible={false}
           />
-          <TopScrim />
           {layers.map((layer) => (
             <CoverFadeLayer key={`${layer.top}/${layer.bottom}`} color={layer.bottom} />
           ))}
@@ -112,23 +109,6 @@ function BackgroundLayer({ top, bottom, blendAt }: Gradient & { blendAt: number 
         <Rect width="100%" height="100%" fill={`url(#${id})`} />
       </Svg>
     </Animated.View>
-  );
-}
-
-/** 封面顶部压暗一层：封面顶上是白的也能看清状态栏和收起按钮的浅色图标 */
-function TopScrim() {
-  const id = useId().replace(/\W/g, "");
-  return (
-    <Svg width="100%" height={TOP_SCRIM_HEIGHT} style={StyleSheet.absoluteFill}>
-      <Defs>
-        <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="black" stopOpacity={0.55} />
-          <Stop offset="0.55" stopColor="black" stopOpacity={0.4} />
-          <Stop offset="1" stopColor="black" stopOpacity={0} />
-        </LinearGradient>
-      </Defs>
-      <Rect width="100%" height="100%" fill={`url(#${id})`} />
-    </Svg>
   );
 }
 
