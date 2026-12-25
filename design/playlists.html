@@ -16,6 +16,12 @@
         <div>
           <span data-state="default swipe update delete"
             ><button class="textbtn" data-go="edit">编辑</button>
+            <button class="textbtn" data-go="create">
+              <svg class="icon sm" data-lucide="plus" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 12h14" />
+                <path d="M12 5v14" /></svg
+              >新建
+            </button>
             <a class="textbtn" href="import.html"
               ><svg class="icon sm" data-lucide="import" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 3v12" />
@@ -87,7 +93,10 @@
           <p>
             <span>粘贴其他平台的歌单链接导入，</span><span>或在首页、搜索里打开歌单后加入。</span>
           </p>
-          <a class="btn primary" href="import.html">导入歌单</a>
+          <div style="display: flex; gap: 12px">
+            <button class="btn" data-go="create">新建歌单</button>
+            <a class="btn primary" href="import.html">导入歌单</a>
+          </div>
         </div>
       </main>
       <div class="editbar" data-state="edit delete-many">
@@ -162,6 +171,42 @@
         </nav>
         <div class="safe"></div>
       </footer>
+      <!-- 新建歌单：贴底弹出，输入名称（最多 40 字，可与已有的重名），名称为空时不能创建；弹出时跟着键盘上移 -->
+      <div class="overlay" data-state="create">
+        <section class="sheet" role="dialog" aria-modal="true" aria-label="新建歌单">
+          <header>
+            <h2>新建歌单</h2>
+            <button class="iconbtn" aria-label="关闭" data-go="default">
+              <svg class="icon" data-lucide="x" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M18 6 6 18" />
+                <path d="m6 6 12 12" />
+              </svg>
+            </button>
+          </header>
+          <div class="field" style="padding: 8px var(--gutter) 16px">
+            <div class="control">
+              <input
+                id="name"
+                type="text"
+                maxlength="40"
+                aria-label="歌单名称"
+                placeholder="歌单名称"
+                data-enables="#create"
+              />
+            </div>
+            <button
+              id="create"
+              class="btn primary"
+              style="width: 100%; margin-top: 16px"
+              disabled
+              data-go="default"
+              data-toast="已创建"
+            >
+              创建
+            </button>
+          </div>
+        </section>
+      </div>
       <div class="overlay" data-state="update">
         <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="ut">
           <h2 id="ut">更新这个歌单？</h2>

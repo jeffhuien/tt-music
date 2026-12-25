@@ -1,6 +1,7 @@
 import { Link, useRouter } from "expo-router";
 import Check from "lucide-react-native/icons/check";
 import Import from "lucide-react-native/icons/import";
+import Plus from "lucide-react-native/icons/plus";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import Animated, {
@@ -15,6 +16,7 @@ import Animated, {
 import { Blank } from "@/components/blank";
 import { Button } from "@/components/button";
 import { Cover } from "@/components/cover";
+import { CreatePlaylistSheet } from "@/components/create-playlist-sheet";
 import { Icon } from "@/components/icon";
 import { Screen } from "@/components/screen";
 import { Sheet } from "@/components/sheet";
@@ -24,6 +26,7 @@ import { useUpdatePlaylist } from "@/components/update-playlist";
 import { cn } from "@/lib/cn";
 import { useImporters } from "@/music/importers";
 import {
+  addLocalPlaylist,
   deleteLocalPlaylist,
   type LocalPlaylist,
   useLocalPlaylists,
@@ -41,6 +44,7 @@ export default function PlaylistsScreen() {
   const [selected, setSelected] = useState<number[]>([]);
   // 等待确认删除的歌单：左滑删除是一个，编辑模式是勾选的全部
   const [deleting, setDeleting] = useState<LocalPlaylist[]>();
+  const [creating, setCreating] = useState(false);
 
   const allSelected = playlists.length > 0 && selected.length === playlists.length;
 
@@ -52,6 +56,13 @@ export default function PlaylistsScreen() {
 
   function toggle(id: number) {
     setSelected((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id]));
+  }
+
+  function onCreate(name: string) {
+    // 新歌单没有歌曲，也没有封面和导入来源
+    addLocalPlaylist(name, undefined, []);
+    setCreating(false);
+    showToast({ text: "已创建" });
   }
 
   function confirmDelete() {
@@ -78,7 +89,19 @@ export default function PlaylistsScreen() {
             </>
           ) : (
             <>
-              {playlists.length > 0 ? <TextButton label="编辑" onPress={startEditing} /> : null}
+              {playlists.length > 0 ? (
+                <>
+                  <TextButton label="编辑" onPress={startEditing} />
+                  <Pressable
+                    role="button"
+                    className="row min-h-hit gap-1.5 px-3 active:opacity-55"
+                    onPress={() => setCreating(true)}
+                  >
+                    <Icon as={Plus} className="size-4.5" />
+                    <Text className="text-[15px] font-medium text-foreground">新建</Text>
+                  </Pressable>
+                </>
+              ) : null}
               {canImport ? (
                 <Link asChild href="/import">
                   <Pressable role="button" className="row min-h-hit gap-1.5 px-3 active:opacity-55">
@@ -100,11 +123,14 @@ export default function PlaylistsScreen() {
               : "在首页、搜索里打开歌单，\n点「加入本地歌单」保存到这里。"
           }
         >
-          {canImport ? (
-            <Link asChild href="/import">
-              <Button primary title="导入歌单" />
-            </Link>
-          ) : null}
+          <View className="row gap-3">
+            <Button title="新建歌单" onPress={() => setCreating(true)} />
+            {canImport ? (
+              <Link asChild href="/import">
+                <Button primary title="导入歌单" />
+              </Link>
+            ) : null}
+          </View>
         </Blank>
       ) : (
         <View className="flex-1">
@@ -192,6 +218,9 @@ export default function PlaylistsScreen() {
             <Button danger title="删除" className="flex-1" onPress={confirmDelete} />
           </View>
         </Sheet>
+      ) : null}
+      {creating ? (
+        <CreatePlaylistSheet onClose={() => setCreating(false)} onCreate={onCreate} />
       ) : null}
       {update.sheets}
     </Screen>
