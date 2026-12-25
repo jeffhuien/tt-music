@@ -10,15 +10,23 @@ import Repeat1 from "lucide-react-native/icons/repeat-1";
 import Shuffle from "lucide-react-native/icons/shuffle";
 import SkipBack from "lucide-react-native/icons/skip-back";
 import SkipForward from "lucide-react-native/icons/skip-forward";
-import { useState } from "react";
-import { ActivityIndicator, Pressable, Text, useWindowDimensions, View } from "react-native";
-import Animated, { FadeIn } from "react-native-reanimated";
+import { useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  type ScrollViewInstance,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import Animated from "react-native-reanimated";
 
 import { Blank } from "@/components/blank";
 import { Cover } from "@/components/cover";
 import { Icon } from "@/components/icon";
 import { Backdrop } from "@/components/player/backdrop";
-import { LyricsView } from "@/components/player/lyrics";
+import { CoverLyrics, LyricsView } from "@/components/player/lyrics";
 import { QueueSheet } from "@/components/player/queue-sheet";
 import { SeekBar } from "@/components/player/seek-bar";
 import { Screen } from "@/components/screen";
@@ -33,9 +41,10 @@ export default function PlayerScreen() {
   const { track, notice } = usePlayer();
   const lyrics = useLyrics(track);
   const hasLyrics = lyrics.status === "timed" || lyrics.status === "plain";
-  // 歌词加载中沿用当前布局（第一次先用歌词布局），确定有没有歌词后才切换，免得每次切歌都跳一下
-  const [lyricsLayout, setLyricsLayout] = useState(true);
-  if (lyrics.status !== "loading" && hasLyrics !== lyricsLayout) setLyricsLayout(hasLyrics);
+  const pager = useRef<ScrollViewInstance>(null);
+  const [pageWidth, setPageWidth] = useState(0);
+  // 0 是封面页，1 是歌词页；每次打开播放页都从封面页开始
+  const [page, setPage] = useState(0);
   const { toast, showToast } = useToast();
   const { width, height } = useWindowDimensions();
   // 屏幕小时跟着缩小，给下面的歌名和控制栏留出位置
@@ -58,45 +67,68 @@ export default function PlayerScreen() {
 
       {track ? (
         <>
-          {lyricsLayout ? (
-            <Animated.View entering={FadeIn.duration(250)} className="min-h-0 flex-1">
-              <View className="row gap-3.5 px-8 pt-1 pb-3">
-                <Cover url={track.metadata?.artworkUrl} className="size-16 shrink-0" />
-                <View className="min-w-0 flex-1">
-                  <TrackTitle track={track} numberOfLines={1} className="text-heading" />
-                  <TrackArtists track={track} />
-                </View>
-              </View>
-              <View className="min-h-0 flex-1">
-                {hasLyrics ? (
-                  <Animated.View entering={FadeIn.duration(250)} className="flex-1">
-                    <LyricsView lyrics={lyrics} />
-                  </Animated.View>
-                ) : null}
-                <Toast toast={toast} />
-              </View>
-            </Animated.View>
-          ) : (
-            <Animated.View entering={FadeIn.duration(250)} className="min-h-0 flex-1">
-              <View className="min-h-0 flex-1 center px-8">
-                <View
-                  className="rounded-sheet"
-                  style={{
-                    width: coverSize,
-                    height: coverSize,
-                    boxShadow: "0 16px 36px rgba(0, 0, 0, 0.28)",
-                  }}
-                >
-                  <Cover url={track.metadata?.artworkUrl} className="size-full rounded-sheet" />
-                </View>
-                <Toast toast={toast} />
-              </View>
-              <View className="gap-1 px-8 pb-5">
-                <TrackTitle track={track} numberOfLines={2} className="text-center" />
-                <TrackArtists track={track} className="text-center" />
-              </View>
-            </Animated.View>
-          )}
+          <View
+            className="min-h-0 flex-1"
+            onLayout={(e) => setPageWidth(e.nativeEvent.layout.width)}
+          >
+            <ScrollView
+              ref={pager}
+              horizontal
+              pagingEnabled
+              showsHorizontalScrollIndicator={false}
+              scrollEventThrottle={16}
+              onScroll={(e) => setPage(e.nativeEvent.contentOffset.x > pageWidth / 2 ? 1 : 0)}
+            >
+              {/* 量出宽度后再显示，两页各占满一屏 */}
+              {pageWidth ? (
+                <>
+                  <View style={{ width: pageWidth }} className="px-8">
+                    <View className="min-h-0 flex-1 center">
+                      <Pressable
+                        role="button"
+                        aria-label="查看歌词"
+                        onPress={() => pager.current?.scrollTo({ x: pageWidth })}
+                        className="rounded-sheet"
+                        style={{
+                          width: coverSize,
+                          height: coverSize,
+                          boxShadow: "0 16px 36px rgba(0, 0, 0, 0.28)",
+                        }}
+                      >
+                        <Cover
+                          url={track.metadata?.artworkUrl}
+                          className="size-full rounded-sheet"
+                        />
+                      </Pressable>
+                    </View>
+                    <View className="gap-1 pb-3">
+                      <TrackTitle track={track} numberOfLines={2} className="text-center" />
+                      <TrackArtists track={track} className="text-center" />
+                    </View>
+                    <CoverLyrics lyrics={lyrics} />
+                  </View>
+                  <View style={{ width: pageWidth }}>
+                    <View className="row gap-3.5 px-8 pt-1 pb-3">
+                      <Cover url={track.metadata?.artworkUrl} className="size-16 shrink-0" />
+                      <View className="min-w-0 flex-1">
+                        <TrackTitle track={track} numberOfLines={1} className="text-heading" />
+                        <TrackArtists track={track} />
+                      </View>
+                    </View>
+                    {hasLyrics ? (
+                      <LyricsView lyrics={lyrics} />
+                    ) : (
+                      <Text className="mt-8 text-center text-sub text-muted-foreground">
+                        {lyrics.status === "loading" ? "歌词加载中…" : "暂无歌词"}
+                      </Text>
+                    )}
+                  </View>
+                </>
+              ) : null}
+            </ScrollView>
+            <PageDots page={page} />
+            <Toast toast={toast} />
+          </View>
           {notice ? <NoticeBar notice={notice} /> : null}
           <SeekBar />
           <Controls showToast={showToast} />
@@ -105,6 +137,21 @@ export default function PlayerScreen() {
         <Blank title="没有正在播放的歌曲" />
       )}
     </Screen>
+  );
+}
+
+/** 两个小圆点，当前页的拉长并用主题色 */
+function PageDots({ page }: { page: number }) {
+  return (
+    <View className="row justify-center gap-1.5 py-2">
+      {[0, 1].map((i) => (
+        <Animated.View
+          key={i}
+          className={cn("h-1.5 rounded-full", i === page ? "w-4 bg-primary" : "w-1.5 bg-track")}
+          style={{ transitionProperty: ["width", "backgroundColor"], transitionDuration: 250 }}
+        />
+      ))}
+    </View>
   );
 }
 

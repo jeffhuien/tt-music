@@ -404,10 +404,20 @@
         <h2>播放页</h2>
         <div class="strip">
           <figure>
-            <figcaption><a href="player.html?state=default" target="_blank">歌词</a></figcaption>
+            <figcaption><a href="player.html?state=default" target="_blank">封面页</a></figcaption>
             <iframe
               src="player.html?state=default&still"
-              title="播放页：歌词"
+              title="播放页：封面页"
+              width="390"
+              height="844"
+              loading="lazy"
+            ></iframe>
+          </figure>
+          <figure>
+            <figcaption><a href="player.html?state=lyrics" target="_blank">歌词页</a></figcaption>
+            <iframe
+              src="player.html?state=lyrics&still"
+              title="播放页：歌词页"
               width="390"
               height="844"
               loading="lazy"
@@ -415,11 +425,11 @@
           </figure>
           <figure>
             <figcaption>
-              <a href="player.html?state=nolyric" target="_blank">没有歌词</a>
+              <a href="player.html?state=nolyric" target="_blank">没有歌词（封面页）</a>
             </figcaption>
             <iframe
               src="player.html?state=nolyric&still"
-              title="播放页：没有歌词"
+              title="播放页：没有歌词（封面页）"
               width="390"
               height="844"
               loading="lazy"

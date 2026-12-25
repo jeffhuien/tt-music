@@ -27,6 +27,10 @@ function setState(name) {
   document.body.dataset.current = name;
   for (const el of $$("[data-state]")) el.hidden = !el.dataset.state.split(" ").includes(name);
   if (name === "progress") runImport();
+  // 播放页：圆点跟着当前页，歌词页显示后要重新滚到当前行
+  for (const d of $$(".dot"))
+    d.setAttribute("aria-selected", (d.dataset.go === "lyrics") === name.startsWith("lyrics"));
+  globalThis.onPlayerState?.();
   const link = $("#link");
   if (link) {
     link.parentElement.classList.toggle("bad", name === "error");
@@ -135,6 +139,11 @@ if (seek) {
     seek.setAttribute("aria-valuetext", fmt(t));
     $("#now").textContent = fmt(t);
     const on = lines.findLast((l) => +l.dataset.t <= t);
+    // 封面页的两行：当前行和下一行
+    if ($("#cl-now")) {
+      $("#cl-now").textContent = on?.textContent ?? "";
+      $("#cl-next").textContent = (on ? lines[lines.indexOf(on) + 1] : lines[0])?.textContent ?? "";
+    }
     if (on === last) return;
     last?.classList.remove("on");
     on?.classList.add("on");
@@ -185,6 +194,10 @@ if (seek) {
   });
   seek.addEventListener("input", render);
   render();
+  globalThis.onPlayerState = () => {
+    last = undefined;
+    render();
+  };
   setInterval(() => {
     if (!playing || ["limited", "auth"].includes(document.body.dataset.current)) return;
     seek.value = +seek.value >= +seek.max ? 0 : +seek.value + 1;
