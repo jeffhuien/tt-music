@@ -123,7 +123,12 @@ const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(
 const seek = $("#seek");
 if (seek) {
   const lines = $$(".lyrics p");
+  const box = $(".lyrics");
+  const aimBox = $(".lyrics-seek");
   let last;
+  let aim; // 手动滑动时对准的那一行；没在滑动时是 undefined
+  let timer;
+  const scrollTop = (p) => p.offsetTop - box.offsetTop - box.clientHeight * 0.36;
   const render = () => {
     const t = +seek.value;
     seek.style.setProperty("--p", `${(t / seek.max) * 100}%`);
@@ -133,15 +138,51 @@ if (seek) {
     if (on === last) return;
     last?.classList.remove("on");
     on?.classList.add("on");
-    const box = $(".lyrics");
-    if (on)
+    // 手动滑动期间不自动滚动
+    if (on && !aim)
       box.scrollTo({
-        top: on.offsetTop - box.offsetTop - box.clientHeight * 0.36,
+        top: scrollTop(on),
         behavior:
           last && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "auto",
       });
     last = on;
   };
+  // 手动滑动：停下 3 秒后按钮消失，歌词滚回当前行
+  const stopBrowsing = () => {
+    clearTimeout(timer);
+    aim?.classList.remove("aim");
+    aim = undefined;
+    aimBox.hidden = true;
+    if (last) box.scrollTo({ top: scrollTop(last), behavior: "smooth" });
+  };
+  for (const e of ["wheel", "touchstart", "touchmove"]) {
+    box.addEventListener(
+      e,
+      () => {
+        aim ??= last ?? lines[0];
+        clearTimeout(timer);
+        timer = setTimeout(stopBrowsing, 3000);
+      },
+      { passive: true },
+    );
+  }
+  box.addEventListener("scroll", () => {
+    if (!aim) return; // 自动滚动，不处理
+    const y = box.scrollTop + box.clientHeight * 0.36;
+    const gap = (p) => Math.abs(p.offsetTop - box.offsetTop - y);
+    const next = lines.reduce((a, p) => (gap(p) < gap(a) ? p : a));
+    aim.classList.remove("aim");
+    aim = next;
+    if (aim !== last) aim.classList.add("aim");
+    $("#lyric-time").textContent = fmt(+aim.dataset.t);
+    aimBox.hidden = false;
+  });
+  $("#lyric-play").addEventListener("click", () => {
+    seek.value = aim.dataset.t;
+    if (!playing) togglePlay();
+    stopBrowsing();
+    render();
+  });
   seek.addEventListener("input", render);
   render();
   setInterval(() => {

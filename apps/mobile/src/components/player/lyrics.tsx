@@ -1,22 +1,29 @@
 import type { LyricLine } from "@repo/core";
+import Play from "lucide-react-native/icons/play";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { ScrollView, type ScrollViewInstance, Text } from "react-native";
+import { Pressable, ScrollView, type ScrollViewInstance, Text, View } from "react-native";
 import Animated, {
   Extrapolation,
+  FadeIn,
+  FadeOut,
   interpolate,
   type SharedValue,
   useAnimatedStyle,
   useSharedValue,
 } from "react-native-reanimated";
 
+import { Icon } from "@/components/icon";
+import { formatDuration } from "@/lib/format-duration";
 import type { Lyrics } from "@/music/use-lyrics";
-import { useProgress } from "@/player/player";
+import { seek, toggle, usePlayer, useProgress } from "@/player/player";
 import { useColors } from "@/theme/use-colors";
 
 /** 当前行停在歌词区域从上往下的这个位置 */
 const FOCUS = 0.36;
 /** 上下渐隐的范围，占歌词区域高度的比例 */
 const FADE = 0.12;
+/** 手动滑动后停多久没操作，就回到自动跟随 */
+const BROWSE_TIMEOUT = 3000;
 
 type LyricsViewProps = { lyrics: Extract<Lyrics, { status: "timed" | "plain" }> };
 
@@ -116,11 +123,16 @@ function PlainLyrics({ text }: { text: string }) {
 
 function TimedLyrics({ lines, offsetMs }: { lines: LyricLine[]; offsetMs: number }) {
   const { position } = useProgress();
+  const { playing } = usePlayer();
   const colors = useColors();
   const { offset, height, scrollProps, syncOffset } = useFade();
   const scroll = useRef<ScrollViewInstance>(null);
   const tops = useRef<number[]>([]);
   const scrolled = useRef(false);
+  // 用户手动滑动时，焦点位置对准的那一行；没有在滑动时是 undefined
+  const [target, setTarget] = useState<number>();
+  const browsing = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   // offsetMs 为正表示歌词提前出现
   const now = position * 1000 + offsetMs;
@@ -131,7 +143,8 @@ function TimedLyrics({ lines, offsetMs }: { lines: LyricLine[]; offsetMs: number
   // 把当前行滚到固定位置。行的位置可能还没量好（刚显示、内边距刚变），所以量好后也要再滚一次
   function scrollToActive() {
     const top = tops.current[active];
-    if (top === undefined || !height) return;
+    // 用户正在滑动，不和他抢
+    if (top === undefined || !height || target !== undefined) return;
     // 第一次直接到位，之后平滑滚动
     const y = Math.max(0, top - height * FOCUS);
     if (!scrolled.current) syncOffset(y);
@@ -139,43 +152,116 @@ function TimedLyrics({ lines, offsetMs }: { lines: LyricLine[]; offsetMs: number
     scrolled.current = true;
   }
   useEffect(scrollToActive, [scrollToActive]);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  /** 回到自动跟随（滑动停了一会儿，或点了播放按钮） */
+  function stopBrowsing() {
+    clearTimeout(timer.current);
+    browsing.current = false;
+    setTarget(undefined);
+  }
+  function waitThenStop() {
+    clearTimeout(timer.current);
+    if (browsing.current) timer.current = setTimeout(stopBrowsing, BROWSE_TIMEOUT);
+  }
+  /** 焦点位置对准的行：行顶部离焦点最近的那一行 */
+  function lineAt(y: number) {
+    let nearest = 0;
+    let gap = Infinity;
+    tops.current.forEach((top, i) => {
+      const distance = Math.abs(top - (y + height * FOCUS));
+      if (distance < gap) [nearest, gap] = [i, distance];
+    });
+    return nearest;
+  }
+
+  // 跳转用的时间和高亮行的判断是同一套规则：位置 * 1000 + offsetMs >= 开始时间
+  const targetLine = target === undefined ? undefined : lines[target];
+  function playTarget() {
+    if (!targetLine) return;
+    if (!playing) toggle();
+    // 多加 1 毫秒，避免浮点误差让高亮停在上一行
+    seek(Math.max(0, (targetLine.startTimeMs - offsetMs + 1) / 1000));
+    stopBrowsing();
+  }
 
   return (
-    <ScrollView
-      ref={scroll}
-      className="flex-1 px-7"
-      showsVerticalScrollIndicator={false}
-      {...scrollProps}
-      // 首句和末句也能滚到高亮位置
-      contentContainerStyle={{ paddingTop: height * FOCUS, paddingBottom: height * (1 - FOCUS) }}
-    >
-      {lines.map((line, i) => (
-        <FadeRow
-          // 同一时间可能有多行，不能只用时间做 key
-          key={`${line.startTimeMs}-${i}`}
-          className="py-2"
-          offset={offset}
-          height={height}
-          onTop={(top) => {
-            tops.current[i] = top;
-            if (i === active) scrollToActive();
-          }}
-        >
-          <Animated.Text
-            className="text-[24px] leading-[34px] font-bold"
-            style={{
-              color: i === active ? colors.primary : colors["muted-foreground"],
-              transitionProperty: "color",
-              transitionDuration: 250,
+    <View className="flex-1">
+      <ScrollView
+        ref={scroll}
+        className="flex-1 px-7"
+        showsVerticalScrollIndicator={false}
+        {...scrollProps}
+        onScroll={(event) => {
+          scrollProps.onScroll(event);
+          if (browsing.current) setTarget(lineAt(event.nativeEvent.contentOffset.y));
+        }}
+        onScrollBeginDrag={(event) => {
+          clearTimeout(timer.current);
+          browsing.current = true;
+          setTarget(lineAt(event.nativeEvent.contentOffset.y));
+        }}
+        onScrollEndDrag={waitThenStop}
+        onMomentumScrollBegin={() => clearTimeout(timer.current)}
+        onMomentumScrollEnd={waitThenStop}
+        // 首句和末句也能滚到高亮位置
+        contentContainerStyle={{ paddingTop: height * FOCUS, paddingBottom: height * (1 - FOCUS) }}
+      >
+        {lines.map((line, i) => (
+          <FadeRow
+            // 同一时间可能有多行，不能只用时间做 key
+            key={`${line.startTimeMs}-${i}`}
+            className="py-2"
+            offset={offset}
+            height={height}
+            onTop={(top) => {
+              tops.current[i] = top;
+              if (i === active) scrollToActive();
             }}
           >
-            {line.text}
-          </Animated.Text>
-          {line.translation ? (
-            <Text className="pt-1 text-body text-muted-foreground">{line.translation}</Text>
-          ) : null}
-        </FadeRow>
-      ))}
-    </ScrollView>
+            <Animated.Text
+              className="text-[24px] leading-[34px] font-bold"
+              style={{
+                color:
+                  i === active
+                    ? colors.primary
+                    : i === target
+                      ? colors.foreground
+                      : colors["muted-foreground"],
+                transitionProperty: "color",
+                transitionDuration: 250,
+              }}
+            >
+              {line.text}
+            </Animated.Text>
+            {line.translation ? (
+              <Text className="pt-1 text-body text-muted-foreground">{line.translation}</Text>
+            ) : null}
+          </FadeRow>
+        ))}
+      </ScrollView>
+      {targetLine ? (
+        // 跟高亮行同一个位置：行顶部离焦点 FOCUS，再往下 8 是第一行文字（py-2）
+        <Animated.View
+          entering={FadeIn.duration(150)}
+          exiting={FadeOut.duration(150)}
+          pointerEvents="box-none"
+          className="absolute right-3 h-[34px] flex-row items-center gap-1.5"
+          style={{ top: height * FOCUS + 8 }}
+        >
+          <Text className="text-label text-muted-foreground">
+            {formatDuration(targetLine.startTimeMs - offsetMs)}
+          </Text>
+          <Pressable
+            role="button"
+            aria-label="从这一行开始播放"
+            className="size-8 center rounded-full bg-primary active:opacity-55"
+            onPress={playTarget}
+          >
+            <Icon as={Play} solid className="size-3.5 text-primary-foreground" />
+          </Pressable>
+        </Animated.View>
+      ) : null}
+    </View>
   );
 }
