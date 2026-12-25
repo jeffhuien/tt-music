@@ -7,6 +7,7 @@ import RefreshCw from "lucide-react-native/icons/refresh-cw";
 import Trash from "lucide-react-native/icons/trash";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, Text, View } from "react-native";
+import Animated, { LinearTransition } from "react-native-reanimated";
 
 import { Blank } from "@/components/blank";
 import { Button } from "@/components/button";
@@ -18,6 +19,7 @@ import { NavBar } from "@/components/nav-bar";
 import { Screen } from "@/components/screen";
 import { Sheet } from "@/components/sheet";
 import { Skeleton } from "@/components/skeleton";
+import { closeSwipeRow, SwipeRow } from "@/components/swipe-row";
 import { Toast, useToast } from "@/components/toast";
 import { TrackRow } from "@/components/track-row";
 import { cn } from "@/lib/cn";
@@ -27,6 +29,7 @@ import {
   addLocalPlaylist,
   deleteLocalPlaylist,
   readLocalPlaylist,
+  removeLocalPlaylistTrack,
   replaceLocalPlaylist,
 } from "@/music/local-playlists";
 import { findProvider } from "@/music/providers";
@@ -85,6 +88,12 @@ function LocalPlaylistScreen({ id }: { id: number }) {
   function onDelete() {
     deleteLocalPlaylist(id);
     router.back();
+  }
+
+  /** 删掉一首歌：不确认、不能撤销；不影响播放队列，正在播放的歌照常播完 */
+  function onRemoveTrack(index: number) {
+    removeLocalPlaylistTrack(id, index);
+    setPlaylist(readLocalPlaylist(id));
   }
 
   /** 没有原链接的歌单不会走到这里；导入来源对应的插件停用后不能更新 */
@@ -146,25 +155,39 @@ function LocalPlaylistScreen({ id }: { id: number }) {
       </NavBar>
       {playlist ? (
         <View className="flex-1">
-          <FlatList
+          <Animated.FlatList
             data={playlist.tracks}
             keyExtractor={entityKey}
             contentContainerClassName="pb-safe"
+            // 删掉一首后，下面的歌平滑上移
+            itemLayoutAnimation={LinearTransition}
+            // 滚动时收回展开的行
+            onScrollBeginDrag={closeSwipeRow}
             ListHeaderComponent={
-              <Head
-                title={playlist.name}
-                cover={playlist.cover}
-                lines={[`${playlist.count} 首`]}
-                onPlayAll={() => playAll(playlist.tracks)}
-                onUpdate={playlist.source ? onUpdate : undefined}
-              />
+              // 点顶部空白处也收回展开的行
+              <View onTouchStart={closeSwipeRow}>
+                <Head
+                  title={playlist.name}
+                  cover={playlist.cover}
+                  lines={[`${playlist.count} 首`]}
+                  onPlayAll={() => playAll(playlist.tracks)}
+                  onUpdate={playlist.source ? onUpdate : undefined}
+                />
+              </View>
             }
-            renderItem={({ item }) => (
-              <TrackRow
-                track={item}
-                current={track !== undefined && entityKey(track) === entityKey(item)}
-                onPress={() => playTrack(item)}
-              />
+            renderItem={({ item, index }) => (
+              <SwipeRow
+                actions={[{ label: "删除", danger: true, onPress: () => onRemoveTrack(index) }]}
+              >
+                <TrackRow
+                  track={item}
+                  current={track !== undefined && entityKey(track) === entityKey(item)}
+                  // 有展开的行时，点歌曲只用来收回，不播放
+                  onPress={() => {
+                    if (!closeSwipeRow()) playTrack(item);
+                  }}
+                />
+              </SwipeRow>
             )}
           />
           <Toast toast={toast} />
@@ -266,7 +289,8 @@ function PlaylistTracks({ provider, playlistRef, title }: TracksProps) {
     try {
       const all = await loadAll();
       if (!all) return;
-      addLocalPlaylist(title || provider.name, cover, all);
+      // 封面只存歌单自带的；没有的由本地歌单自己用第一首歌的
+      addLocalPlaylist(title || provider.name, info?.artworkUrl, all);
       setAdded(true);
       showToast({ text: "已加入本地歌单" });
     } catch {

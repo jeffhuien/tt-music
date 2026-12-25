@@ -1,0 +1,83 @@
+import { type ReactNode, useEffect, useRef } from "react";
+import { Pressable, Text, View } from "react-native";
+import Swipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
+import Animated, { FadeOut } from "react-native-reanimated";
+
+import { cn } from "@/lib/cn";
+
+// 同一时间只有一行是展开的，记在这里；换一行展开、滚动、点别处时由 closeSwipeRow 收回
+let opened: SwipeableMethods | undefined;
+
+/** 收回已展开的行。返回之前有没有展开的行，点击行时用它判断：有的话这次点击只用来收回 */
+export function closeSwipeRow() {
+  const row = opened;
+  opened = undefined;
+  row?.close();
+  return row !== undefined;
+}
+
+export type SwipeAction = {
+  label: string;
+  /** 删除等有破坏性的操作用红色，否则用主题色 */
+  danger?: boolean;
+  onPress: () => void;
+};
+
+type SwipeRowProps = {
+  /** 向左滑动后，从右侧露出的按钮 */
+  actions: SwipeAction[];
+  children: ReactNode;
+};
+
+/** 向左滑动露出操作按钮的一行。按钮高度跟随行高；行从列表里删除时淡出 */
+export function SwipeRow({ actions, children }: SwipeRowProps) {
+  const ref = useRef<SwipeableMethods>(null);
+
+  // 行被删掉时，不要留下指向它的引用
+  useEffect(
+    () => () => {
+      if (opened === ref.current) opened = undefined;
+    },
+    [],
+  );
+
+  return (
+    <Animated.View exiting={FadeOut.duration(180)}>
+      <Swipeable
+        ref={ref}
+        friction={2}
+        rightThreshold={40}
+        overshootRight={false}
+        onSwipeableWillOpen={() => {
+          if (opened !== ref.current) opened?.close();
+          opened = ref.current ?? undefined;
+        }}
+        renderRightActions={() =>
+          actions.map(({ label, danger, onPress }) => (
+            <Pressable
+              key={label}
+              role="button"
+              className={cn(
+                "w-20 center active:opacity-55",
+                danger ? "bg-destructive" : "bg-primary",
+              )}
+              onPress={onPress}
+            >
+              <Text
+                className={cn(
+                  "text-body font-semibold",
+                  danger ? "text-background" : "text-primary-foreground",
+                )}
+              >
+                {label}
+              </Text>
+            </Pressable>
+          ))
+        }
+      >
+        {/* 行盖在按钮上面，要有底色，否则按钮会透出来 */}
+        <View className="bg-background">{children}</View>
+      </Swipeable>
+    </Animated.View>
+  );
+}

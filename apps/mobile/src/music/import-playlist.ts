@@ -44,7 +44,7 @@ export async function importPlaylist(
   if (list.items.length === 0) throw new Error("没有获取到歌曲，请确认歌单是公开的");
   return {
     name: name || `${importer.name}歌单`,
-    cover: cover ?? list.items[0]?.metadata?.artworkUrl,
+    cover,
     tracks: list.items,
   };
 }

@@ -50,4 +50,7 @@ export function replaceLocalPlaylist(
   throw unsupported();
 }
 
+/** 删掉第 index 首歌（从 0 数） */
+export function removeLocalPlaylistTrack(_id: number, _index: number) {}
+
 export function deleteLocalPlaylist(_id: number) {}
