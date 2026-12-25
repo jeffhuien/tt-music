@@ -143,6 +143,39 @@ export function addLocalPlaylist(
   return id;
 }
 
+/**
+ * 把一首歌加到歌单末尾，歌曲数加一。歌单里已经有同一首（按 ref 的平台、类型、id 判断）时不加，返回 false。
+ * 歌单自带的封面不动；没有自带封面的歌单用第一首歌的，所以空歌单加歌后封面自动变成这首歌的
+ */
+export function addLocalPlaylistTrack(id: number, track: ContentEntity) {
+  const db = open();
+  const { providerId, kind, id: trackId } = track.ref;
+  let added = false;
+  db.withTransactionSync(() => {
+    const exists = db.getFirstSync(
+      `SELECT 1 FROM tracks WHERE playlist_id = ?
+        AND json_extract(data, '$.ref.providerId') = ?
+        AND json_extract(data, '$.ref.kind') = ?
+        AND json_extract(data, '$.ref.id') = ?`,
+      id,
+      providerId,
+      kind,
+      trackId,
+    );
+    if (exists) return;
+    // 位置从 0 连续排列，所以新歌的位置就是现有歌曲数
+    db.runSync(
+      "INSERT INTO tracks (playlist_id, position, data) SELECT id, count, ? FROM playlists WHERE id = ?",
+      JSON.stringify(track),
+      id,
+    );
+    db.runSync("UPDATE playlists SET count = count + 1 WHERE id = ?", id);
+    added = true;
+  });
+  if (added) changed();
+  return added;
+}
+
 /** 用新内容整个替换歌单的名称、封面和歌曲。id、导入来源和列表位置不变；一个事务，失败时保持原样 */
 export function replaceLocalPlaylist(
   id: number,

@@ -5,6 +5,7 @@ import ALargeSmall from "lucide-react-native/icons/a-large-small";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
 import CircleAlert from "lucide-react-native/icons/circle-alert";
 import ListMusic from "lucide-react-native/icons/list-music";
+import ListPlus from "lucide-react-native/icons/list-plus";
 import Pause from "lucide-react-native/icons/pause";
 import Play from "lucide-react-native/icons/play";
 import Repeat from "lucide-react-native/icons/repeat";
@@ -25,6 +26,7 @@ import {
 import Animated, { useSharedValue } from "react-native-reanimated";
 import { ScopedTheme, useUniwind } from "uniwind";
 
+import { useAddToPlaylist } from "@/components/add-to-playlist";
 import { Blank } from "@/components/blank";
 import { Icon } from "@/components/icon";
 import { PlayerBackdrop } from "@/components/player/backdrop";
@@ -57,6 +59,7 @@ export default function PlayerScreen() {
   // 封面页上，顶部栏压在封面上（封面顶部压暗了），固定用浅色图标；歌词页看不到封面，跟着背景走
   const headerTheme = page === 0 && track?.metadata?.artworkUrl ? "dark" : theme;
   const { toast, showToast } = useToast();
+  const addTo = useAddToPlaylist(showToast);
   const [lyricSize, setLyricSize] = useState(readLyricSize);
   const { height } = useWindowDimensions();
   // 封面撑到歌名上面：从页面顶部一直到封面页上方空白区的下沿
@@ -89,7 +92,7 @@ export default function PlayerScreen() {
         <StatusBar style={headerTheme === "dark" ? "light" : "dark"} />
         <ScopedTheme theme={theme}>
           <ScopedTheme theme={headerTheme}>
-            <View className="row min-h-13 px-2" {...drag.handlers}>
+            <View className="between min-h-13 px-2" {...drag.handlers}>
               <Pressable
                 role="button"
                 aria-label="收起"
@@ -98,6 +101,16 @@ export default function PlayerScreen() {
               >
                 <Icon as={ChevronDown} className="size-5.5" />
               </Pressable>
+              {track ? (
+                <Pressable
+                  role="button"
+                  aria-label="加入歌单"
+                  className="size-hit center active:opacity-55"
+                  onPress={() => addTo.add(track)}
+                >
+                  <Icon as={ListPlus} className="size-5.5" />
+                </Pressable>
+              ) : null}
             </View>
           </ScopedTheme>
 
@@ -187,6 +200,7 @@ export default function PlayerScreen() {
         </ScopedTheme>
         {/* 弹层不跟着封面变深浅，留在 ScopedTheme 外面 */}
         {queueOpen ? <QueueSheet onClose={() => setQueueOpen(false)} /> : null}
+        {addTo.sheets}
       </Screen>
     </Animated.View>
   );
