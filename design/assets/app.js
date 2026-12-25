@@ -106,6 +106,12 @@ document.addEventListener("click", (e) => {
     i.value = "";
     i.focus();
   }
+  if (b.dataset.toggleAll !== undefined) {
+    const picks = $$(".pick");
+    const all = picks.every((p) => p.getAttribute("aria-checked") === "true");
+    for (const p of picks) p.setAttribute("aria-checked", !all);
+    b.textContent = all ? "全选" : "取消全选";
+  }
   if (b.dataset.go) setState(b.dataset.go);
   if (b.dataset.toast) toast(b.dataset.toast);
 });
