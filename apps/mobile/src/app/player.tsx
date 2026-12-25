@@ -22,13 +22,12 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import Animated from "react-native-reanimated";
+import Animated, { useSharedValue } from "react-native-reanimated";
 import { ScopedTheme, useUniwind } from "uniwind";
 
 import { Blank } from "@/components/blank";
-import { Cover } from "@/components/cover";
 import { Icon } from "@/components/icon";
-import { Backdrop } from "@/components/player/backdrop";
+import { PlayerBackdrop } from "@/components/player/backdrop";
 import { CoverLyrics, LyricsView } from "@/components/player/lyrics";
 import { QueueSheet } from "@/components/player/queue-sheet";
 import { SeekBar } from "@/components/player/seek-bar";
@@ -54,13 +53,13 @@ export default function PlayerScreen() {
   const hasLyrics = lyrics.status === "timed" || lyrics.status === "plain";
   const pager = useRef<ScrollViewInstance>(null);
   const [pageWidth, setPageWidth] = useState(0);
-  // 0 是封面页，1 是歌词页；每次打开播放页都从封面页开始
-  const [page, setPage] = useState(0);
+  const { page, scrollX, onPagerScroll } = usePagerScroll(pageWidth);
   const { toast, showToast } = useToast();
   const [lyricSize, setLyricSize] = useState(readLyricSize);
-  const { width, height } = useWindowDimensions();
-  // 屏幕小时跟着缩小，给下面的歌名和控制栏留出位置
-  const coverSize = Math.min(288, width * 0.74, height * 0.38);
+  const { height } = useWindowDimensions();
+  // 封面撑到歌名上面：从页面顶部一直到封面页上方空白区的下沿
+  const [pagerTop, setPagerTop] = useState(0);
+  const [coverEnd, setCoverEnd] = useState(0);
   // 直接从链接打开时没有上一页，回到首页。收起按钮和下滑关闭都走这里
   const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
   const drag = useDragClose(close);
@@ -77,7 +76,14 @@ export default function PlayerScreen() {
   return (
     <Animated.View className="flex-1" style={drag.style}>
       <Screen glow={false} className="pt-safe pb-safe">
-        <Backdrop colors={colors} />
+        <PlayerBackdrop
+          colors={colors}
+          url={track?.metadata?.artworkUrl}
+          coverHeight={pagerTop + coverEnd}
+          scrollX={scrollX}
+          width={pageWidth}
+          height={height}
+        />
         <StatusBar style={theme === "dark" ? "light" : "dark"} />
         <ScopedTheme theme={theme}>
           <View className="row min-h-13 px-2" {...drag.handlers}>
@@ -95,7 +101,10 @@ export default function PlayerScreen() {
             <>
               <View
                 className="min-h-0 flex-1"
-                onLayout={(e) => setPageWidth(e.nativeEvent.layout.width)}
+                onLayout={(e) => {
+                  setPageWidth(e.nativeEvent.layout.width);
+                  setPagerTop(e.nativeEvent.layout.y);
+                }}
               >
                 <ScrollView
                   ref={pager}
@@ -103,30 +112,22 @@ export default function PlayerScreen() {
                   pagingEnabled
                   showsHorizontalScrollIndicator={false}
                   scrollEventThrottle={16}
-                  onScroll={(e) => setPage(e.nativeEvent.contentOffset.x > pageWidth / 2 ? 1 : 0)}
+                  onScroll={onPagerScroll}
                 >
                   {/* 量出宽度后再显示，两页各占满一屏 */}
                   {pageWidth ? (
                     <>
                       <View style={{ width: pageWidth }} className="px-8" {...drag.handlers}>
-                        <View className="min-h-0 flex-1 center">
-                          <Pressable
-                            role="button"
-                            aria-label="查看歌词"
-                            onPress={showLyrics}
-                            className="rounded-sheet"
-                            style={{
-                              width: coverSize,
-                              height: coverSize,
-                              boxShadow: "0 16px 36px rgba(0, 0, 0, 0.28)",
-                            }}
-                          >
-                            <Cover
-                              url={track.metadata?.artworkUrl}
-                              className="size-full rounded-sheet"
-                            />
-                          </Pressable>
-                        </View>
+                        {/* 封面画在背景里，这里只是封面上方的空白，点一下看歌词 */}
+                        <Pressable
+                          role="button"
+                          aria-label="查看歌词"
+                          onPress={showLyrics}
+                          className="min-h-0 flex-1"
+                          onLayout={(e) =>
+                            setCoverEnd(e.nativeEvent.layout.y + e.nativeEvent.layout.height)
+                          }
+                        />
                         <View className="gap-1 pb-3">
                           <TrackTitle track={track} numberOfLines={2} className="text-center" />
                           <TrackArtists track={track} className="text-center" />
@@ -185,6 +186,18 @@ export default function PlayerScreen() {
       </Screen>
     </Animated.View>
   );
+}
+
+/** 封面页 / 歌词页的翻页位置。0 是封面页，1 是歌词页；scrollX 给背景里的封面用，让它跟着封面页一起滑走 */
+function usePagerScroll(pageWidth: number) {
+  const [page, setPage] = useState(0);
+  const scrollX = useSharedValue(0);
+  const onPagerScroll = (e: { nativeEvent: { contentOffset: { x: number } } }) => {
+    const x = e.nativeEvent.contentOffset.x;
+    scrollX.value = x;
+    setPage(x > pageWidth / 2 ? 1 : 0);
+  };
+  return { page, scrollX, onPagerScroll };
 }
 
 /** 两个小圆点，当前页的拉长并用主题色 */

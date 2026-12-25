@@ -2,20 +2,19 @@ import type { LyricLine } from "@repo/core";
 import Play from "lucide-react-native/icons/play";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
-  type GestureResponderEvent,
   Pressable,
   type PressableProps,
   ScrollView,
   type ScrollViewInstance,
   Text,
   View,
-  type ViewInstance,
 } from "react-native";
 import Animated, {
   Extrapolation,
   FadeIn,
   FadeOut,
   interpolate,
+  LinearTransition,
   type SharedValue,
   useAnimatedStyle,
   useSharedValue,
@@ -23,7 +22,6 @@ import Animated, {
 
 import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
-import { cn } from "@/lib/cn";
 import { formatDuration } from "@/lib/format-duration";
 import { LYRIC_SIZES, type LyricSize } from "@/music/lyric-size";
 import type { Lyrics } from "@/music/use-lyrics";
@@ -102,36 +100,40 @@ function PlainCoverLines({ text }: { text: string }) {
 type CoverLinesProps = {
   current?: string;
   next?: string;
-  /** 换行时用来触发过渡，纯文本不会换行 */
+  /** 当前行的行号，换行时靠它做过渡；纯文本不会换行 */
   index?: number;
   /** 纯文本歌词没有当前行，两行都不高亮 */
   muted?: boolean;
 };
 
-function CoverLines({ current, next, index, muted }: CoverLinesProps) {
+function CoverLines({ current, next, index = 0, muted }: CoverLinesProps) {
+  // 每行用歌词的行号做 key：换行后「下一行」还是同一个元素，上移一格、颜色渐变成高亮色，
+  // 原来的当前行淡出，新的下一行从下面淡入
   return (
     <>
-      {/* 换行时新的两行淡入；没有这一行时留一个空行，另一行的位置不变 */}
-      <Animated.Text
-        key={`current-${index}`}
-        entering={FadeIn.duration(250)}
-        numberOfLines={1}
-        className={cn(
-          "h-6 text-center text-body",
-          muted ? "text-muted-foreground" : "font-semibold text-primary",
-        )}
-      >
-        {current}
-      </Animated.Text>
-      <Animated.Text
-        key={`next-${index}`}
-        entering={FadeIn.duration(250)}
-        numberOfLines={1}
-        className="h-6 text-center text-body text-muted-foreground"
-      >
-        {next}
-      </Animated.Text>
+      <CoverLine key={index} text={current} highlighted={!muted} />
+      <CoverLine key={index + 1} text={next} />
     </>
+  );
+}
+
+function CoverLine({ text, highlighted }: { text?: string; highlighted?: boolean }) {
+  const colors = useColors();
+  return (
+    <Animated.Text
+      entering={FadeIn.duration(350)}
+      exiting={FadeOut.duration(200)}
+      layout={LinearTransition.duration(350)}
+      numberOfLines={1}
+      className="h-6 text-center text-body font-semibold"
+      style={{
+        color: highlighted ? colors.primary : colors["muted-foreground"],
+        transitionProperty: "color",
+        transitionDuration: 350,
+      }}
+    >
+      {text}
+    </Animated.Text>
   );
 }
 
@@ -158,8 +160,8 @@ type FadeRowProps = {
   offset: SharedValue<number>;
   /** 歌词区域的高度 */
   height: number;
-  /** 行量好位置后调用，参数是行顶部在内容里的位置 */
-  onTop?: (top: number) => void;
+  /** 行量好位置后调用，参数是行顶部在内容里的位置和行高 */
+  onTop?: (top: number, height: number) => void;
   className?: string;
   children: ReactNode;
 };
@@ -191,7 +193,7 @@ function FadeRow({ offset, height, onTop, className, children }: FadeRowProps) {
       onLayout={(event) => {
         top.value = event.nativeEvent.layout.y;
         size.value = event.nativeEvent.layout.height;
-        onTop?.(event.nativeEvent.layout.y);
+        onTop?.(event.nativeEvent.layout.y, event.nativeEvent.layout.height);
       }}
     >
       {children}
@@ -247,12 +249,18 @@ function TimedLyrics({ lines, offsetMs, onPress, size }: TimedLyricsProps) {
   const { offset, height, scrollProps, syncOffset } = useFade();
   const scroll = useRef<ScrollViewInstance>(null);
   const tops = useRef<number[]>([]);
+  const rowHeights = useRef<number[]>([]);
+  // 每一行对准焦点位置时的滚动位置（松手后歌词停在最近的一个上，每次都正好对齐一行）和每一行的高度
+  const [snap, setSnap] = useState<{ offsets: number[]; heights: number[] }>({
+    offsets: [],
+    heights: [],
+  });
+  const snapTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const scrolled = useRef(false);
   // 用户手动滑动时，焦点位置对准的那一行；没有在滑动时是 undefined
   const [target, setTarget] = useState<number>();
   const browsing = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const bar = useRef<ViewInstance>(null);
 
   const active = activeLineIndex(lines, offsetMs, position);
 
@@ -268,7 +276,26 @@ function TimedLyrics({ lines, offsetMs, onPress, size }: TimedLyricsProps) {
     scrolled.current = true;
   }
   useEffect(scrollToActive, [scrollToActive]);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      clearTimeout(snapTimer.current);
+    },
+    [],
+  );
+
+  /** 行的位置变了（刚显示、换字号）：等所有行都量完，一次性更新对齐位置 */
+  function updateSnapOffsets() {
+    clearTimeout(snapTimer.current);
+    snapTimer.current = setTimeout(
+      () =>
+        setSnap({
+          offsets: tops.current.map((top) => Math.max(0, top - height * FOCUS)),
+          heights: [...rowHeights.current],
+        }),
+      50,
+    );
+  }
 
   /** 回到自动跟随（滑动停了一会儿，或点了高亮条后过了一会儿） */
   function stopBrowsing() {
@@ -303,17 +330,9 @@ function TimedLyrics({ lines, offsetMs, onPress, size }: TimedLyricsProps) {
     timer.current = setTimeout(stopBrowsing, PLAYED_TIMEOUT);
   }
 
-  /**
-   * 点歌词区域。没在滑动：切回封面页；在滑动：点在高亮条上就从这一行播放，点在别处不处理。
-   * 高亮条只是盖在歌词上面的一层显示，不拦截触摸（否则从它上面开始的滑动滚不动歌词），
-   * 所以要自己量出它的位置，判断点没点中。
-   */
-  function pressLyrics(event: GestureResponderEvent) {
-    if (target === undefined) return onPress();
-    const { pageY } = event.nativeEvent;
-    bar.current?.measureInWindow((_x, y, _width, barHeight) => {
-      if (pageY >= y && pageY <= y + barHeight) playTarget();
-    });
+  /** 点歌词区域：没在滑动时切回封面页；在滑动时只有高亮条右边的播放按钮能点 */
+  function pressLyrics() {
+    if (target === undefined) onPress();
   }
 
   return (
@@ -336,6 +355,8 @@ function TimedLyrics({ lines, offsetMs, onPress, size }: TimedLyricsProps) {
         onMomentumScrollBegin={() => clearTimeout(timer.current)}
         onMomentumScrollEnd={waitThenStop}
         contentContainerClassName="grow"
+        snapToOffsets={snap.offsets}
+        decelerationRate="fast"
       >
         {/* 内边距放在可点的这一层里：首句和末句也能滚到高亮位置，点空白处也算点歌词 */}
         <LyricsPressable
@@ -349,8 +370,10 @@ function TimedLyrics({ lines, offsetMs, onPress, size }: TimedLyricsProps) {
               className="py-2"
               offset={offset}
               height={height}
-              onTop={(top) => {
+              onTop={(top, rowHeight) => {
                 tops.current[i] = top;
+                rowHeights.current[i] = rowHeight;
+                updateSnapOffsets();
                 if (i === active) scrollToActive();
               }}
             >
@@ -384,21 +407,27 @@ function TimedLyrics({ lines, offsetMs, onPress, size }: TimedLyricsProps) {
         </LyricsPressable>
       </ScrollView>
       {targetLine ? (
-        // 通栏高亮条，和高亮行同一个位置：顶部离焦点 FOCUS，高度是一行（上下各 8 的内边距）。
-        // 左边是这一行的开始时间，右边是播放三角
+        // 通栏高亮条，盖住对准焦点的那一整行（有翻译的行更高）。左边是这一行的开始时间，
+        // 右边是播放按钮。条本身不拦截触摸（否则从它上面开始的滑动滚不动歌词），只有按钮能点
         <Animated.View
-          ref={bar}
           entering={FadeIn.duration(150)}
           exiting={FadeOut.duration(150)}
-          pointerEvents="none"
-          className="absolute inset-x-1.5 row rounded-control bg-foreground/10 px-2"
-          style={{ top: height * FOCUS, height: font.line + 16 }}
+          pointerEvents="box-none"
+          className="absolute inset-x-1.5 row rounded-control bg-foreground/10 pl-2"
+          style={{ top: height * FOCUS, height: snap.heights[target ?? 0] }}
         >
           <Text className="w-12 text-label text-muted-foreground">
             {formatDuration(targetLine.startTimeMs - offsetMs)}
           </Text>
-          <View className="flex-1" />
-          <Icon as={Play} solid className="size-4 text-muted-foreground" />
+          <View className="flex-1" pointerEvents="none" />
+          <Pressable
+            role="button"
+            aria-label="从这一行开始播放"
+            className="h-full w-14 center active:opacity-55"
+            onPress={playTarget}
+          >
+            <Icon as={Play} solid className="size-5 text-foreground" />
+          </Pressable>
         </Animated.View>
       ) : null}
     </View>
