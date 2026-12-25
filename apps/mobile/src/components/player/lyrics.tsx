@@ -1,7 +1,14 @@
 import type { LyricLine } from "@repo/core";
 import Play from "lucide-react-native/icons/play";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, type ScrollViewInstance, Text, View } from "react-native";
+import {
+  Pressable,
+  type PressableProps,
+  ScrollView,
+  type ScrollViewInstance,
+  Text,
+  View,
+} from "react-native";
 import Animated, {
   Extrapolation,
   FadeIn,
@@ -27,14 +34,18 @@ const FADE = 0.12;
 /** 手动滑动后停多久没操作，就回到自动跟随 */
 const BROWSE_TIMEOUT = 3000;
 
-type LyricsViewProps = { lyrics: Extract<Lyrics, { status: "timed" | "plain" }> };
+type LyricsViewProps = {
+  lyrics: Extract<Lyrics, { status: "timed" | "plain" }>;
+  /** 点歌词区域（不是滑动）时调用，播放页用它切回封面页 */
+  onPress: () => void;
+};
 
 /** 播放页的歌词：有时间轴的跟着播放高亮并滚动，只有纯文本的静态显示 */
-export function LyricsView({ lyrics }: LyricsViewProps) {
+export function LyricsView({ lyrics, onPress }: LyricsViewProps) {
   return lyrics.status === "timed" ? (
-    <TimedLyrics lines={lyrics.lines} offsetMs={lyrics.offsetMs} />
+    <TimedLyrics lines={lyrics.lines} offsetMs={lyrics.offsetMs} onPress={onPress} />
   ) : (
-    <PlainLyrics text={lyrics.text} />
+    <PlainLyrics text={lyrics.text} onPress={onPress} />
   );
 }
 
@@ -181,28 +192,42 @@ function FadeRow({ offset, height, onTop, className, children }: FadeRowProps) {
   );
 }
 
-function PlainLyrics({ text }: { text: string }) {
+function PlainLyrics({ text, onPress }: { text: string; onPress: () => void }) {
   const { offset, height, scrollProps } = useFade();
   return (
     <ScrollView
-      className="flex-1 px-7"
+      className="flex-1"
       showsVerticalScrollIndicator={false}
       {...scrollProps}
-      // 顶部、底部各留出渐隐的范围，第一行和最后一行静止时是正常亮度
-      contentContainerStyle={{ paddingVertical: height * FADE }}
+      contentContainerClassName="grow"
     >
-      {text.split("\n").map((line, i) => (
-        // 纯文本歌词没有别的标识，行号就是顺序，不会变
-        // oxlint-disable-next-line react/no-array-index-key
-        <FadeRow key={i} offset={offset} height={height}>
-          <Text className="text-center text-body text-muted-foreground">{line}</Text>
-        </FadeRow>
-      ))}
+      {/* 点哪里都算点歌词，所以左右、上下内边距都放在这里面，铺满整个歌词区域。
+          顶部、底部各留出渐隐的范围，第一行和最后一行静止时是正常亮度 */}
+      <LyricsPressable onPress={onPress} style={{ paddingVertical: height * FADE }}>
+        {text.split("\n").map((line, i) => (
+          // 纯文本歌词没有别的标识，行号就是顺序，不会变
+          // oxlint-disable-next-line react/no-array-index-key
+          <FadeRow key={i} offset={offset} height={height}>
+            <Text className="text-center text-body text-muted-foreground">{line}</Text>
+          </FadeRow>
+        ))}
+      </LyricsPressable>
     </ScrollView>
   );
 }
 
-function TimedLyrics({ lines, offsetMs }: { lines: LyricLine[]; offsetMs: number }) {
+/** 歌词区域里可点的一层。不设无障碍标签，读屏软件仍然逐行读歌词 */
+function LyricsPressable({ onPress, style, children }: PressableProps) {
+  return (
+    <Pressable accessible={false} className="grow px-7" onPress={onPress} style={style}>
+      {children}
+    </Pressable>
+  );
+}
+
+type TimedLyricsProps = { lines: LyricLine[]; offsetMs: number; onPress: () => void };
+
+function TimedLyrics({ lines, offsetMs, onPress }: TimedLyricsProps) {
   const { position } = useProgress();
   const { playing } = usePlayer();
   const colors = useColors();
@@ -266,7 +291,7 @@ function TimedLyrics({ lines, offsetMs }: { lines: LyricLine[]; offsetMs: number
     <View className="flex-1">
       <ScrollView
         ref={scroll}
-        className="flex-1 px-7"
+        className="flex-1"
         showsVerticalScrollIndicator={false}
         {...scrollProps}
         onScroll={(event) => {
@@ -281,41 +306,46 @@ function TimedLyrics({ lines, offsetMs }: { lines: LyricLine[]; offsetMs: number
         onScrollEndDrag={waitThenStop}
         onMomentumScrollBegin={() => clearTimeout(timer.current)}
         onMomentumScrollEnd={waitThenStop}
-        // 首句和末句也能滚到高亮位置
-        contentContainerStyle={{ paddingTop: height * FOCUS, paddingBottom: height * (1 - FOCUS) }}
+        contentContainerClassName="grow"
       >
-        {lines.map((line, i) => (
-          <FadeRow
-            // 同一时间可能有多行，不能只用时间做 key
-            key={`${line.startTimeMs}-${i}`}
-            className="py-2"
-            offset={offset}
-            height={height}
-            onTop={(top) => {
-              tops.current[i] = top;
-              if (i === active) scrollToActive();
-            }}
-          >
-            <Animated.Text
-              className="text-[24px] leading-[34px] font-bold"
-              style={{
-                color:
-                  i === active
-                    ? colors.primary
-                    : i === target
-                      ? colors.foreground
-                      : colors["muted-foreground"],
-                transitionProperty: "color",
-                transitionDuration: 250,
+        {/* 内边距放在可点的这一层里：首句和末句也能滚到高亮位置，点空白处也算点歌词 */}
+        <LyricsPressable
+          onPress={onPress}
+          style={{ paddingTop: height * FOCUS, paddingBottom: height * (1 - FOCUS) }}
+        >
+          {lines.map((line, i) => (
+            <FadeRow
+              // 同一时间可能有多行，不能只用时间做 key
+              key={`${line.startTimeMs}-${i}`}
+              className="py-2"
+              offset={offset}
+              height={height}
+              onTop={(top) => {
+                tops.current[i] = top;
+                if (i === active) scrollToActive();
               }}
             >
-              {line.text}
-            </Animated.Text>
-            {line.translation ? (
-              <Text className="pt-1 text-body text-muted-foreground">{line.translation}</Text>
-            ) : null}
-          </FadeRow>
-        ))}
+              <Animated.Text
+                className="text-[24px] leading-[34px] font-bold"
+                style={{
+                  color:
+                    i === active
+                      ? colors.primary
+                      : i === target
+                        ? colors.foreground
+                        : colors["muted-foreground"],
+                  transitionProperty: "color",
+                  transitionDuration: 250,
+                }}
+              >
+                {line.text}
+              </Animated.Text>
+              {line.translation ? (
+                <Text className="pt-1 text-body text-muted-foreground">{line.translation}</Text>
+              ) : null}
+            </FadeRow>
+          ))}
+        </LyricsPressable>
       </ScrollView>
       {targetLine ? (
         // 跟高亮行同一个位置：行顶部离焦点 FOCUS，再往下 8 是第一行文字（py-2）

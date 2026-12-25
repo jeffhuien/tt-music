@@ -778,22 +778,16 @@ button:disabled {
 }
 
 /* ---------- 播放页 ---------- */
+/* 歌词页顶部：歌名、歌手两行居中，各占一行，过长省略 */
 .song {
   flex: none;
-  display: flex;
-  align-items: center;
-  gap: 14px;
   padding: 4px 28px 12px;
-}
-.song .cover {
-  width: 64px;
-  height: 64px;
-  flex: none;
+  text-align: center;
 }
 .song h1 {
-  font-size: var(--text-heading);
-  font-weight: 700;
-  line-height: 28px;
+  font-size: 18px;
+  line-height: 25px;
+  font-weight: 600;
 }
 .lyrics-box {
   flex: 1;

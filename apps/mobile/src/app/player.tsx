@@ -29,6 +29,7 @@ import { Backdrop } from "@/components/player/backdrop";
 import { CoverLyrics, LyricsView } from "@/components/player/lyrics";
 import { QueueSheet } from "@/components/player/queue-sheet";
 import { SeekBar } from "@/components/player/seek-bar";
+import { useDragClose } from "@/components/player/use-drag-close";
 import { Screen } from "@/components/screen";
 import { Toast, useToast } from "@/components/toast";
 import { useLyrics } from "@/music/use-lyrics";
@@ -49,94 +50,104 @@ export default function PlayerScreen() {
   const { width, height } = useWindowDimensions();
   // 屏幕小时跟着缩小，给下面的歌名和控制栏留出位置
   const coverSize = Math.min(288, width * 0.74, height * 0.38);
+  // 直接从链接打开时没有上一页，回到首页。收起按钮和下滑关闭都走这里
+  const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
+  const drag = useDragClose(close);
+  const showCover = () => pager.current?.scrollTo({ x: 0 });
+  const showLyrics = () => pager.current?.scrollTo({ x: pageWidth });
 
   return (
-    <Screen glow="70%" className="pt-safe pb-safe">
-      <Backdrop url={track?.metadata?.artworkUrl} />
-      <View className="row min-h-13 px-2">
-        <Pressable
-          role="button"
-          aria-label="收起"
-          className="size-hit center active:opacity-55"
-          // 直接从链接打开时没有上一页，回到首页
-          onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
-        >
-          <Icon as={ChevronDown} className="size-5.5" />
-        </Pressable>
-      </View>
-
-      {track ? (
-        <>
-          <View
-            className="min-h-0 flex-1"
-            onLayout={(e) => setPageWidth(e.nativeEvent.layout.width)}
+    <Animated.View className="flex-1" style={drag.style}>
+      <Screen glow="70%" className="pt-safe pb-safe">
+        <Backdrop url={track?.metadata?.artworkUrl} />
+        <View className="row min-h-13 px-2" {...drag.handlers}>
+          <Pressable
+            role="button"
+            aria-label="收起"
+            className="size-hit center active:opacity-55"
+            onPress={close}
           >
-            <ScrollView
-              ref={pager}
-              horizontal
-              pagingEnabled
-              showsHorizontalScrollIndicator={false}
-              scrollEventThrottle={16}
-              onScroll={(e) => setPage(e.nativeEvent.contentOffset.x > pageWidth / 2 ? 1 : 0)}
+            <Icon as={ChevronDown} className="size-5.5" />
+          </Pressable>
+        </View>
+
+        {track ? (
+          <>
+            <View
+              className="min-h-0 flex-1"
+              onLayout={(e) => setPageWidth(e.nativeEvent.layout.width)}
             >
-              {/* 量出宽度后再显示，两页各占满一屏 */}
-              {pageWidth ? (
-                <>
-                  <View style={{ width: pageWidth }} className="px-8">
-                    <View className="min-h-0 flex-1 center">
-                      <Pressable
-                        role="button"
-                        aria-label="查看歌词"
-                        onPress={() => pager.current?.scrollTo({ x: pageWidth })}
-                        className="rounded-sheet"
-                        style={{
-                          width: coverSize,
-                          height: coverSize,
-                          boxShadow: "0 16px 36px rgba(0, 0, 0, 0.28)",
-                        }}
-                      >
-                        <Cover
-                          url={track.metadata?.artworkUrl}
-                          className="size-full rounded-sheet"
-                        />
+              <ScrollView
+                ref={pager}
+                horizontal
+                pagingEnabled
+                showsHorizontalScrollIndicator={false}
+                scrollEventThrottle={16}
+                onScroll={(e) => setPage(e.nativeEvent.contentOffset.x > pageWidth / 2 ? 1 : 0)}
+              >
+                {/* 量出宽度后再显示，两页各占满一屏 */}
+                {pageWidth ? (
+                  <>
+                    <View style={{ width: pageWidth }} className="px-8" {...drag.handlers}>
+                      <View className="min-h-0 flex-1 center">
+                        <Pressable
+                          role="button"
+                          aria-label="查看歌词"
+                          onPress={showLyrics}
+                          className="rounded-sheet"
+                          style={{
+                            width: coverSize,
+                            height: coverSize,
+                            boxShadow: "0 16px 36px rgba(0, 0, 0, 0.28)",
+                          }}
+                        >
+                          <Cover
+                            url={track.metadata?.artworkUrl}
+                            className="size-full rounded-sheet"
+                          />
+                        </Pressable>
+                      </View>
+                      <View className="gap-1 pb-3">
+                        <TrackTitle track={track} numberOfLines={2} className="text-center" />
+                        <TrackArtists track={track} className="text-center" />
+                      </View>
+                      <Pressable role="button" aria-label="查看歌词" onPress={showLyrics}>
+                        <CoverLyrics lyrics={lyrics} />
                       </Pressable>
                     </View>
-                    <View className="gap-1 pb-3">
-                      <TrackTitle track={track} numberOfLines={2} className="text-center" />
-                      <TrackArtists track={track} className="text-center" />
-                    </View>
-                    <CoverLyrics lyrics={lyrics} />
-                  </View>
-                  <View style={{ width: pageWidth }}>
-                    <View className="row gap-3.5 px-8 pt-1 pb-3">
-                      <Cover url={track.metadata?.artworkUrl} className="size-16 shrink-0" />
-                      <View className="min-w-0 flex-1">
-                        <TrackTitle track={track} numberOfLines={1} className="text-heading" />
-                        <TrackArtists track={track} />
+                    <View style={{ width: pageWidth }}>
+                      <View className="px-8 pt-1 pb-3" {...drag.handlers}>
+                        <TrackTitle track={track} numberOfLines={1} className="text-center" />
+                        <TrackArtists track={track} className="text-center" />
                       </View>
+                      {hasLyrics ? (
+                        <LyricsView lyrics={lyrics} onPress={showCover} />
+                      ) : (
+                        // 没有歌词时这块空白区域也能点回封面页、往下拖关闭
+                        <View className="flex-1" {...drag.handlers}>
+                          <Pressable className="flex-1 pt-8" onPress={showCover}>
+                            <Text className="text-center text-sub text-muted-foreground">
+                              {lyrics.status === "loading" ? "歌词加载中…" : "暂无歌词"}
+                            </Text>
+                          </Pressable>
+                        </View>
+                      )}
                     </View>
-                    {hasLyrics ? (
-                      <LyricsView lyrics={lyrics} />
-                    ) : (
-                      <Text className="mt-8 text-center text-sub text-muted-foreground">
-                        {lyrics.status === "loading" ? "歌词加载中…" : "暂无歌词"}
-                      </Text>
-                    )}
-                  </View>
-                </>
-              ) : null}
-            </ScrollView>
-            <PageDots page={page} />
-            <Toast toast={toast} />
-          </View>
-          {notice ? <NoticeBar notice={notice} /> : null}
-          <SeekBar />
-          <Controls showToast={showToast} />
-        </>
-      ) : (
-        <Blank title="没有正在播放的歌曲" />
-      )}
-    </Screen>
+                  </>
+                ) : null}
+              </ScrollView>
+              <PageDots page={page} />
+              <Toast toast={toast} />
+            </View>
+            {notice ? <NoticeBar notice={notice} /> : null}
+            <SeekBar />
+            <Controls showToast={showToast} />
+          </>
+        ) : (
+          <Blank title="没有正在播放的歌曲" />
+        )}
+      </Screen>
+    </Animated.View>
   );
 }
 
