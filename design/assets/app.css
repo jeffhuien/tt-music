@@ -1195,27 +1195,28 @@ button:disabled {
   top: 0;
   right: 0;
   bottom: 0;
-  width: 80px;
+  width: 64px;
   background: var(--destructive);
   color: var(--background);
   font-size: var(--text-body);
   font-weight: 600;
 }
 body[data-current="swipe"] .swipe .row {
-  transform: translateX(-80px);
+  transform: translateX(-64px);
 }
 
-/* 歌单列表：行高 80，左滑可露出两个按钮（更新在左，删除在右） */
+/* 歌单列表：行高 80，左滑可露出两个按钮，上下叠放（更新在上，删除在下），这样只露出 64px，歌单名还看得见 */
 .swipe.tall {
   max-height: 80px;
 }
-.swipe-action.update {
-  right: 80px;
+.swipe.two .swipe-action {
+  top: 50%;
+}
+.swipe.two .swipe-action.update {
+  top: 0;
+  bottom: 50%;
   background: var(--primary);
   color: var(--primary-foreground);
-}
-body[data-current="swipe"] .swipe.two .row {
-  transform: translateX(-160px);
 }
 /* 编辑模式：每行左侧的勾选框，底部的删除栏 */
 .pick {

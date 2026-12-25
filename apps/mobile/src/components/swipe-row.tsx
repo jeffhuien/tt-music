@@ -24,7 +24,7 @@ export type SwipeAction = {
 };
 
 type SwipeRowProps = {
-  /** 向左滑动后露出的按钮，按顺序从右往左排：第一个在最右边 */
+  /** 向左滑动后露出的按钮，上下叠放（一个时占满行高）：第一个在最下面。叠放是为了只露出一列宽，行里的名字才看得见 */
   actions: SwipeAction[];
   children: ReactNode;
 };
@@ -57,28 +57,30 @@ export function SwipeRow({ actions, children }: SwipeRowProps) {
         onSwipeableWillClose={() => {
           if (opened === ref.current) opened = undefined;
         }}
-        renderRightActions={() =>
-          actions.map(({ label, danger, onPress }) => (
-            <Pressable
-              key={label}
-              role="button"
-              className={cn(
-                "w-20 center active:opacity-55",
-                danger ? "bg-destructive" : "bg-primary",
-              )}
-              onPress={onPress}
-            >
-              <Text
+        renderRightActions={() => (
+          <View className="w-16 flex-col-reverse">
+            {actions.map(({ label, danger, onPress }) => (
+              <Pressable
+                key={label}
+                role="button"
                 className={cn(
-                  "text-body font-semibold",
-                  danger ? "text-background" : "text-primary-foreground",
+                  "flex-1 center active:opacity-55",
+                  danger ? "bg-destructive" : "bg-primary",
                 )}
+                onPress={onPress}
               >
-                {label}
-              </Text>
-            </Pressable>
-          ))
-        }
+                <Text
+                  className={cn(
+                    "text-body font-semibold",
+                    danger ? "text-background" : "text-primary-foreground",
+                  )}
+                >
+                  {label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
       >
         {/* 行盖在按钮上面，要有底色，否则按钮会透出来 */}
         <View className="bg-background">{children}</View>
