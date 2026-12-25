@@ -187,11 +187,31 @@ if (seek) {
     $("#lyric-time").textContent = fmt(+aim.dataset.t);
     aimBox.hidden = false;
   });
+  // 点高亮条跳到这一行播放，条和时间再留 1 秒，然后恢复自动跟随
   $("#lyric-play").addEventListener("click", () => {
     seek.value = aim.dataset.t;
     if (!playing) togglePlay();
-    stopBrowsing();
+    clearTimeout(timer);
+    timer = setTimeout(stopBrowsing, 1000);
     render();
+  });
+  // 歌词字号：小 → 中 → 大 → 小，记住选择
+  const sizes = { small: "小", medium: "中", large: "大" };
+  const sizeBtn = $("#lyric-size");
+  const setSize = (size) => {
+    box.dataset.size = size;
+    sizeBtn.setAttribute("aria-label", `歌词字号：${sizes[size]}`);
+    localStorage.setItem("lyric-size", size);
+  };
+  setSize(
+    localStorage.getItem("lyric-size") in sizes ? localStorage.getItem("lyric-size") : "medium",
+  );
+  sizeBtn.addEventListener("click", () => {
+    const keys = Object.keys(sizes);
+    const next = keys[(keys.indexOf(box.dataset.size) + 1) % keys.length];
+    setSize(next);
+    toast(`歌词字号：${sizes[next]}`);
+    if (last) box.scrollTo({ top: scrollTop(last) });
   });
   seek.addEventListener("input", render);
   render();
