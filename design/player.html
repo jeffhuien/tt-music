@@ -64,6 +64,18 @@
           var(--cover-bottom)
         );
       }
+      /* 封面顶部压暗一层，状态栏、收起按钮固定用浅色图标，封面顶部是白色也看得清 */
+      .phone.player .page-cover::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: -1;
+        width: 100%;
+        height: 144px;
+        pointer-events: none;
+        background: linear-gradient(rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.4) 55%, transparent);
+      }
       /* 封面页两行歌词换行：新行从下面滑上来并淡入，约 0.35 秒 */
       .phone.player .cover-lyrics p {
         animation: cover-line-in 0.35s;
