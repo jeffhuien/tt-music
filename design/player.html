@@ -24,28 +24,36 @@
           <p class="sub clip" style="font-size: 15px">林屿</p>
         </div>
       </div>
-      <div
-        class="lyrics"
-        data-state="default limited auth quality queue"
-        tabindex="0"
-        aria-label="歌词"
-      >
-        <p data-t="0">末班地铁开过了河</p>
-        <p data-t="12">车窗里坐着另一个我</p>
-        <p data-t="24">站名一个一个念过</p>
-        <p data-t="36">没有哪一个 叫作不舍</p>
-        <p data-t="48">晚风经过第七站</p>
-        <p data-t="60">替我把外套轻轻掀开一半</p>
-        <p data-t="72">你说过的那家小店</p>
-        <p data-t="84">灯还亮着 门却虚掩</p>
-        <p data-t="98">晚风经过第七站</p>
-        <p data-t="110">有人下车 有人继续向前</p>
-        <p data-t="124">我把口袋里的零钱</p>
-        <p data-t="136">换成一首歌的时间</p>
-        <p data-t="150">如果你也刚好失眠</p>
-        <p data-t="162">就当我 从你楼下经过一遍</p>
-        <p data-t="178">末班地铁开过了河</p>
-        <p data-t="192">天快亮了 我也快到了</p>
+      <div class="lyrics-box" data-state="default limited auth quality queue">
+        <div class="lyrics" tabindex="0" aria-label="歌词">
+          <p data-t="0">末班地铁开过了河</p>
+          <p data-t="12">车窗里坐着另一个我</p>
+          <p data-t="24">站名一个一个念过</p>
+          <p data-t="36">没有哪一个 叫作不舍</p>
+          <p data-t="48">晚风经过第七站</p>
+          <p data-t="60">替我把外套轻轻掀开一半</p>
+          <p data-t="72">你说过的那家小店</p>
+          <p data-t="84">灯还亮着 门却虚掩</p>
+          <p data-t="98">晚风经过第七站</p>
+          <p data-t="110">有人下车 有人继续向前</p>
+          <p data-t="124">我把口袋里的零钱</p>
+          <p data-t="136">换成一首歌的时间</p>
+          <p data-t="150">如果你也刚好失眠</p>
+          <p data-t="162">就当我 从你楼下经过一遍</p>
+          <p data-t="178">末班地铁开过了河</p>
+          <p data-t="192">天快亮了 我也快到了</p>
+        </div>
+        <!-- 手动滑动歌词时才出现：对准的那一行的开始时间，点按钮从那里播放 -->
+        <div class="lyrics-seek" hidden>
+          <span id="lyric-time">0:00</span
+          ><button id="lyric-play" aria-label="从这一行开始播放">
+            <svg class="icon solid" data-lucide="play" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"
+              />
+            </svg>
+          </button>
+        </div>
       </div>
       <div class="nolyric" data-state="nolyric">
         <img class="cover" src="assets/covers/01.svg" alt="专辑封面" loading="lazy" />

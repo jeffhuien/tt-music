@@ -795,6 +795,13 @@ button:disabled {
   font-weight: 700;
   line-height: 28px;
 }
+.lyrics-box {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
 .lyrics {
   flex: 1;
   min-height: 0;
@@ -827,6 +834,44 @@ button:disabled {
 }
 .lyrics p.on {
   color: var(--primary);
+}
+.lyrics p.aim {
+  color: var(--foreground);
+}
+/* 手动滑动时出现在焦点位置（36%）那一行的右侧；第一行文字在行顶部下 9px，高 34px */
+.lyrics-seek {
+  position: absolute;
+  right: 12px;
+  top: calc(36% + 9px);
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+  animation: lyric-seek-in 0.15s;
+}
+.lyrics-seek[hidden] {
+  display: none;
+}
+.lyrics-seek button {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  display: grid;
+  place-items: center;
+}
+.lyrics-seek .icon {
+  width: 14px;
+  height: 14px;
+}
+@keyframes lyric-seek-in {
+  from {
+    opacity: 0;
+  }
 }
 .nolyric {
   flex: 1;
