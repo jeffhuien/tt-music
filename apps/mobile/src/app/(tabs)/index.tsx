@@ -13,13 +13,19 @@ import { SourceTabs } from "@/components/source-tabs";
 import { providerKey, useProviders } from "@/music/providers";
 import { usePlugins } from "@/plugins/plugins";
 
+/** 聚合音源：它加载首页时会向所有平台各请求一遍，所以不作为默认选中的音源 */
+const AGGREGATE_ID = "mix";
+
 export default function HomeScreen() {
   const router = useRouter();
   const { restoring } = usePlugins();
   const [selectedKey, setSelectedKey] = useState<string>();
   const providers = useProviders().filter((p) => p.impl.charts?.list || p.impl.playlists?.list);
-  // 还没选过，或选中的音源被停用时，用第一个
-  const selected = providers.find((p) => providerKey(p) === selectedKey) ?? providers[0];
+  // 还没选过，或选中的音源被停用时，用第一个不是聚合的；只有聚合时用聚合
+  const selected =
+    providers.find((p) => providerKey(p) === selectedKey) ??
+    providers.find((p) => p.id !== AGGREGATE_ID) ??
+    providers[0];
 
   if (!selected && restoring) {
     return (
