@@ -61,13 +61,20 @@ const toPlaylist = (row: PlaylistRow): LocalPlaylist => ({
       : undefined,
 });
 
+// 没有自带封面的歌单（cover 为空），封面用第一首歌的
+const SELECT_PLAYLIST = `
+  SELECT p.id, p.name, p.count, p.import_plugin_id, p.import_id, p.import_value,
+    COALESCE(p.cover, json_extract(t.data, '$.metadata.artworkUrl')) AS cover
+  FROM playlists p
+  LEFT JOIN tracks t ON t.playlist_id = p.id AND t.position = 0`;
+
 // 列表缓存在内存里，增删后清掉并通知页面
 let playlists: LocalPlaylist[] | undefined;
 const listeners = new Set<() => void>();
 
 function getPlaylists() {
   playlists ??= open()
-    .getAllSync<PlaylistRow>("SELECT * FROM playlists ORDER BY id DESC")
+    .getAllSync<PlaylistRow>(`${SELECT_PLAYLIST} ORDER BY p.id DESC`)
     .map(toPlaylist);
   return playlists;
 }
@@ -88,7 +95,7 @@ export const useLocalPlaylists = () => useSyncExternalStore(subscribe, getPlayli
 
 export function readLocalPlaylist(id: number) {
   const db = open();
-  const row = db.getFirstSync<PlaylistRow>("SELECT * FROM playlists WHERE id = ?", id);
+  const row = db.getFirstSync<PlaylistRow>(`${SELECT_PLAYLIST} WHERE p.id = ?`, id);
   if (!row) return undefined;
   const tracks = db
     .getAllSync<{ data: string }>(
@@ -154,6 +161,40 @@ export function replaceLocalPlaylist(
     );
     db.runSync("DELETE FROM tracks WHERE playlist_id = ?", id);
     insertTracks(db, id, tracks);
+  });
+  changed();
+}
+
+/**
+ * 删掉歌单里第 index 首歌（从 0 数），后面的歌往前补位；歌曲数同步变化。一个事务，失败时保持原样。
+ * 歌单自带的封面不动。老歌单导入时把第一首歌的封面也存成了 cover：删第一首时，
+ * 如果 cover 正是它的封面，就清空，改用新的第一首
+ */
+export function removeLocalPlaylistTrack(id: number, index: number) {
+  const db = open();
+  db.withTransactionSync(() => {
+    const first = db.getFirstSync<{ data: string; cover: string | null }>(
+      "SELECT t.data, p.cover FROM playlists p JOIN tracks t ON t.playlist_id = p.id AND t.position = 0 WHERE p.id = ?",
+      id,
+    );
+    if (index === 0 && first?.cover) {
+      const removed = JSON.parse(first.data) as ContentEntity;
+      if (removed.metadata?.artworkUrl === first.cover) {
+        db.runSync("UPDATE playlists SET cover = NULL WHERE id = ?", id);
+      }
+    }
+    db.runSync("DELETE FROM tracks WHERE playlist_id = ? AND position = ?", id, index);
+    // 位置是主键的一部分，直接减一可能临时重复：先改成负数，再改回来
+    db.runSync(
+      "UPDATE tracks SET position = -position WHERE playlist_id = ? AND position > ?",
+      id,
+      index,
+    );
+    db.runSync(
+      "UPDATE tracks SET position = -position - 1 WHERE playlist_id = ? AND position < 0",
+      id,
+    );
+    db.runSync("UPDATE playlists SET count = count - 1 WHERE id = ?", id);
   });
   changed();
 }

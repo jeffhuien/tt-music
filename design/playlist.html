@@ -16,15 +16,15 @@
           ><a class="iconbtn" href="home.html" aria-label="返回"
             ><svg class="icon" data-lucide="chevron-left" viewBox="0 0 24 24" aria-hidden="true">
               <path d="m15 18-6-6 6-6" /></svg></a></span
-        ><span data-state="local delete imported update updating"
+        ><span data-state="local delete imported update updating swipe"
           ><a class="iconbtn" href="playlists.html" aria-label="返回"
             ><svg class="icon" data-lucide="chevron-left" viewBox="0 0 24 24" aria-hidden="true">
               <path d="m15 18-6-6 6-6" /></svg></a
         ></span>
-        <h1 data-state="default added local delete imported update updating">歌单</h1>
+        <h1 data-state="default added local delete imported update updating swipe">歌单</h1>
         <h1 data-state="chart">排行榜</h1>
         <span data-state="default added chart"></span
-        ><span data-state="local delete imported update updating"
+        ><span data-state="local delete imported update updating swipe"
           ><button class="iconbtn" aria-label="删除歌单" data-go="delete">
             <svg class="icon" data-lucide="trash" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M10 11v6" />
@@ -36,7 +36,7 @@
         ></span>
       </header>
       <main class="scroll">
-        <div data-state="default added local delete imported update updating">
+        <div data-state="default added local delete imported update updating swipe">
           <div class="head">
             <img class="cover" src="assets/covers/01.svg" alt="" loading="lazy" />
             <div>
@@ -96,15 +96,26 @@
               ><span class="time">4:08</span></span
             >
           </button>
-          <button class="row" data-track aria-current="false">
-            <img class="cover" src="assets/covers/07.svg" alt="" loading="lazy" /><span class="main"
-              ><span class="name clip">把夏天寄给你</span
-              ><span class="sub clip">周末海岸 · 把夏天寄给你</span></span
-            ><span class="end"
-              ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
-              ><span class="time">3:42</span></span
+          <!-- 本地歌单的歌曲可以向左滑动，露出「删除」；同一时间只展开一行，点「删除」直接删掉 -->
+          <div class="swipe">
+            <button
+              class="swipe-action"
+              data-state="local delete imported update updating swipe"
+              data-remove
             >
-          </button>
+              删除
+            </button>
+            <button class="row" data-track aria-current="false">
+              <img class="cover" src="assets/covers/07.svg" alt="" loading="lazy" /><span
+                class="main"
+                ><span class="name clip">把夏天寄给你</span
+                ><span class="sub clip">周末海岸 · 把夏天寄给你</span></span
+              ><span class="end"
+                ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
+                ><span class="time">3:42</span></span
+              >
+            </button>
+          </div>
           <button class="row" data-track aria-current="false">
             <img class="cover" src="assets/covers/05.svg" alt="" loading="lazy" /><span class="main"
               ><span class="name clip">凌晨四点的便利店</span

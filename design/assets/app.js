@@ -82,8 +82,10 @@ document.addEventListener("click", (e) => {
     if ($(".quality")) $(".quality").textContent = b.dataset.value;
   }
   if (b.matches(".row[data-track]"))
-    for (const r of $$(".row[data-track]", b.parentElement))
+    for (const r of $$(".row[data-track]", b.closest(".list")))
       r.setAttribute("aria-current", r === b);
+  // 左滑后点「删除」：这一行收起，不确认
+  if (b.matches("[data-remove]")) b.closest(".swipe").classList.add("removed");
   if (b.dataset.accentValue) {
     setAccent(b.dataset.accentValue);
     // 在总览里点选时，同步到所有页面

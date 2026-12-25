@@ -1170,3 +1170,37 @@ button:disabled {
 .accents [aria-checked="true"] i {
   outline-color: var(--c);
 }
+
+/* 向左滑动露出操作按钮的一行：按钮在下层，行盖在上面。swipe 状态下展示展开的样子 */
+.swipe {
+  position: relative;
+  overflow: hidden;
+  background: var(--background);
+  max-height: 64px;
+  transition:
+    max-height 0.2s ease,
+    opacity 0.2s ease;
+}
+.swipe.removed {
+  max-height: 0;
+  opacity: 0;
+}
+.swipe .row {
+  position: relative;
+  background: var(--background);
+  transition: transform 0.2s ease;
+}
+.swipe-action {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 80px;
+  background: var(--destructive);
+  color: var(--background);
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+body[data-current="swipe"] .swipe .row {
+  transform: translateX(-80px);
+}
