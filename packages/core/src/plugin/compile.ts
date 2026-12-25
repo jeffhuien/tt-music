@@ -15,16 +15,21 @@ import { type Node, parse } from "acorn";
 /** 改写规则有变化时加一，让已缓存的结果失效 */
 export const COMPILER_VERSION = 1;
 
+/** 内容不是插件时给用户看的提示，技术细节只写进 console */
+export const NOT_A_PLUGIN = "这不是有效的插件文件";
+
 /** 改写插件源码。大的插件在手机上要两三秒，结果应该缓存 */
 export function compilePlugin(source: string) {
+  let program: Node;
   try {
-    const program = parse(source, { ecmaVersion: "latest", allowReturnOutsideFunction: true });
-    const edits = new Edits(source);
-    new Rewriter(source, edits).visit(program as AnyNode, { exits: [] });
-    return edits.apply();
+    program = parse(source, { ecmaVersion: "latest", allowReturnOutsideFunction: true });
   } catch (error) {
-    throw new Error(`无法识别这个文件，${(error as Error).message}`, { cause: error });
+    console.warn("插件文件语法解析失败", error);
+    throw new Error(NOT_A_PLUGIN, { cause: error });
   }
+  const edits = new Edits(source);
+  new Rewriter(source, edits).visit(program as AnyNode, { exits: [] });
+  return edits.apply();
 }
 
 /** acorn 的节点类型分得很细，这里按需取字段 */

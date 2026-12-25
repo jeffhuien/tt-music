@@ -1,7 +1,7 @@
 import { TextDecoder } from "@exodus/bytes/encoding.js";
 
 import type { Importer, PluginManifest, Provider, ProviderImpl } from "../types.ts";
-import { asyncGeneratorHelpers } from "./compile.ts";
+import { asyncGeneratorHelpers, NOT_A_PLUGIN } from "./compile.ts";
 import { createContext, type PluginAction, type PluginContext } from "./context.ts";
 import type { PluginHost, UpdateRequest, UpdateResult } from "./host.ts";
 import { type PluginLogEntry, type PluginLogger, traceCall, traceProvider } from "./log.ts";
@@ -130,11 +130,12 @@ function evaluate(code: string, host: PluginHost) {
     const run = new Function(...Object.keys(scope), code);
     run(...Object.values(scope));
   } catch (error) {
-    throw new Error(`无法运行这个文件，${messageOf(error)}`, { cause: error });
+    console.warn("插件文件运行失败", error);
+    throw new Error(NOT_A_PLUGIN, { cause: error });
   }
 
   const { manifest, activate } = scope.exports;
-  if (!isManifest(manifest) || typeof activate !== "function") throw new Error("不是 v3 插件");
+  if (!isManifest(manifest) || typeof activate !== "function") throw new Error(NOT_A_PLUGIN);
   const { hostApi, logicRuntime } = manifest.engines;
   if (!/^\D*3(\.|$)/.test(hostApi) || logicRuntime !== "ceru-js@1") {
     throw new Error(`插件需要的宿主版本不受支持（${hostApi}，${logicRuntime}）`);
