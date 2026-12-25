@@ -114,6 +114,7 @@ async function start(id: string) {
       kind: "log",
       title: "加载失败",
       ok: false,
+      level: "error",
       detail: (error as Error).message,
     });
     setError(id, (error as Error).message);

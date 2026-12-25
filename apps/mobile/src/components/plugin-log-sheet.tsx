@@ -11,12 +11,13 @@ import { clearLog, type StoredLog, usePluginLog } from "@/plugins/plugin-log";
 import { Icon } from "./icon";
 import { Sheet } from "./sheet";
 
-type Filter = "all" | "call" | "http" | "error";
+type Filter = "all" | "call" | "http" | "log" | "error";
 
 const FILTERS: { value: Filter; label: string }[] = [
   { value: "all", label: "全部" },
   { value: "call", label: "接口调用" },
   { value: "http", label: "网络请求" },
+  { value: "log", label: "插件日志" },
   { value: "error", label: "异常" },
 ];
 
@@ -185,7 +186,7 @@ function LogRow({ entry, onPress }: { entry: StoredLog; onPress: () => void }) {
 }
 
 function EntryDetail({ entry }: { entry: StoredLog }) {
-  const { kind, title, ok, detail, status, url, ms, time } = entry;
+  const { kind, title, ok, detail, level, status, url, ms, time } = entry;
   const [copied, setCopied] = useState(false);
 
   const fields: { label: string; value: string; bad?: boolean; note?: string }[] = [
@@ -196,6 +197,7 @@ function EntryDetail({ entry }: { entry: StoredLog }) {
       value: ok ? "成功" : `失败${status ? ` · 状态码 ${status}` : ""}`,
       bad: !ok,
     },
+    ...(level ? [{ label: "级别", value: level }] : []),
     ...(!ok && detail ? [{ label: "失败原因", value: detail, bad: true }] : []),
     ...(ok && status ? [{ label: "状态码", value: String(status) }] : []),
     { label: "时间", value: fullTime(time) },
