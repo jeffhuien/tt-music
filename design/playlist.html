@@ -16,15 +16,15 @@
           ><a class="iconbtn" href="home.html" aria-label="返回"
             ><svg class="icon" data-lucide="chevron-left" viewBox="0 0 24 24" aria-hidden="true">
               <path d="m15 18-6-6 6-6" /></svg></a></span
-        ><span data-state="local delete imported update updating swipe"
+        ><span data-state="local delete imported update updating swipe empty"
           ><a class="iconbtn" href="playlists.html" aria-label="返回"
             ><svg class="icon" data-lucide="chevron-left" viewBox="0 0 24 24" aria-hidden="true">
               <path d="m15 18-6-6 6-6" /></svg></a
         ></span>
-        <h1 data-state="default added local delete imported update updating swipe">歌单</h1>
+        <h1 data-state="default added local delete imported update updating swipe empty">歌单</h1>
         <h1 data-state="chart">排行榜</h1>
         <span data-state="default added chart"></span
-        ><span data-state="local delete imported update updating swipe"
+        ><span data-state="local delete imported update updating swipe empty"
           ><button class="iconbtn" aria-label="删除歌单" data-go="delete">
             <svg class="icon" data-lucide="trash" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M10 11v6" />
@@ -49,6 +49,15 @@
             下班、放学、骑车过桥的那十几分钟，适合什么都不想。每周日更新几首，不定期清理。
           </p>
         </div>
+        <div data-state="empty">
+          <div class="head">
+            <img class="cover" src="assets/covers/05.svg" alt="" loading="lazy" />
+            <div>
+              <h2>睡前半小时</h2>
+              <p class="sub">0 首</p>
+            </div>
+          </div>
+        </div>
         <div data-state="chart">
           <div class="head">
             <img class="cover" src="assets/covers/chart-1.svg" alt="" loading="lazy" />
@@ -59,7 +68,10 @@
             </div>
           </div>
         </div>
-        <div class="actions">
+        <div
+          class="actions"
+          data-state="default added chart local delete imported update updating swipe"
+        >
           <a class="btn primary" href="player.html"
             ><svg class="icon solid sm" data-lucide="play" viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -86,7 +98,10 @@
             >更新
           </button>
         </div>
-        <div class="list">
+        <div
+          class="list"
+          data-state="default added chart local delete imported update updating swipe"
+        >
           <button class="row" data-track aria-current="true">
             <img class="cover" src="assets/covers/01.svg" alt="" loading="lazy" /><span class="main"
               ><span class="name clip">晚风经过第七站</span
@@ -199,6 +214,8 @@
           </button>
         </div>
         <p class="more sub" data-state="default added chart">正在加载更多…</p>
+        <!-- 新建的空歌单：没有「播放全部」和「更新」 -->
+        <div class="blank" data-state="empty"><h2>还没有歌曲</h2></div>
       </main>
       <footer class="dock">
         <div>

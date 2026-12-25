@@ -109,6 +109,11 @@ function LocalPlaylistScreen({ id }: { id: number }) {
             itemLayoutAnimation={LinearTransition}
             // 滚动时收回展开的行
             onScrollBeginDrag={closeSwipeRow}
+            ListEmptyComponent={
+              <View className="pt-12">
+                <Blank title="还没有歌曲" />
+              </View>
+            }
             ListHeaderComponent={
               // 点顶部空白处也收回展开的行
               <View onTouchStart={closeSwipeRow}>
@@ -116,7 +121,8 @@ function LocalPlaylistScreen({ id }: { id: number }) {
                   title={playlist.name}
                   cover={playlist.cover}
                   lines={[`${playlist.count} 首`]}
-                  onPlayAll={() => playAll(playlist.tracks)}
+                  // 空歌单没有可播放的歌
+                  onPlayAll={playlist.count > 0 ? () => playAll(playlist.tracks) : undefined}
                   onUpdate={playlist.source ? () => update.request(playlist) : undefined}
                 />
               </View>
@@ -284,7 +290,8 @@ type HeadProps = {
   description?: string;
   /** 正在加载全部分页 */
   busy?: "play" | "add";
-  onPlayAll: () => void;
+  /** 空的本地歌单没有这个按钮 */
+  onPlayAll?: () => void;
   /** 本地歌单没有这个按钮 */
   onAdd?: () => void;
   added?: boolean;
@@ -327,13 +334,15 @@ function Head({
         </Text>
       ) : null}
       <View className="row gap-3 px-gutter pt-4 pb-1">
-        <HeadButton
-          primary
-          icon={Play}
-          label={busy === "play" ? "正在加载…" : "播放全部"}
-          busy={busy === "play"}
-          onPress={onPlayAll}
-        />
+        {onPlayAll ? (
+          <HeadButton
+            primary
+            icon={Play}
+            label={busy === "play" ? "正在加载…" : "播放全部"}
+            busy={busy === "play"}
+            onPress={onPlayAll}
+          />
+        ) : null}
         {onAdd ? (
           <HeadButton
             icon={Plus}
