@@ -1,10 +1,12 @@
 import type { ContentEntity } from "@repo/core";
+import Ellipsis from "lucide-react-native/icons/ellipsis";
 import { Pressable, Text, View } from "react-native";
 
 import { cn } from "@/lib/cn";
 import { formatDuration } from "@/lib/format-duration";
 
 import { Cover } from "./cover";
+import { Icon } from "./icon";
 
 type TrackRowProps = {
   track: ContentEntity;
@@ -13,10 +15,12 @@ type TrackRowProps = {
   /** 第二行显示平台名，用于聚合音源 */
   showSource?: boolean;
   onPress: () => void;
+  /** 有这个才显示右侧的「更多」按钮 */
+  onMore?: () => void;
 };
 
 /** 列表里的一首歌，高 64 */
-export function TrackRow({ track, current, showSource, onPress }: TrackRowProps) {
+export function TrackRow({ track, current, showSource, onPress, onMore }: TrackRowProps) {
   const { title, subtitle, metadata } = track;
   const artists = metadata?.artists.join("、") || subtitle;
   const duration = metadata?.durationMs ?? track.durationMs;
@@ -53,6 +57,17 @@ export function TrackRow({ track, current, showSource, onPress }: TrackRowProps)
         <Text className="text-sub text-muted-foreground tabular-nums">
           {formatDuration(duration)}
         </Text>
+      ) : null}
+      {onMore ? (
+        // 单独的按钮，点它不会触发整行的播放；点击区域 48，向右探进页边距
+        <Pressable
+          role="button"
+          aria-label="更多"
+          className="-mr-3 size-hit center active:opacity-55"
+          onPress={onMore}
+        >
+          <Icon as={Ellipsis} className="text-muted-foreground" />
+        </Pressable>
       ) : null}
     </Pressable>
   );

@@ -9,6 +9,7 @@ import { useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, Text, View } from "react-native";
 import Animated, { LinearTransition } from "react-native-reanimated";
 
+import { useAddToPlaylist } from "@/components/add-to-playlist";
 import { Blank } from "@/components/blank";
 import { Button } from "@/components/button";
 import { Cover } from "@/components/cover";
@@ -72,6 +73,7 @@ function LocalPlaylistScreen({ id }: { id: number }) {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const { toast, showToast } = useToast();
   const update = useUpdatePlaylist(showToast, () => setPlaylist(readLocalPlaylist(id)));
+  const addTo = useAddToPlaylist(showToast);
   const { track } = usePlayer();
 
   function onDelete() {
@@ -138,6 +140,9 @@ function LocalPlaylistScreen({ id }: { id: number }) {
                   onPress={() => {
                     if (!closeSwipeRow()) playTrack(item);
                   }}
+                  onMore={() => {
+                    if (!closeSwipeRow()) addTo.more(item);
+                  }}
                 />
               </SwipeRow>
             )}
@@ -160,6 +165,7 @@ function LocalPlaylistScreen({ id }: { id: number }) {
         </Sheet>
       ) : null}
       {update.sheets}
+      {addTo.sheets}
     </Screen>
   );
 }
@@ -191,6 +197,7 @@ function PlaylistTracks({ provider, playlistRef, title }: TracksProps) {
   });
   const { track } = usePlayer();
   const { toast, showToast } = useToast();
+  const addTo = useAddToPlaylist(showToast);
   // 正在把剩下的分页加载完，期间两个按钮都不能点
   const [busy, setBusy] = useState<"play" | "add">();
   const [added, setAdded] = useState(false);
@@ -269,6 +276,7 @@ function PlaylistTracks({ provider, playlistRef, title }: TracksProps) {
             // 聚合音源里的歌来自其他平台，要标出来
             showSource={item.ref.providerId !== provider.id}
             onPress={() => playTrack(item)}
+            onMore={() => addTo.more(item)}
           />
         )}
         onEndReached={() => {
@@ -279,6 +287,7 @@ function PlaylistTracks({ provider, playlistRef, title }: TracksProps) {
         ListFooterComponent={<LoadMore status={more} end={!cursor} onRetry={loadMore} />}
       />
       <Toast toast={toast} />
+      {addTo.sheets}
     </View>
   );
 }
