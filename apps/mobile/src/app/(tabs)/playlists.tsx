@@ -2,7 +2,7 @@ import { Link, useRouter } from "expo-router";
 import Check from "lucide-react-native/icons/check";
 import Import from "lucide-react-native/icons/import";
 import Plus from "lucide-react-native/icons/plus";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import Animated, {
   FadeIn,
@@ -151,7 +151,7 @@ export default function PlaylistsScreen() {
               ) : (
                 <SwipeRow
                   actions={[
-                    // 按钮从右往左排：删除在最右边
+                    // 按钮上下叠放：删除在最下面
                     {
                       label: "删除",
                       danger: true,
@@ -244,13 +244,21 @@ type PlaylistRowProps = {
 
 function PlaylistRow({ playlist, checked, onPress }: PlaylistRowProps) {
   const editing = checked !== undefined;
+  // 手指按下的横坐标：横向滑动过再松手不算点击，否则编辑模式下滑一下就会翻转勾选
+  const pressX = useRef(0);
   return (
     <Pressable
       role={editing ? "checkbox" : "button"}
       aria-checked={checked}
       aria-label={playlist.name}
       className="row min-h-20 gap-3 px-gutter active:opacity-55"
-      onPress={onPress}
+      onPressIn={(e) => {
+        pressX.current = e.nativeEvent.pageX;
+      }}
+      onPress={(e) => {
+        if (Math.abs(e.nativeEvent.pageX - pressX.current) > 10) return;
+        onPress();
+      }}
     >
       {editing ? (
         <Animated.View
