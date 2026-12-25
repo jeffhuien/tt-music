@@ -27,7 +27,7 @@
 - 首页：`charts.list`、`charts.getTracks`、`playlists.list`
 - 歌词：`tracks.lyrics`
 
-只显示音源实际实现了的分区；`tracks.lyrics` 没有返回时，播放页改为显示大封面。
+只显示音源实际实现了的分区；`tracks.lyrics` 没有返回时，封面页封面下的两行显示「暂无歌词」，歌词页也显示「暂无歌词」。
 
 ## 约定
 

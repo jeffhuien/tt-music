@@ -13,6 +13,8 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { Icon } from "@/components/icon";
+import { Skeleton } from "@/components/skeleton";
+import { cn } from "@/lib/cn";
 import { formatDuration } from "@/lib/format-duration";
 import type { Lyrics } from "@/music/use-lyrics";
 import { seek, toggle, usePlayer, useProgress } from "@/player/player";
@@ -33,6 +35,85 @@ export function LyricsView({ lyrics }: LyricsViewProps) {
     <TimedLyrics lines={lyrics.lines} offsetMs={lyrics.offsetMs} />
   ) : (
     <PlainLyrics text={lyrics.text} />
+  );
+}
+
+/** 当前行：歌词已按时间排好，是最后一行开始时间不晚于现在的；还没到第一行时是 -1 */
+function activeLineIndex(lines: LyricLine[], offsetMs: number, position: number) {
+  // offsetMs 为正表示歌词提前出现
+  const now = position * 1000 + offsetMs;
+  let active = -1;
+  while (active + 1 < lines.length && lines[active + 1].startTimeMs <= now) active++;
+  return active;
+}
+
+/**
+ * 封面页封面下面的两行歌词，高度固定，加载中、没有歌词时也占着位置，布局不跳动：
+ * 有时间轴显示当前行（高亮）和下一行，纯文本显示前两行。
+ */
+export function CoverLyrics({ lyrics }: { lyrics: Lyrics }) {
+  return (
+    <View className="h-12 justify-center">
+      {lyrics.status === "timed" ? (
+        <TimedCoverLines lines={lyrics.lines} offsetMs={lyrics.offsetMs} />
+      ) : lyrics.status === "plain" ? (
+        <PlainCoverLines text={lyrics.text} />
+      ) : lyrics.status === "none" ? (
+        <Text className="text-center text-sub text-muted-foreground">暂无歌词</Text>
+      ) : (
+        <View className="items-center gap-2.5">
+          <Skeleton className="h-3 w-3/5" />
+          <Skeleton className="h-3 w-2/5" />
+        </View>
+      )}
+    </View>
+  );
+}
+
+function TimedCoverLines({ lines, offsetMs }: { lines: LyricLine[]; offsetMs: number }) {
+  const { position } = useProgress();
+  const active = activeLineIndex(lines, offsetMs, position);
+  return <CoverLines current={lines[active]?.text} next={lines[active + 1]?.text} index={active} />;
+}
+
+function PlainCoverLines({ text }: { text: string }) {
+  const [first, second] = text.split("\n");
+  return <CoverLines current={first} next={second} muted />;
+}
+
+type CoverLinesProps = {
+  current?: string;
+  next?: string;
+  /** 换行时用来触发过渡，纯文本不会换行 */
+  index?: number;
+  /** 纯文本歌词没有当前行，两行都不高亮 */
+  muted?: boolean;
+};
+
+function CoverLines({ current, next, index, muted }: CoverLinesProps) {
+  return (
+    <>
+      {/* 换行时新的两行淡入；没有这一行时留一个空行，另一行的位置不变 */}
+      <Animated.Text
+        key={`current-${index}`}
+        entering={FadeIn.duration(250)}
+        numberOfLines={1}
+        className={cn(
+          "h-6 text-center text-body",
+          muted ? "text-muted-foreground" : "font-semibold text-primary",
+        )}
+      >
+        {current}
+      </Animated.Text>
+      <Animated.Text
+        key={`next-${index}`}
+        entering={FadeIn.duration(250)}
+        numberOfLines={1}
+        className="h-6 text-center text-body text-muted-foreground"
+      >
+        {next}
+      </Animated.Text>
+    </>
   );
 }
 
@@ -134,11 +215,7 @@ function TimedLyrics({ lines, offsetMs }: { lines: LyricLine[]; offsetMs: number
   const browsing = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  // offsetMs 为正表示歌词提前出现
-  const now = position * 1000 + offsetMs;
-  // 歌词已按时间排好，当前行是最后一行开始时间不晚于现在的
-  let active = -1;
-  while (active + 1 < lines.length && lines[active + 1].startTimeMs <= now) active++;
+  const active = activeLineIndex(lines, offsetMs, position);
 
   // 把当前行滚到固定位置。行的位置可能还没量好（刚显示、内边距刚变），所以量好后也要再滚一次
   function scrollToActive() {

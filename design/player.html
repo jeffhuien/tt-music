@@ -17,14 +17,15 @@
             <path d="m6 9 6 6 6-6" /></svg></a
         ><span></span><span></span>
       </header>
-      <div class="song" data-state="default limited auth quality queue">
+      <!-- 播放页有两页：封面页（默认）和歌词页，左右滑动或点封面切换；进度条、控制栏两页共用 -->
+      <div class="song" data-state="lyrics lyrics-empty">
         <img class="cover" src="assets/covers/01.svg" alt="专辑封面" loading="lazy" />
         <div style="min-width: 0">
           <h1 class="clip">晚风经过第七站</h1>
           <p class="sub clip" style="font-size: 15px">林屿</p>
         </div>
       </div>
-      <div class="lyrics-box" data-state="default limited auth quality queue">
+      <div class="lyrics-box" data-state="lyrics">
         <div class="lyrics" tabindex="0" aria-label="歌词">
           <p data-t="0">末班地铁开过了河</p>
           <p data-t="12">车窗里坐着另一个我</p>
@@ -55,13 +56,39 @@
           </button>
         </div>
       </div>
-      <div class="nolyric" data-state="nolyric">
-        <img class="cover" src="assets/covers/01.svg" alt="专辑封面" loading="lazy" />
-        <div style="text-align: center">
-          <h1 style="font-size: 20px; font-weight: 700">晚风经过第七站</h1>
-          <p class="sub" style="font-size: 15px">林屿</p>
-          <p class="sub" style="margin-top: 12px">暂无歌词</p>
+      <p class="empty-lyrics sub" data-state="lyrics-empty">暂无歌词</p>
+      <!-- 封面页：封面下固定两行歌词。有时间轴显示当前行和下一行，纯文本显示前两行，没有歌词显示「暂无歌词」，高度不变 -->
+      <div class="page-cover" data-state="default limited auth quality queue nolyric">
+        <button class="cover-btn" data-go="lyrics" aria-label="查看歌词">
+          <img class="cover" src="assets/covers/01.svg" alt="专辑封面" loading="lazy" />
+        </button>
+        <div class="meta">
+          <h1>晚风经过第七站</h1>
+          <p class="sub">林屿</p>
         </div>
+        <div class="cover-lyrics" aria-label="歌词">
+          <div data-state="default limited auth quality queue">
+            <p class="on" id="cl-now"></p>
+            <p id="cl-next"></p>
+          </div>
+          <p class="sub" data-state="nolyric">暂无歌词</p>
+        </div>
+      </div>
+      <div class="dots" role="tablist" aria-label="播放页">
+        <button
+          role="tab"
+          class="dot"
+          data-go="default"
+          aria-label="封面页"
+          aria-selected="true"
+        ></button
+        ><button
+          role="tab"
+          class="dot"
+          data-go="lyrics"
+          aria-label="歌词页"
+          aria-selected="false"
+        ></button>
       </div>
       <div class="notice" data-state="limited" role="status">
         <svg
