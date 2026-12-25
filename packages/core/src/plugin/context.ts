@@ -10,6 +10,7 @@ import type {
 } from "../types.ts";
 import type { PluginHost, UpdateRequest, UpdateResult } from "./host.ts";
 import { createHttp } from "./http.ts";
+import type { PluginLogger } from "./log.ts";
 import { createModules } from "./modules.ts";
 
 type Dispose = () => unknown;
@@ -28,6 +29,7 @@ export function createContext(
   manifest: PluginManifest,
   host: PluginHost,
   requestUpdate: (pluginId: string, request: UpdateRequest) => Promise<UpdateResult>,
+  record: PluginLogger,
 ) {
   const { id, version } = manifest;
   const providers = new Map<string, ProviderImpl>();
@@ -47,8 +49,10 @@ export function createContext(
   // 插件记录的错误是它已经处理过的，用 warn，避免开发时弹出全屏报错
   const log =
     (level: "debug" | "info" | "warn") =>
-    (message: string, ...data: unknown[]) =>
+    (message: string, ...data: unknown[]) => {
       console[level](`[${manifest.name}] ${message}`, ...data);
+      record({ time: Date.now(), kind: "log", title: message, ok: level !== "warn" });
+    };
 
   const storageKey = (key: StorageKey) =>
     `plugin-data:${id}:${typeof key === "string" ? key : key.key}`;
@@ -57,7 +61,7 @@ export function createContext(
     plugin: { id, version, manifest },
     config: { get: async (): Promise<JsonObject> => ({ ...manifest.config }) },
     permissions,
-    http: createHttp(host, (key) => status(key) === "granted"),
+    http: createHttp(host, (key) => status(key) === "granted", record),
     providers: {
       register(providerId: string, impl: ProviderImpl) {
         providers.set(providerId, impl);

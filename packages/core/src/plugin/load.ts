@@ -4,10 +4,12 @@ import type { Importer, PluginManifest, Provider, ProviderImpl } from "../types.
 import { asyncGeneratorHelpers } from "./compile.ts";
 import { createContext, type PluginAction, type PluginContext } from "./context.ts";
 import type { PluginHost, UpdateRequest, UpdateResult } from "./host.ts";
+import { type PluginLogEntry, type PluginLogger, traceCall, traceProvider } from "./log.ts";
 import { createModules } from "./modules.ts";
 
 export { COMPILER_VERSION, compilePlugin } from "./compile.ts";
 export type { HttpRequest, HttpResponse, PluginHost, UpdateRequest, UpdateResult } from "./host.ts";
+export type { PluginLogEntry, PluginLogger } from "./log.ts";
 
 const ACTIVATE_TIMEOUT = 15_000;
 
@@ -33,12 +35,15 @@ export async function loadPlugin(
   host: PluginHost,
   /** 插件要求更新自己时调用：下载新文件并安装 */
   requestUpdate: (pluginId: string, request: UpdateRequest) => Promise<UpdateResult>,
+  onLog: (pluginId: string, entry: PluginLogEntry) => void,
 ): Promise<LoadedPlugin> {
   const { manifest, activate } = evaluate(code, host);
+  const record: PluginLogger = (entry) => onLog(manifest.id, entry);
   const { ctx, providers, actions, importers, appReady, dispose } = createContext(
     manifest,
     host,
     requestUpdate,
+    record,
   );
 
   try {
@@ -51,7 +56,8 @@ export async function loadPlugin(
   return {
     manifest,
     providers: (manifest.provides?.providers ?? []).flatMap(({ id, name, qualities = [] }) => {
-      const impl = providers.get(id);
+      const registered = providers.get(id);
+      const impl = registered && traceProvider(id, registered, record);
       return impl
         ? [
             {
@@ -74,7 +80,8 @@ export async function loadPlugin(
               id,
               name: title,
               pluginId: manifest.id,
-              getTracks: (request, op) => impl.getTracks(request, op),
+              getTracks: (request, op) =>
+                traceCall(record, `${id} getTracks`, op.signal, () => impl.getTracks(request, op)),
             },
           ]
         : [];
