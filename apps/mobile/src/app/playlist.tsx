@@ -3,8 +3,9 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import type { LucideIcon } from "lucide-react-native";
 import Play from "lucide-react-native/icons/play";
 import Plus from "lucide-react-native/icons/plus";
+import RefreshCw from "lucide-react-native/icons/refresh-cw";
 import Trash from "lucide-react-native/icons/trash";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, Text, View } from "react-native";
 
 import { Blank } from "@/components/blank";
@@ -20,7 +21,14 @@ import { Skeleton } from "@/components/skeleton";
 import { Toast, useToast } from "@/components/toast";
 import { TrackRow } from "@/components/track-row";
 import { cn } from "@/lib/cn";
-import { addLocalPlaylist, deleteLocalPlaylist, readLocalPlaylist } from "@/music/local-playlists";
+import { importPlaylist } from "@/music/import-playlist";
+import { useImporters } from "@/music/importers";
+import {
+  addLocalPlaylist,
+  deleteLocalPlaylist,
+  readLocalPlaylist,
+  replaceLocalPlaylist,
+} from "@/music/local-playlists";
 import { findProvider } from "@/music/providers";
 import { entityKey, usePages } from "@/music/use-pages";
 import { playAll, playTrack, usePlayer } from "@/player/player";
@@ -56,16 +64,70 @@ export default function PlaylistScreen() {
   );
 }
 
+type Updating = { got: number; total?: number };
+
 function LocalPlaylistScreen({ id }: { id: number }) {
   const router = useRouter();
-  // 本地歌单打开后不会变，读一次就够；删除后页面马上退出，不会闪出「不存在」
-  const [playlist] = useState(() => readLocalPlaylist(id));
-  const [confirming, setConfirming] = useState(false);
+  // 打开后只在「更新」成功时重新读取；删除后页面马上退出，不会闪出「不存在」
+  const [playlist, setPlaylist] = useState(() => readLocalPlaylist(id));
+  // 正在显示的确认弹层
+  const [confirming, setConfirming] = useState<"delete" | "update">();
+  // 有值表示正在更新
+  const [updating, setUpdating] = useState<Updating>();
+  const controller = useRef<AbortController>(undefined);
+  const importers = useImporters();
+  const { toast, showToast } = useToast();
   const { track } = usePlayer();
+
+  // 离开页面时取消还在进行的更新
+  useEffect(() => () => controller.current?.abort(), []);
 
   function onDelete() {
     deleteLocalPlaylist(id);
     router.back();
+  }
+
+  /** 没有原链接的歌单不会走到这里；导入来源对应的插件停用后不能更新 */
+  function onUpdate() {
+    const { source } = playlist ?? {};
+    if (!source) return;
+    const usable = importers.some(
+      (i) => i.pluginId === source.pluginId && i.id === source.importerId,
+    );
+    if (usable) setConfirming("update");
+    else showToast({ text: "导入来源不可用，请先启用插件" });
+  }
+
+  /** 重新导入，整个读完才替换。取消或失败时歌单保持原样 */
+  async function startUpdate() {
+    const source = playlist?.source;
+    const importer = importers.find(
+      (i) => i.pluginId === source?.pluginId && i.id === source.importerId,
+    );
+    if (!source || !importer) return;
+    const { signal } = (controller.current = new AbortController());
+    setConfirming(undefined);
+    setUpdating({ got: 0 });
+    try {
+      const result = await importPlaylist(importer, source.value, signal, (progress) =>
+        setUpdating(progress),
+      );
+      // 取消后插件可能仍然返回了结果，不能替换成残缺的内容
+      if (signal.aborted) return;
+      replaceLocalPlaylist(id, result.name, result.cover, result.tracks);
+      setPlaylist(readLocalPlaylist(id));
+      setUpdating(undefined);
+      showToast({ text: `已更新，共 ${result.tracks.length} 首` });
+    } catch (error) {
+      if (signal.aborted) return;
+      setUpdating(undefined);
+      showToast({ text: `更新失败：${(error as Error).message}` });
+    }
+  }
+
+  function cancelUpdate() {
+    controller.current?.abort();
+    setUpdating(undefined);
   }
 
   return (
@@ -76,45 +138,75 @@ function LocalPlaylistScreen({ id }: { id: number }) {
             role="button"
             aria-label="删除歌单"
             className="size-hit center active:opacity-55"
-            onPress={() => setConfirming(true)}
+            onPress={() => setConfirming("delete")}
           >
             <Icon as={Trash} />
           </Pressable>
         ) : null}
       </NavBar>
       {playlist ? (
-        <FlatList
-          data={playlist.tracks}
-          keyExtractor={entityKey}
-          contentContainerClassName="pb-safe"
-          ListHeaderComponent={
-            <Head
-              title={playlist.name}
-              cover={playlist.cover}
-              lines={[`${playlist.count} 首`]}
-              onPlayAll={() => playAll(playlist.tracks)}
-            />
-          }
-          renderItem={({ item }) => (
-            <TrackRow
-              track={item}
-              current={track !== undefined && entityKey(track) === entityKey(item)}
-              onPress={() => playTrack(item)}
-            />
-          )}
-        />
+        <View className="flex-1">
+          <FlatList
+            data={playlist.tracks}
+            keyExtractor={entityKey}
+            contentContainerClassName="pb-safe"
+            ListHeaderComponent={
+              <Head
+                title={playlist.name}
+                cover={playlist.cover}
+                lines={[`${playlist.count} 首`]}
+                onPlayAll={() => playAll(playlist.tracks)}
+                onUpdate={playlist.source ? onUpdate : undefined}
+              />
+            }
+            renderItem={({ item }) => (
+              <TrackRow
+                track={item}
+                current={track !== undefined && entityKey(track) === entityKey(item)}
+                onPress={() => playTrack(item)}
+              />
+            )}
+          />
+          <Toast toast={toast} />
+        </View>
       ) : (
         <Blank title="打不开" text="这个歌单已经不存在。" />
       )}
       <MiniPlayerDock />
-      {confirming && playlist ? (
-        <Sheet title="删除这个歌单？" onClose={() => setConfirming(false)}>
+      {confirming === "delete" && playlist ? (
+        <Sheet title="删除这个歌单？" onClose={() => setConfirming(undefined)}>
           <Text className="px-gutter pb-4 text-[15px] leading-[23px] text-muted-foreground">
             “{playlist.name}”将从本机删除，不影响原平台上的歌单。
           </Text>
           <View className="row gap-3 px-gutter pb-4">
-            <Button title="取消" className="flex-1" onPress={() => setConfirming(false)} />
+            <Button title="取消" className="flex-1" onPress={() => setConfirming(undefined)} />
             <Button danger title="删除" className="flex-1" onPress={onDelete} />
+          </View>
+        </Sheet>
+      ) : null}
+      {confirming === "update" ? (
+        <Sheet title="更新这个歌单？" onClose={() => setConfirming(undefined)}>
+          <Text className="px-gutter pb-4 text-[15px] leading-[23px] text-muted-foreground">
+            会用原歌单的最新内容替换当前歌曲。
+          </Text>
+          <View className="row gap-3 px-gutter pb-4">
+            <Button title="取消" className="flex-1" onPress={() => setConfirming(undefined)} />
+            <Button primary title="更新" className="flex-1" onPress={startUpdate} />
+          </View>
+        </Sheet>
+      ) : null}
+      {updating ? (
+        <Sheet title="正在更新" onClose={cancelUpdate}>
+          <Text
+            className="px-gutter pb-4 text-[15px] leading-[23px] text-muted-foreground"
+            style={{ fontVariant: ["tabular-nums"] }}
+          >
+            {updating.total
+              ? `已获取 ${updating.got} / ${updating.total} 首`
+              : `已获取 ${updating.got} 首`}
+          </Text>
+          <View className="row px-gutter pb-4">
+            <Button title="取消" className="flex-1" onPress={cancelUpdate} />
           </View>
         </Sheet>
       ) : null}
@@ -251,10 +343,22 @@ type HeadProps = {
   /** 本地歌单没有这个按钮 */
   onAdd?: () => void;
   added?: boolean;
+  /** 只有通过链接导入的本地歌单有这个按钮 */
+  onUpdate?: () => void;
 };
 
-/** 顶部：封面、名称、作者和歌曲数、简介、播放全部、加入本地歌单 */
-function Head({ title, cover, lines, description, busy, onPlayAll, onAdd, added }: HeadProps) {
+/** 顶部：封面、名称、作者和歌曲数、简介、播放全部、加入本地歌单、更新 */
+function Head({
+  title,
+  cover,
+  lines,
+  description,
+  busy,
+  onPlayAll,
+  onAdd,
+  added,
+  onUpdate,
+}: HeadProps) {
   return (
     <View className="pb-2">
       <View className="row items-start gap-4 px-gutter pt-1">
@@ -293,6 +397,9 @@ function Head({ title, cover, lines, description, busy, onPlayAll, onAdd, added 
             disabled={added}
             onPress={onAdd}
           />
+        ) : null}
+        {onUpdate ? (
+          <HeadButton icon={RefreshCw} label="更新" busy={false} onPress={onUpdate} />
         ) : null}
       </View>
     </View>
