@@ -1,5 +1,6 @@
 import type { ContentEntity } from "@repo/core";
 import { useRouter } from "expo-router";
+import ALargeSmall from "lucide-react-native/icons/a-large-small";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
 import CircleAlert from "lucide-react-native/icons/circle-alert";
 import ListMusic from "lucide-react-native/icons/list-music";
@@ -32,6 +33,7 @@ import { SeekBar } from "@/components/player/seek-bar";
 import { useDragClose } from "@/components/player/use-drag-close";
 import { Screen } from "@/components/screen";
 import { Toast, useToast } from "@/components/toast";
+import { LYRIC_SIZES, readLyricSize, saveLyricSize, sizeAfter } from "@/music/lyric-size";
 import { useLyrics } from "@/music/use-lyrics";
 import { next, type Notice, previous, retry, switchMode, toggle, usePlayer } from "@/player/player";
 import { cn } from "@/lib/cn";
@@ -47,6 +49,7 @@ export default function PlayerScreen() {
   // 0 是封面页，1 是歌词页；每次打开播放页都从封面页开始
   const [page, setPage] = useState(0);
   const { toast, showToast } = useToast();
+  const [lyricSize, setLyricSize] = useState(readLyricSize);
   const { width, height } = useWindowDimensions();
   // 屏幕小时跟着缩小，给下面的歌名和控制栏留出位置
   const coverSize = Math.min(288, width * 0.74, height * 0.38);
@@ -55,6 +58,13 @@ export default function PlayerScreen() {
   const drag = useDragClose(close);
   const showCover = () => pager.current?.scrollTo({ x: 0 });
   const showLyrics = () => pager.current?.scrollTo({ x: pageWidth });
+  // 点一下换一档歌词字号：小 → 中 → 大 → 小，记住选择
+  const switchLyricSize = () => {
+    const size = sizeAfter(lyricSize);
+    setLyricSize(size);
+    saveLyricSize(size);
+    showToast({ text: `歌词字号：${LYRIC_SIZES[size].label}`, icon: ALargeSmall });
+  };
 
   return (
     <Animated.View className="flex-1" style={drag.style}>
@@ -121,7 +131,20 @@ export default function PlayerScreen() {
                         <TrackArtists track={track} className="text-center" />
                       </View>
                       {hasLyrics ? (
-                        <LyricsView lyrics={lyrics} onPress={showCover} />
+                        <View className="flex-1">
+                          <LyricsView lyrics={lyrics} onPress={showCover} size={lyricSize} />
+                          {/* 只有有时间轴的歌词能调字号 */}
+                          {lyrics.status === "timed" ? (
+                            <Pressable
+                              role="button"
+                              aria-label={`歌词字号：${LYRIC_SIZES[lyricSize].label}`}
+                              className="absolute right-2 bottom-1 size-hit center active:opacity-55"
+                              onPress={switchLyricSize}
+                            >
+                              <Icon as={ALargeSmall} className="size-5 text-muted-foreground" />
+                            </Pressable>
+                          ) : null}
+                        </View>
                       ) : (
                         // 没有歌词时这块空白区域也能点回封面页、往下拖关闭
                         <View className="flex-1" {...drag.handlers}>

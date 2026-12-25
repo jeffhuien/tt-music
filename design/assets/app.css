@@ -832,15 +832,19 @@ button:disabled {
 .lyrics p.aim {
   color: var(--foreground);
 }
-/* 手动滑动时出现在焦点位置（36%）那一行的右侧；第一行文字在行顶部下 9px，高 34px */
+/* 手动滑动时出现在焦点位置（36%）那一行：通栏半透明高亮条，高度是一行（34px + 上下各 8px 内边距） */
 .lyrics-seek {
   position: absolute;
-  right: 12px;
-  top: calc(36% + 9px);
-  height: 34px;
+  left: 6px;
+  right: 6px;
+  top: 36%;
+  height: 50px;
+  padding: 0 8px;
   display: flex;
   align-items: center;
-  gap: 6px;
+  justify-content: space-between;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--foreground) 10%, transparent);
   font-size: 12px;
   line-height: 16px;
   color: var(--muted-foreground);
@@ -849,18 +853,29 @@ button:disabled {
 .lyrics-seek[hidden] {
   display: none;
 }
-.lyrics-seek button {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--primary);
-  color: var(--primary-foreground);
-  display: grid;
-  place-items: center;
-}
 .lyrics-seek .icon {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
+}
+/* 歌词页右下角的字号按钮 */
+.lyrics-size {
+  position: absolute;
+  right: 8px;
+  bottom: 4px;
+  width: 44px;
+  height: 44px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+/* 三档字号，翻译行按同样的比例变 */
+.lyrics[data-size="small"] p {
+  font-size: 20px;
+  line-height: 28px;
+}
+.lyrics[data-size="large"] p {
+  font-size: 28px;
+  line-height: 40px;
 }
 @keyframes lyric-seek-in {
   from {

@@ -2,12 +2,14 @@ import type { LyricLine } from "@repo/core";
 import Play from "lucide-react-native/icons/play";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
+  type GestureResponderEvent,
   Pressable,
   type PressableProps,
   ScrollView,
   type ScrollViewInstance,
   Text,
   View,
+  type ViewInstance,
 } from "react-native";
 import Animated, {
   Extrapolation,
@@ -23,6 +25,7 @@ import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { cn } from "@/lib/cn";
 import { formatDuration } from "@/lib/format-duration";
+import { LYRIC_SIZES, type LyricSize } from "@/music/lyric-size";
 import type { Lyrics } from "@/music/use-lyrics";
 import { seek, toggle, usePlayer, useProgress } from "@/player/player";
 import { useColors } from "@/theme/use-colors";
@@ -33,17 +36,21 @@ const FOCUS = 0.36;
 const FADE = 0.12;
 /** 手动滑动后停多久没操作，就回到自动跟随 */
 const BROWSE_TIMEOUT = 3000;
+/** 点了高亮条跳转播放后，高亮条再保留多久 */
+const PLAYED_TIMEOUT = 1000;
 
 type LyricsViewProps = {
   lyrics: Extract<Lyrics, { status: "timed" | "plain" }>;
   /** 点歌词区域（不是滑动）时调用，播放页用它切回封面页 */
   onPress: () => void;
+  /** 有时间轴的歌词用的字号 */
+  size: LyricSize;
 };
 
 /** 播放页的歌词：有时间轴的跟着播放高亮并滚动，只有纯文本的静态显示 */
-export function LyricsView({ lyrics, onPress }: LyricsViewProps) {
+export function LyricsView({ lyrics, onPress, size }: LyricsViewProps) {
   return lyrics.status === "timed" ? (
-    <TimedLyrics lines={lyrics.lines} offsetMs={lyrics.offsetMs} onPress={onPress} />
+    <TimedLyrics lines={lyrics.lines} offsetMs={lyrics.offsetMs} onPress={onPress} size={size} />
   ) : (
     <PlainLyrics text={lyrics.text} onPress={onPress} />
   );
@@ -219,15 +226,21 @@ function PlainLyrics({ text, onPress }: { text: string; onPress: () => void }) {
 /** 歌词区域里可点的一层。不设无障碍标签，读屏软件仍然逐行读歌词 */
 function LyricsPressable({ onPress, style, children }: PressableProps) {
   return (
-    <Pressable accessible={false} className="grow px-7" onPress={onPress} style={style}>
+    <Pressable accessible={false} className="grow px-11" onPress={onPress} style={style}>
       {children}
     </Pressable>
   );
 }
 
-type TimedLyricsProps = { lines: LyricLine[]; offsetMs: number; onPress: () => void };
+type TimedLyricsProps = {
+  lines: LyricLine[];
+  offsetMs: number;
+  onPress: () => void;
+  size: LyricSize;
+};
 
-function TimedLyrics({ lines, offsetMs, onPress }: TimedLyricsProps) {
+function TimedLyrics({ lines, offsetMs, onPress, size }: TimedLyricsProps) {
+  const font = LYRIC_SIZES[size];
   const { position } = useProgress();
   const { playing } = usePlayer();
   const colors = useColors();
@@ -239,6 +252,7 @@ function TimedLyrics({ lines, offsetMs, onPress }: TimedLyricsProps) {
   const [target, setTarget] = useState<number>();
   const browsing = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const bar = useRef<ViewInstance>(null);
 
   const active = activeLineIndex(lines, offsetMs, position);
 
@@ -256,7 +270,7 @@ function TimedLyrics({ lines, offsetMs, onPress }: TimedLyricsProps) {
   useEffect(scrollToActive, [scrollToActive]);
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  /** 回到自动跟随（滑动停了一会儿，或点了播放按钮） */
+  /** 回到自动跟随（滑动停了一会儿，或点了高亮条后过了一会儿） */
   function stopBrowsing() {
     clearTimeout(timer.current);
     browsing.current = false;
@@ -284,7 +298,22 @@ function TimedLyrics({ lines, offsetMs, onPress }: TimedLyricsProps) {
     if (!playing) toggle();
     // 多加 1 毫秒，避免浮点误差让高亮停在上一行
     seek(Math.max(0, (targetLine.startTimeMs - offsetMs + 1) / 1000));
-    stopBrowsing();
+    // 高亮条和时间再留一会儿，让人看到跳到了哪一行，之后恢复自动跟随
+    clearTimeout(timer.current);
+    timer.current = setTimeout(stopBrowsing, PLAYED_TIMEOUT);
+  }
+
+  /**
+   * 点歌词区域。没在滑动：切回封面页；在滑动：点在高亮条上就从这一行播放，点在别处不处理。
+   * 高亮条只是盖在歌词上面的一层显示，不拦截触摸（否则从它上面开始的滑动滚不动歌词），
+   * 所以要自己量出它的位置，判断点没点中。
+   */
+  function pressLyrics(event: GestureResponderEvent) {
+    if (target === undefined) return onPress();
+    const { pageY } = event.nativeEvent;
+    bar.current?.measureInWindow((_x, y, _width, barHeight) => {
+      if (pageY >= y && pageY <= y + barHeight) playTarget();
+    });
   }
 
   return (
@@ -310,7 +339,7 @@ function TimedLyrics({ lines, offsetMs, onPress }: TimedLyricsProps) {
       >
         {/* 内边距放在可点的这一层里：首句和末句也能滚到高亮位置，点空白处也算点歌词 */}
         <LyricsPressable
-          onPress={onPress}
+          onPress={pressLyrics}
           style={{ paddingTop: height * FOCUS, paddingBottom: height * (1 - FOCUS) }}
         >
           {lines.map((line, i) => (
@@ -326,8 +355,10 @@ function TimedLyrics({ lines, offsetMs, onPress }: TimedLyricsProps) {
               }}
             >
               <Animated.Text
-                className="text-[24px] leading-[34px] font-bold"
+                className="font-bold"
                 style={{
+                  fontSize: font.text,
+                  lineHeight: font.line,
                   color:
                     i === active
                       ? colors.primary
@@ -341,32 +372,33 @@ function TimedLyrics({ lines, offsetMs, onPress }: TimedLyricsProps) {
                 {line.text}
               </Animated.Text>
               {line.translation ? (
-                <Text className="pt-1 text-body text-muted-foreground">{line.translation}</Text>
+                <Text
+                  className="pt-1 text-muted-foreground"
+                  style={{ fontSize: font.translation, lineHeight: font.translation * 1.5 }}
+                >
+                  {line.translation}
+                </Text>
               ) : null}
             </FadeRow>
           ))}
         </LyricsPressable>
       </ScrollView>
       {targetLine ? (
-        // 跟高亮行同一个位置：行顶部离焦点 FOCUS，再往下 8 是第一行文字（py-2）
+        // 通栏高亮条，和高亮行同一个位置：顶部离焦点 FOCUS，高度是一行（上下各 8 的内边距）。
+        // 左边是这一行的开始时间，右边是播放三角
         <Animated.View
+          ref={bar}
           entering={FadeIn.duration(150)}
           exiting={FadeOut.duration(150)}
-          pointerEvents="box-none"
-          className="absolute right-3 h-[34px] flex-row items-center gap-1.5"
-          style={{ top: height * FOCUS + 8 }}
+          pointerEvents="none"
+          className="absolute inset-x-1.5 row rounded-control bg-foreground/10 px-2"
+          style={{ top: height * FOCUS, height: font.line + 16 }}
         >
-          <Text className="text-label text-muted-foreground">
+          <Text className="w-12 text-label text-muted-foreground">
             {formatDuration(targetLine.startTimeMs - offsetMs)}
           </Text>
-          <Pressable
-            role="button"
-            aria-label="从这一行开始播放"
-            className="size-8 center rounded-full bg-primary active:opacity-55"
-            onPress={playTarget}
-          >
-            <Icon as={Play} solid className="size-3.5 text-primary-foreground" />
-          </Pressable>
+          <View className="flex-1" />
+          <Icon as={Play} solid className="size-4 text-muted-foreground" />
         </Animated.View>
       ) : null}
     </View>
