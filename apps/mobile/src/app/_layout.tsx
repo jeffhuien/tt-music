@@ -27,7 +27,11 @@ export default function RootLayout() {
         <StatusBar style="auto" />
         <AnimatedSplashOverlay />
         <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="player" options={{ animation: "slide_from_bottom" }} />
+          {/* 透明弹层：打开和下拖关闭时，下面的页面都留在原地，不露底色 */}
+          <Stack.Screen
+            name="player"
+            options={{ presentation: "transparentModal", animation: "slide_from_bottom" }}
+          />
         </Stack>
       </NavigationTheme>
     </SafeAreaListener>
