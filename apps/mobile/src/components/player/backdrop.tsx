@@ -1,39 +1,43 @@
-import { Image } from "expo-image";
-import { useId } from "react";
-import { StyleSheet, View } from "react-native";
+import { useId, useState } from "react";
+import Animated, { FadeIn } from "react-native-reanimated";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
+import type { CoverColors } from "@/music/cover-colors";
 import { useColors } from "@/theme/use-colors";
 
-/** 播放页背景：虚化的封面，向下渐隐到页面底色。每首歌的颜色都不同 */
-export function Backdrop({ url }: { url?: string }) {
-  const { background } = useColors();
-  const id = useId().replace(/\W/g, "");
-  if (!url) return null;
+type Gradient = Pick<CoverColors, "top" | "bottom">;
 
+/**
+ * 播放页背景：封面上半部分的主色渐变到下半部分的主色，铺满整个页面。
+ * 没有封面时用页面底色。换颜色时新背景淡入，盖在旧背景上，中间不会透出别的颜色。
+ */
+export function Backdrop({ colors }: { colors: Gradient | null }) {
+  const { background } = useColors();
+  const next = colors ?? { top: background, bottom: background };
+  const [layers, setLayers] = useState<Gradient[]>([]);
+
+  // 只留最新的两层：旧的在下面不动，新的淡入
+  const current = layers.at(-1);
+  if (current?.top !== next.top || current?.bottom !== next.bottom) {
+    setLayers(current ? [current, next] : [next]);
+  }
+
+  return layers.map((layer) => <GradientLayer key={`${layer.top}/${layer.bottom}`} {...layer} />);
+}
+
+function GradientLayer({ top, bottom }: Gradient) {
+  const id = useId().replace(/\W/g, "");
   return (
-    <View className="absolute inset-x-0 top-0 h-3/4 overflow-hidden" pointerEvents="none">
-      {/* 放大一些，虚化后的边缘不会露出来 */}
-      <View className="absolute -inset-[20%] opacity-50 dark:opacity-70">
-        <Image
-          source={url}
-          style={StyleSheet.absoluteFill}
-          contentFit="cover"
-          blurRadius={60}
-          transition={400}
-          accessible={false}
-        />
-      </View>
+    <Animated.View className="fill" pointerEvents="none" entering={FadeIn.duration(600)}>
       <Svg width="100%" height="100%">
         <Defs>
           <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={background} stopOpacity={0.15} />
-            <Stop offset="0.5" stopColor={background} stopOpacity={0.5} />
-            <Stop offset="1" stopColor={background} stopOpacity={1} />
+            <Stop offset="0" stopColor={top} />
+            <Stop offset="1" stopColor={bottom} />
           </LinearGradient>
         </Defs>
         <Rect width="100%" height="100%" fill={`url(#${id})`} />
       </Svg>
-    </View>
+    </Animated.View>
   );
 }

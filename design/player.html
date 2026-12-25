@@ -7,6 +7,26 @@
     <link rel="stylesheet" href="assets/tokens.css" />
     <link rel="stylesheet" href="assets/app.css" />
     <script src="assets/app.js" defer></script>
+    <style>
+      /*
+       * 播放页背景：按封面算出两个颜色（上半部分的主色、下半部分的主色），从上到下渐变，铺满整个页面。
+       * 不分浅色、深色主题，只看封面；下面两个颜色是示例封面算出来的，实际每首歌都不同。
+       * 文字、图标的深浅跟着背景走：背景偏暗用浅色字，背景够亮才用深色字（见 docs/HANDOFF.md）。
+       * 没有封面或取色失败时，不画渐变，沿用页面底色。
+       */
+      .phone.player {
+        --cover-top: #3d5a80;
+        --cover-bottom: #1b2a3f;
+        /* 偏暗的背景：用深色主题里的字色，两种主题下一样 */
+        --foreground: #f1f6f6;
+        --muted-foreground: #aebfbd;
+        --track: #354341;
+      }
+      .phone.player::before {
+        height: 100%;
+        background: linear-gradient(var(--cover-top), var(--cover-bottom));
+      }
+    </style>
   </head>
   <body data-default="default">
     <div class="phone player">
