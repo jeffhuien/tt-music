@@ -54,6 +54,8 @@ export default function PlayerScreen() {
   const pager = useRef<ScrollViewInstance>(null);
   const [pageWidth, setPageWidth] = useState(0);
   const { page, scrollX, onPagerScroll } = usePagerScroll(pageWidth);
+  // 封面页上，顶部栏压在封面上（封面顶部压暗了），固定用浅色图标；歌词页看不到封面，跟着背景走
+  const headerTheme = page === 0 && track?.metadata?.artworkUrl ? "dark" : theme;
   const { toast, showToast } = useToast();
   const [lyricSize, setLyricSize] = useState(readLyricSize);
   const { height } = useWindowDimensions();
@@ -84,18 +86,20 @@ export default function PlayerScreen() {
           width={pageWidth}
           height={height}
         />
-        <StatusBar style={theme === "dark" ? "light" : "dark"} />
+        <StatusBar style={headerTheme === "dark" ? "light" : "dark"} />
         <ScopedTheme theme={theme}>
-          <View className="row min-h-13 px-2" {...drag.handlers}>
-            <Pressable
-              role="button"
-              aria-label="收起"
-              className="size-hit center active:opacity-55"
-              onPress={close}
-            >
-              <Icon as={ChevronDown} className="size-5.5" />
-            </Pressable>
-          </View>
+          <ScopedTheme theme={headerTheme}>
+            <View className="row min-h-13 px-2" {...drag.handlers}>
+              <Pressable
+                role="button"
+                aria-label="收起"
+                className="size-hit center active:opacity-55"
+                onPress={close}
+              >
+                <Icon as={ChevronDown} className="size-5.5" />
+              </Pressable>
+            </View>
+          </ScopedTheme>
 
           {track ? (
             <>
