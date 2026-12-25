@@ -66,7 +66,8 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (e.target.matches(".overlay")) return setState(document.body.dataset.default ?? "default");
-  const b = e.target.closest("button");
+  // 播放页里点歌词区域也能换页，那些区域不是按钮，用 data-go 标出来
+  const b = e.target.closest("button, [data-go]");
   if (!b) return;
   if (b.dataset.fill) {
     const i = $("#link");
