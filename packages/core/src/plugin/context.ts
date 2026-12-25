@@ -10,7 +10,7 @@ import type {
 } from "../types.ts";
 import type { PluginHost, UpdateRequest, UpdateResult } from "./host.ts";
 import { createHttp } from "./http.ts";
-import type { PluginLogger } from "./log.ts";
+import type { PluginLogEntry, PluginLogger } from "./log.ts";
 import { createModules } from "./modules.ts";
 
 type Dispose = () => unknown;
@@ -46,12 +46,20 @@ export function createContext(
     request: async ({ key }: { key: string }) => ({ status: status(key) }),
   };
 
-  // 插件记录的错误是它已经处理过的，用 warn，避免开发时弹出全屏报错
+  // 插件记录的错误是它已经处理过的，控制台用 warn，避免开发时弹出全屏报错；运行日志里仍记为 error
   const log =
-    (level: "debug" | "info" | "warn") =>
+    (level: NonNullable<PluginLogEntry["level"]>) =>
     (message: string, ...data: unknown[]) => {
-      console[level](`[${manifest.name}] ${message}`, ...data);
-      record({ time: Date.now(), kind: "log", title: message, ok: level !== "warn" });
+      console[level === "error" ? "warn" : level](`[${manifest.name}] ${message}`, ...data);
+      const failed = level === "error";
+      record({
+        time: Date.now(),
+        kind: "log",
+        title: message,
+        ok: !failed,
+        level,
+        detail: failed ? message : undefined,
+      });
     };
 
   const storageKey = (key: StorageKey) =>
@@ -81,7 +89,7 @@ export function createContext(
     effects: { add: (effect: Dispose) => void effects.push(effect) },
     modules: { require: createModules(host) },
     playback: { failure: (error: MusicFault): ResolveResult => ({ ok: false, error }) },
-    log: { debug: log("debug"), info: log("info"), warn: log("warn"), error: log("warn") },
+    log: { debug: log("debug"), info: log("info"), warn: log("warn"), error: log("error") },
     storage: {
       async get(key: StorageKey): Promise<JsonValue> {
         return JSON.parse(host.storage.get(storageKey(key)) ?? "null") as JsonValue;

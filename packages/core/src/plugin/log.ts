@@ -7,8 +7,10 @@ export interface PluginLogEntry {
   /** call 插件接口被调用；http 插件发出的网络请求；log 插件自己写的日志和加载失败 */
   kind: "call" | "http" | "log";
   title: string;
-  /** false 会归入「异常」 */
+  /** false 会归入「异常」。插件自己的日志（log）只有 error 级别算失败 */
   ok: boolean;
+  /** 插件日志的级别 */
+  level?: "debug" | "info" | "warn" | "error";
   /** 失败原因 */
   detail?: string;
   /** 网络请求的 HTTP 状态码 */
