@@ -1,8 +1,8 @@
-import type { ContentEntity } from "@repo/core";
+import type { ContentEntity, ResourceRef } from "@repo/core";
 import { openDatabaseSync, type SQLiteDatabase } from "expo-sqlite";
 import { useSyncExternalStore } from "react";
 
-import type { ImportSource, LocalPlaylist } from "./local-playlists";
+import type { LocalPlaylist, PlaylistSource } from "./local-playlists";
 
 // 本地歌单存在 SQLite 里。每首歌存完整的 ContentEntity（含 ref），
 // 这样歌曲所属的平台停用后，仍能按原样交给播放器去换源。
@@ -16,6 +16,7 @@ type PlaylistRow = {
   import_plugin_id: string | null;
   import_id: string | null;
   import_value: string | null;
+  source_ref: string | null;
 };
 
 let database: SQLiteDatabase | undefined;
@@ -38,9 +39,10 @@ function open() {
       PRIMARY KEY (playlist_id, position)
     );
   `);
-  // 导入来源三列是后加的：老数据库没有，补上即可，老歌单这三列为空
+  // 来源列是后加的：老数据库没有，补上即可，老歌单这些列为空。
+  // 前三列是链接导入的来源；source_ref 是 JSON 的 ResourceRef，在线歌单、排行榜用
   const columns = db.getAllSync<{ name: string }>("PRAGMA table_info(playlists)");
-  for (const column of ["import_plugin_id", "import_id", "import_value"]) {
+  for (const column of ["import_plugin_id", "import_id", "import_value", "source_ref"]) {
     if (!columns.some(({ name }) => name === column)) {
       db.execSync(`ALTER TABLE playlists ADD COLUMN ${column} TEXT`);
     }
@@ -49,21 +51,31 @@ function open() {
   return db;
 }
 
+function toSource(row: PlaylistRow): PlaylistSource | undefined {
+  if (row.source_ref) return { kind: "ref", ref: JSON.parse(row.source_ref) as ResourceRef };
+  // 三列要同时有值才算有原链接
+  if (row.import_plugin_id && row.import_id && row.import_value) {
+    return {
+      kind: "import",
+      pluginId: row.import_plugin_id,
+      importerId: row.import_id,
+      value: row.import_value,
+    };
+  }
+  return undefined;
+}
+
 const toPlaylist = (row: PlaylistRow): LocalPlaylist => ({
   id: row.id,
   name: row.name,
   cover: row.cover ?? undefined,
   count: row.count,
-  // 三列要同时有值才算有原链接
-  source:
-    row.import_plugin_id && row.import_id && row.import_value
-      ? { pluginId: row.import_plugin_id, importerId: row.import_id, value: row.import_value }
-      : undefined,
+  source: toSource(row),
 });
 
 // 没有自带封面的歌单（cover 为空），封面用第一首歌的
 const SELECT_PLAYLIST = `
-  SELECT p.id, p.name, p.count, p.import_plugin_id, p.import_id, p.import_value,
+  SELECT p.id, p.name, p.count, p.import_plugin_id, p.import_id, p.import_value, p.source_ref,
     COALESCE(p.cover, json_extract(t.data, '$.metadata.artworkUrl')) AS cover
   FROM playlists p
   LEFT JOIN tracks t ON t.playlist_id = p.id AND t.position = 0`;
@@ -117,24 +129,25 @@ function insertTracks(db: SQLiteDatabase, id: number, tracks: ContentEntity[]) {
   );
 }
 
-/** 返回新歌单的 id。通过链接导入的要传 source，之后才能更新 */
+/** 返回新歌单的 id。链接导入、在线歌单、排行榜加入的要传 source，之后才能更新 */
 export function addLocalPlaylist(
   name: string,
   cover: string | undefined,
   tracks: ContentEntity[],
-  source?: ImportSource,
+  source?: PlaylistSource,
 ) {
   const db = open();
   let id = 0;
   db.withTransactionSync(() => {
     const { lastInsertRowId } = db.runSync(
-      "INSERT INTO playlists (name, cover, count, import_plugin_id, import_id, import_value) VALUES (?, ?, ?, ?, ?, ?)",
+      "INSERT INTO playlists (name, cover, count, import_plugin_id, import_id, import_value, source_ref) VALUES (?, ?, ?, ?, ?, ?, ?)",
       name,
       cover ?? null,
       tracks.length,
-      source?.pluginId ?? null,
-      source?.importerId ?? null,
-      source?.value ?? null,
+      source?.kind === "import" ? source.pluginId : null,
+      source?.kind === "import" ? source.importerId : null,
+      source?.kind === "import" ? source.value : null,
+      source?.kind === "ref" ? JSON.stringify(source.ref) : null,
     );
     insertTracks(db, lastInsertRowId, tracks);
     id = lastInsertRowId;

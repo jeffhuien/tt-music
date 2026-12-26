@@ -55,6 +55,7 @@ export default function ImportScreen() {
       // 取消后插件可能仍然返回了结果，不能存成残缺的歌单
       if (signal.aborted) return;
       const id = addLocalPlaylist(result.name, result.cover, result.tracks, {
+        kind: "import",
         pluginId: importer.pluginId,
         importerId: importer.id,
         value: value.trim(),
