@@ -202,6 +202,7 @@ K=$(realpath ../signing)
 云端：`eas build -p android -e test`，需要项目的 Expo 账号和本机的 `credentials.json`。
 
 - 签名文件在 `apps/mobile/signing/`，**不在 git 里**，向负责人要。换了签名就不能覆盖安装现有的 App。
+- 原生库已压缩（`app.json` 里的 `useLegacyPackaging`），安装包变小，代价是安装后占用略增。
 - arm64 的包在 x86 模拟器上一启动就崩溃，要加上 `x86_64`。两种架构一起编很占内存，16 GB 的电脑会占满。
 
 ## 9. 踩过的坑
