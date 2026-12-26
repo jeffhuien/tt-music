@@ -18,7 +18,10 @@
     "android": {
       "package": "com.ttmusic.app",
       "versionCode": 2,
-      "permissions": ["android.permission.POST_NOTIFICATIONS"],
+      "permissions": [
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.REQUEST_INSTALL_PACKAGES"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -63,6 +66,7 @@
       "reactCompiler": true
     },
     "extra": {
+      "updateUrl": "https://apk.512800.xyz/tt-music/latest.json",
       "router": {
         "asyncRoutes": {
           "web": true

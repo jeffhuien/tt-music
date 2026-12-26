@@ -10,6 +10,7 @@ import { SafeAreaListener } from "react-native-safe-area-context";
 import { Uniwind, useUniwind } from "uniwind";
 
 import { AnimatedSplashOverlay } from "@/components/animated-icon";
+import { UpdatePrompt } from "@/components/update-sheet";
 import { restorePlugins } from "@/plugins/plugins";
 // 启动时恢复上次选的主题色
 import "@/theme/accent";
@@ -56,6 +57,7 @@ export default function RootLayout() {
             />
           </Stack>
         </GestureHandlerRootView>
+        <UpdatePrompt />
       </NavigationTheme>
     </SafeAreaListener>
   );

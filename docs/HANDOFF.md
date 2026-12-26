@@ -33,6 +33,7 @@ apps/mobile        手机 App，主要工作都在这里
   src/player         播放：队列、播放模式、换源、缓存、恢复播放
   src/plugins        插件的安装、启用、启动时恢复
   src/theme          6 套主题色，深浅色跟随系统
+  src/update         应用内更新：检查新版本、下载并校验 APK、打开系统安装界面
 packages/core      插件运行环境，不依赖 React Native
 patches            expo-audio 的补丁，安装依赖时自动应用
 apps/web、packages/ui  网页版，只有脚手架，没有业务功能
@@ -57,6 +58,15 @@ design             HTML 设计稿
 - `fetch-track.ts`：先用歌曲自己的平台，失败就到其他平台找同一首歌（`music/find-same.ts`）。每个平台最多 3 秒。
 - `audio-cache.native.ts`：播放器直接播放**正在下载的文件**，所以每首歌只请求一次。下载完整才写入 SQLite。
 - 播放器只读到打开文件时的末尾。没下完时播到那里会重新打开，相关字段是 `source.opened`，改动前先看懂注释。
+
+**应用内更新（`src/update`、`components/update-sheet.tsx`）**
+
+- 只在安卓正式包里启用。Expo Go、开发版、网页版、iOS 和测试包都不检查。
+- 更新地址是 `app.json` 的 `extra.updateUrl`，会写死在安装包里：换地址后，旧版本仍然访问老地址。
+- 启动 3 秒后检查，每天最多请求一次，失败不提示；设置页点「版本」手动检查。用 `versionCode` 比较，不看 `version`。
+- 点过取消的版本不再自动弹出，设置页仍显示「有新版本」。`latest.json` 里有 `minVersionCode` 时，低于它的 App 每次启动都弹出，但仍然可以关闭。
+- APK 下载到缓存目录，大小和 sha256 都对才安装。没有断点续传，中断后重新下载。
+- 安装用 `expo-file-system` 的 `file.preview()` 打开系统安装界面，需要 `REQUEST_INSTALL_PACKAGES` 权限。
 
 ## 4. 已完成的功能
 
@@ -180,21 +190,39 @@ pnpm exec oxfmt <改动的文件>        # 不要不带参数运行，会格式�
 
 ### 打包安卓
 
-本地：在 `rn-android` 这个 WSL 发行版里打包。先把代码同步过去，再执行：
+正式包和测试包的签名不同，所以包名也不同，可以同时安装：
 
-```bash
-cd apps/mobile && npx expo prebuild -p android --no-install && cd android
-K=$(realpath ../signing)
-./gradlew app:assembleRelease --max-workers=4 -PreactNativeArchitectures=arm64-v8a \
-  -Pandroid.injected.signing.store.file=$K/test.jks \
-  -Pandroid.injected.signing.store.password=$(cat $K/test.password) \
-  -Pandroid.injected.signing.key.alias=tt-music-test \
-  -Pandroid.injected.signing.key.password=$(cat $K/test.password)
-```
+|      | 正式包                             | 测试包                                           |
+| ---- | ---------------------------------- | ------------------------------------------------ |
+| 包名 | `com.ttmusic.app`                  | `com.ttmusic.app.test`（`app.config.ts` 里改的） |
+| 签名 | `tt-music-release.jks`             | `apps/mobile/signing/test.jks`                   |
+| 打包 | 本地，`rn-android` 这个 WSL 发行版 | Expo 云端，`eas build -p android -e test`        |
+| 更新 | 应用内更新                         | 不检查更新                                       |
 
-云端：`eas build -p android -e test`，需要项目的 Expo 账号和本机的 `credentials.json`。
+- 云端打包需要项目的 Expo 账号和本机的 `credentials.json`。
+- 正式签名和密码在 `rn-android` 的 `~/.android-keystores/`，**不在 git 里**。丢了就再也不能给已安装的用户发更新，一定要另外备份。
+- 1.0.1 和更早的包都是测试签名，用的却是正式包名，要先卸载才能装正式包。
 
-- 签名文件在 `apps/mobile/signing/`，**不在 git 里**，向负责人要。换了签名就不能覆盖安装现有的 App。
+### 发布安卓正式版
+
+1. 增大 `app.json` 里的 `version` 和 `versionCode`，提交。只有已提交的代码会被打包。
+2. 打包，输出到 `apps/mobile/dist/`：`apps/mobile/scripts/release-android.sh build`
+3. 把包装到真机上试一遍。
+4. 发布，每条更新说明一个参数：`apps/mobile/scripts/release-android.sh publish "新增应用内更新" "修复若干问题"`
+
+发布前脚本会核对包名、版本号和签名；先传 APK，确认能从外网完整下载后才更新 `latest.json`。上传约 8 分钟，中断后重新运行会接着传。直连服务器丢包严重，所以脚本让 SSH 走 Windows 上的本机代理（默认 `127.0.0.1:7890`，用环境变量 `SSH_PROXY` 改，设为空就直连）。
+
+要撤回一个版本，就把服务器上的 `latest.json` 换回上一版的内容；已经装上新版的用户不会降级。
+
+服务器（SSH 主机 `vps1`，用 Windows 里的密钥）：
+
+- 文件在 `/root/tt-music/release/app/`，只读挂载到 `/srv/tt-music` 给 nginx 用（`/etc/fstab`）。
+- nginx 配置是 `/etc/nginx/sites-available/tt-music-apk.conf`，监听 8443，因为 443 被别的服务占用。
+- 域名 `apk.512800.xyz` 必须保持 Cloudflare 代理（橙云）：由 Origin Rule 把请求转到 8443，关掉代理就访问不到了。
+- 证书由 certbot 自动续期。
+
+### 打包的坑
+
 - arm64 的包在 x86 模拟器上一启动就崩溃，要加上 `x86_64`。两种架构一起编很占内存，16 GB 的电脑会占满。
 
 ## 9. 踩过的坑
@@ -213,5 +241,5 @@ K=$(realpath ../signing)
 ## 10. 安全
 
 - 插件文件里可能有用户的卡密。**不要提交插件文件，也不要把卡密写进代码、日志、文档或提交说明。**
-- `signing/`、`credentials.json` 已在 `.gitignore` 里，不要移除。
+- `signing/`、`credentials.json` 已在 `.gitignore` 里，不要移除。正式签名不要拷进仓库目录。
 - 远程仓库是 GitHub 上的 `origin`，主分支 `main`。推送前检查改动里没有上面这些内容。
