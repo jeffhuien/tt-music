@@ -21,7 +21,7 @@ import { Cover } from "@/components/cover";
 import { CreatePlaylistSheet } from "@/components/create-playlist-sheet";
 import { Icon } from "@/components/icon";
 import { Screen } from "@/components/screen";
-import { Sheet } from "@/components/sheet";
+import { Sheet, SheetCancel } from "@/components/sheet";
 import { closeSwipeRow, SwipeRow } from "@/components/swipe-row";
 import { Toast, useToast } from "@/components/toast";
 import { useUpdatePlaylist } from "@/components/update-playlist";
@@ -217,7 +217,7 @@ export default function PlaylistsScreen() {
               : "选中的歌单将从本机删除，不影响原平台上的歌单。"}
           </Text>
           <View className="row gap-3 px-gutter pb-4">
-            <Button title="取消" className="flex-1" onPress={() => setDeleting(undefined)} />
+            <SheetCancel />
             <Button danger title="删除" className="flex-1" onPress={confirmDelete} />
           </View>
         </Sheet>

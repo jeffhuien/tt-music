@@ -18,7 +18,7 @@ import { LoadMore } from "@/components/load-more";
 import { MiniPlayerDock } from "@/components/mini-player";
 import { NavBar } from "@/components/nav-bar";
 import { Screen } from "@/components/screen";
-import { Sheet } from "@/components/sheet";
+import { Sheet, SheetCancel } from "@/components/sheet";
 import { Skeleton } from "@/components/skeleton";
 import { closeSwipeRow } from "@/components/swipe-row";
 import { Toast, useToast } from "@/components/toast";
@@ -151,7 +151,7 @@ function LocalPlaylistScreen({ id }: { id: number }) {
             “{playlist.name}”将从本机删除，不影响原平台上的歌单。
           </Text>
           <View className="row gap-3 px-gutter pb-4">
-            <Button title="取消" className="flex-1" onPress={() => setConfirmingDelete(false)} />
+            <SheetCancel />
             <Button danger title="删除" className="flex-1" onPress={onDelete} />
           </View>
         </Sheet>

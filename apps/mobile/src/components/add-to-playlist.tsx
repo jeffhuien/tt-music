@@ -11,7 +11,7 @@ import {
 } from "@/music/local-playlists";
 
 import { Cover } from "./cover";
-import { CreatePlaylistSheet } from "./create-playlist-sheet";
+import { CreatePlaylistForm } from "./create-playlist-sheet";
 import { Icon } from "./icon";
 import { Sheet } from "./sheet";
 
@@ -38,22 +38,22 @@ export function useAddToPlaylist(showToast: (content: { text: string }) => void)
     showToast({ text: `已加入 ${name}` });
   }
 
+  // 选歌单和新建共用一个 Sheet，切换时不会闪
   const sheets = state ? (
-    <>
+    <Sheet
+      title={state.step === "pick" ? "加入歌单" : "新建歌单"}
+      onBack={state.step === "create" ? () => setState({ ...state, step: "pick" }) : undefined}
+      onClose={close}
+    >
       {state.step === "pick" ? (
-        <PickSheet
-          onClose={close}
+        <PickList
           onCreate={() => setState({ ...state, step: "create" })}
           onPick={(playlist) => onPick(playlist, state.track)}
         />
-      ) : null}
-      {state.step === "create" ? (
-        <CreatePlaylistSheet
-          onClose={() => setState({ ...state, step: "pick" })}
-          onCreate={(name) => onCreate(name, state.track)}
-        />
-      ) : null}
-    </>
+      ) : (
+        <CreatePlaylistForm onCreate={(name) => onCreate(name, state.track)} />
+      )}
+    </Sheet>
   ) : null;
 
   return {
@@ -62,49 +62,46 @@ export function useAddToPlaylist(showToast: (content: { text: string }) => void)
   };
 }
 
-type PickSheetProps = {
-  onClose: () => void;
+type PickListProps = {
   onCreate: () => void;
   onPick: (playlist: LocalPlaylist) => void;
 };
 
 /** 所有本地歌单，最上面是「新建歌单」 */
-function PickSheet({ onClose, onCreate, onPick }: PickSheetProps) {
+function PickList({ onCreate, onPick }: PickListProps) {
   const playlists = useLocalPlaylists();
 
   return (
-    <Sheet title="加入歌单" onClose={onClose}>
-      <FlatList
-        data={playlists}
-        keyExtractor={({ id }) => String(id)}
-        ListHeaderComponent={
-          <Pressable
-            role="button"
-            className="row min-h-16 gap-3 px-gutter active:opacity-55"
-            onPress={onCreate}
-          >
-            <View className="size-12 center rounded-cover bg-muted">
-              <Icon as={Plus} className="text-primary" />
-            </View>
-            <Text className="text-body font-semibold text-primary">新建歌单</Text>
-          </Pressable>
-        }
-        renderItem={({ item }) => (
-          <Pressable
-            role="button"
-            className="row h-16 gap-3 px-gutter active:opacity-55"
-            onPress={() => onPick(item)}
-          >
-            <Cover url={item.cover} className="size-12" />
-            <View className="flex-1">
-              <Text numberOfLines={1} className="text-body text-foreground">
-                {item.name}
-              </Text>
-              <Text className="text-sub text-muted-foreground">{item.count} 首</Text>
-            </View>
-          </Pressable>
-        )}
-      />
-    </Sheet>
+    <FlatList
+      data={playlists}
+      keyExtractor={({ id }) => String(id)}
+      ListHeaderComponent={
+        <Pressable
+          role="button"
+          className="row min-h-16 gap-3 px-gutter active:opacity-55"
+          onPress={onCreate}
+        >
+          <View className="size-12 center rounded-cover bg-muted">
+            <Icon as={Plus} className="text-primary" />
+          </View>
+          <Text className="text-body font-semibold text-primary">新建歌单</Text>
+        </Pressable>
+      }
+      renderItem={({ item }) => (
+        <Pressable
+          role="button"
+          className="row h-16 gap-3 px-gutter active:opacity-55"
+          onPress={() => onPick(item)}
+        >
+          <Cover url={item.cover} className="size-12" />
+          <View className="flex-1">
+            <Text numberOfLines={1} className="text-body text-foreground">
+              {item.name}
+            </Text>
+            <Text className="text-sub text-muted-foreground">{item.count} 首</Text>
+          </View>
+        </Pressable>
+      )}
+    />
   );
 }

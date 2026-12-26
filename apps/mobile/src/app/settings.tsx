@@ -8,7 +8,7 @@ import { Button } from "@/components/button";
 import { Icon } from "@/components/icon";
 import { NavBar } from "@/components/nav-bar";
 import { Screen } from "@/components/screen";
-import { Sheet } from "@/components/sheet";
+import { Sheet, SheetCancel } from "@/components/sheet";
 import { formatSize } from "@/lib/format-size";
 import { cacheSize } from "@/player/audio-cache";
 import { clearAudioCache, setQuality, usePlayer } from "@/player/player";
@@ -134,7 +134,7 @@ function CacheRow() {
             {`将删除已缓存的歌曲${size === undefined ? "" : `（${formatSize(size)}）`}，正在播放的这首不受影响。再次播放时会重新下载。`}
           </Text>
           <View className="row gap-3 px-gutter pb-4">
-            <Button title="取消" className="flex-1" onPress={() => setConfirming(false)} />
+            <SheetCancel />
             <Button danger title="清空" className="flex-1" onPress={clear} />
           </View>
         </Sheet>
