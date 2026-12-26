@@ -50,10 +50,27 @@
               ><span class="sub clip">128 首</span></span
             ></a
           >
-          <!-- 左滑露出按钮，上下叠放：更新在上（只有链接导入的有），删除在下。编辑模式下不能左滑 -->
+          <!-- 左滑露出按钮，并排：更新在左（只有链接导入的有），删除在最右。编辑模式下不能左滑 -->
           <div class="swipe tall two">
-            <button class="swipe-action" data-state="swipe" data-go="delete">删除</button>
-            <button class="swipe-action update" data-state="swipe" data-go="update">更新</button>
+            <div class="swipe-actions">
+              <button class="swipe-action" data-state="swipe" data-go="update">
+                <svg class="icon" data-lucide="refresh-cw" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+                  <path d="M21 3v5h-5" />
+                  <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+                  <path d="M8 16H3v5" /></svg
+                >更新
+              </button>
+              <button class="swipe-action danger" data-state="swipe" data-go="delete">
+                <svg class="icon" data-lucide="trash" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M10 11v6" />
+                  <path d="M14 11v6" />
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+                  <path d="M3 6h18" />
+                  <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg
+                >删除
+              </button>
+            </div>
             <a class="row tall" href="playlist.html?state=local"
               ><span class="pick" aria-checked="true" data-state="edit delete-many"
                 ><svg class="icon" data-lucide="check" viewBox="0 0 24 24" aria-hidden="true">

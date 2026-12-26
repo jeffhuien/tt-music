@@ -111,21 +111,32 @@
               ><span class="time">4:08</span></span
             >
           </button>
-          <!-- 歌曲行都可以向左滑动：本地歌单露出「加入歌单」和「删除」（上下叠放），其他列表只露出「加入歌单」；同一时间只展开一行，点「删除」直接删掉 -->
-          <div class="swipe song two">
-            <button
-              class="swipe-action add"
-              data-state="local delete imported update updating swipe"
-            >
-              加入歌单
-            </button>
-            <button
-              class="swipe-action"
-              data-state="local delete imported update updating swipe"
-              data-remove
-            >
-              删除
-            </button>
+          <!-- 歌曲行都可以向左滑动：本地歌单露出「加入歌单」和「删除」，并排、高度和行一致，删除在最右；其他列表只露出「加入歌单」；同一时间只展开一行，点「删除」直接删掉 -->
+          <div class="swipe two">
+            <div class="swipe-actions">
+              <button class="swipe-action" data-state="local delete imported update updating swipe">
+                <svg class="icon" data-lucide="list-plus" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M16 5H3" />
+                  <path d="M11 12H3" />
+                  <path d="M16 19H3" />
+                  <path d="M18 9v6" />
+                  <path d="M21 12h-6" /></svg
+                >加入歌单
+              </button>
+              <button
+                class="swipe-action danger"
+                data-state="local delete imported update updating swipe"
+                data-remove
+              >
+                <svg class="icon" data-lucide="trash" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M10 11v6" />
+                  <path d="M14 11v6" />
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+                  <path d="M3 6h18" />
+                  <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg
+                >删除
+              </button>
+            </div>
             <button class="row" data-track aria-current="false">
               <img class="cover" src="assets/covers/07.svg" alt="" loading="lazy" /><span
                 class="main"
@@ -138,8 +149,18 @@
             </button>
           </div>
           <!-- 在线歌单、排行榜：歌曲行也能左滑，只露出「加入歌单」 -->
-          <div class="swipe song" data-state="default added chart">
-            <button class="swipe-action add">加入歌单</button>
+          <div class="swipe" data-state="default added chart">
+            <div class="swipe-actions">
+              <button class="swipe-action">
+                <svg class="icon" data-lucide="list-plus" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M16 5H3" />
+                  <path d="M11 12H3" />
+                  <path d="M16 19H3" />
+                  <path d="M18 9v6" />
+                  <path d="M21 12h-6" /></svg
+                >加入歌单
+              </button>
+            </div>
             <button class="row" data-track aria-current="false">
               <img class="cover" src="assets/covers/08.svg" alt="" loading="lazy" /><span
                 class="main"
