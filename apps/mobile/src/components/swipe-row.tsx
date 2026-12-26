@@ -2,7 +2,7 @@ import type { LucideIcon } from "lucide-react-native";
 import { type ReactNode, useEffect, useRef } from "react";
 import { Pressable, Text, View } from "react-native";
 import Swipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
-import Animated, { FadeOut } from "react-native-reanimated";
+import Animated, { FadeOut, type SharedValue, useAnimatedStyle } from "react-native-reanimated";
 
 import { cn } from "@/lib/cn";
 
@@ -33,6 +33,42 @@ type SwipeRowProps = {
   children: ReactNode;
 };
 
+/**
+ * 行下面的按钮。没展开时完全透明：页面转场（淡入等）时行的底色是半透明的，
+ * 不隐藏的话，按钮会从行下面透出来
+ */
+function Actions({ progress, actions }: { progress: SharedValue<number>; actions: SwipeAction[] }) {
+  const style = useAnimatedStyle(() => ({ opacity: progress.get() > 0 ? 1 : 0 }));
+  return (
+    <Animated.View className="flex-row" style={style}>
+      {actions.map(({ label, icon, danger, onPress }) => (
+        <Pressable
+          key={label}
+          role="button"
+          className={cn(
+            "w-14 items-center justify-center gap-1 active:opacity-55",
+            danger ? "bg-destructive" : "bg-primary",
+          )}
+          onPress={onPress}
+        >
+          <Icon
+            as={icon}
+            className={cn("size-5", danger ? "text-background" : "text-primary-foreground")}
+          />
+          <Text
+            className={cn(
+              "text-label font-semibold",
+              danger ? "text-background" : "text-primary-foreground",
+            )}
+          >
+            {label}
+          </Text>
+        </Pressable>
+      ))}
+    </Animated.View>
+  );
+}
+
 /** 向左滑动露出操作按钮的一行。按钮高度跟随行高；行从列表里删除时淡出 */
 export function SwipeRow({ actions, children }: SwipeRowProps) {
   const ref = useRef<SwipeableMethods>(null);
@@ -61,34 +97,7 @@ export function SwipeRow({ actions, children }: SwipeRowProps) {
         onSwipeableWillClose={() => {
           if (opened === ref.current) opened = undefined;
         }}
-        renderRightActions={() => (
-          <View className="flex-row">
-            {actions.map(({ label, icon, danger, onPress }) => (
-              <Pressable
-                key={label}
-                role="button"
-                className={cn(
-                  "w-14 items-center justify-center gap-1 active:opacity-55",
-                  danger ? "bg-destructive" : "bg-primary",
-                )}
-                onPress={onPress}
-              >
-                <Icon
-                  as={icon}
-                  className={cn("size-5", danger ? "text-background" : "text-primary-foreground")}
-                />
-                <Text
-                  className={cn(
-                    "text-label font-semibold",
-                    danger ? "text-background" : "text-primary-foreground",
-                  )}
-                >
-                  {label}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        )}
+        renderRightActions={(progress) => <Actions progress={progress} actions={actions} />}
       >
         {/* 行盖在按钮上面，要有底色，否则按钮会透出来 */}
         <View className="bg-background">{children}</View>
