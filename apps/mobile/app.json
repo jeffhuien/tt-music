@@ -2,7 +2,7 @@
   "expo": {
     "name": "tt-music",
     "slug": "tt-music",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "mobile",
@@ -17,6 +17,7 @@
     },
     "android": {
       "package": "com.ttmusic.app",
+      "versionCode": 2,
       "permissions": ["android.permission.POST_NOTIFICATIONS"],
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
