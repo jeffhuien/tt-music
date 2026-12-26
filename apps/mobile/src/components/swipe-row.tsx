@@ -1,9 +1,12 @@
+import type { LucideIcon } from "lucide-react-native";
 import { type ReactNode, useEffect, useRef } from "react";
 import { Pressable, Text, View } from "react-native";
 import Swipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 import Animated, { FadeOut } from "react-native-reanimated";
 
 import { cn } from "@/lib/cn";
+
+import { Icon } from "./icon";
 
 // 同一时间只有一行是展开的，记在这里；换一行展开、滚动、点别处时由 closeSwipeRow 收回
 let opened: SwipeableMethods | undefined;
@@ -18,13 +21,14 @@ export function closeSwipeRow() {
 
 export type SwipeAction = {
   label: string;
+  icon: LucideIcon;
   /** 删除等有破坏性的操作用红色，否则用主题色 */
   danger?: boolean;
   onPress: () => void;
 };
 
 type SwipeRowProps = {
-  /** 向左滑动后露出的按钮，上下叠放（一个时占满行高）：第一个在最下面；宽度按文字，最窄 64。叠放是为了只露出一列宽，行里的名字才看得见 */
+  /** 向左滑动后露出的按钮，从左到右排开，删除这类破坏性操作放最右；每个宽 56、高度占满行高，图标在上、文字在下 */
   actions: SwipeAction[];
   children: ReactNode;
 };
@@ -58,20 +62,24 @@ export function SwipeRow({ actions, children }: SwipeRowProps) {
           if (opened === ref.current) opened = undefined;
         }}
         renderRightActions={() => (
-          <View className="min-w-16 flex-col-reverse">
-            {actions.map(({ label, danger, onPress }) => (
+          <View className="flex-row">
+            {actions.map(({ label, icon, danger, onPress }) => (
               <Pressable
                 key={label}
                 role="button"
                 className={cn(
-                  "flex-1 center px-3 active:opacity-55",
+                  "w-14 items-center justify-center gap-1 active:opacity-55",
                   danger ? "bg-destructive" : "bg-primary",
                 )}
                 onPress={onPress}
               >
+                <Icon
+                  as={icon}
+                  className={cn("size-5", danger ? "text-background" : "text-primary-foreground")}
+                />
                 <Text
                   className={cn(
-                    "text-body font-semibold",
+                    "text-label font-semibold",
                     danger ? "text-background" : "text-primary-foreground",
                   )}
                 >
