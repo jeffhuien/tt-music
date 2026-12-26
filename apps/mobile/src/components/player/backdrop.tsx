@@ -69,8 +69,13 @@ export function PlayerBackdrop({
 
   return (
     <>
-      {layers.map((layer) => (
-        <BackgroundLayer key={`${layer.top}/${layer.bottom}`} {...layer} blendAt={blendAt} />
+      {layers.map((layer, i) => (
+        <BackgroundLayer
+          key={`${layer.top}/${layer.bottom}`}
+          {...layer}
+          blendAt={blendAt}
+          fadeIn={i > 0}
+        />
       ))}
       {url && coverHeight && width ? (
         <Animated.View
@@ -85,8 +90,12 @@ export function PlayerBackdrop({
             transition={400}
             accessible={false}
           />
-          {layers.map((layer) => (
-            <CoverFadeLayer key={`${layer.top}/${layer.bottom}`} color={layer.bottom} />
+          {layers.map((layer, i) => (
+            <CoverFadeLayer
+              key={`${layer.top}/${layer.bottom}`}
+              color={layer.bottom}
+              fadeIn={i > 0}
+            />
           ))}
         </Animated.View>
       ) : null}
@@ -94,10 +103,22 @@ export function PlayerBackdrop({
   );
 }
 
-function BackgroundLayer({ top, bottom, blendAt }: Gradient & { blendAt: number }) {
+/** fadeIn 为 false 时（页面刚打开的第一层）直接显示，不从透明淡入，免得先露出下面的页面底色 */
+function BackgroundLayer({
+  top,
+  bottom,
+  blendAt,
+  fadeIn,
+}: Gradient & { blendAt: number; fadeIn: boolean }) {
   const id = useId().replace(/\W/g, "");
   return (
-    <Animated.View pointerEvents="none" className="fill" entering={FadeIn.duration(BLEND_DURATION)}>
+    <Animated.View
+      pointerEvents="none"
+      className="fill"
+      // 渐变是 SVG，要过几帧才画出来；先用纯色铺底，第一帧就不会露出页面底色
+      style={{ backgroundColor: bottom }}
+      entering={fadeIn ? FadeIn.duration(BLEND_DURATION) : undefined}
+    >
       <Svg width="100%" height="100%">
         <Defs>
           <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
@@ -113,10 +134,14 @@ function BackgroundLayer({ top, bottom, blendAt }: Gradient & { blendAt: number 
 }
 
 /** 封面下半段渐渐盖上背景的下半色，封面的下沿就看不出来了 */
-function CoverFadeLayer({ color }: { color: string }) {
+function CoverFadeLayer({ color, fadeIn }: { color: string; fadeIn: boolean }) {
   const id = useId().replace(/\W/g, "");
   return (
-    <Animated.View pointerEvents="none" className="fill" entering={FadeIn.duration(BLEND_DURATION)}>
+    <Animated.View
+      pointerEvents="none"
+      className="fill"
+      entering={fadeIn ? FadeIn.duration(BLEND_DURATION) : undefined}
+    >
       <Svg width="100%" height="100%">
         <Defs>
           <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
