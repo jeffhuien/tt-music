@@ -203,6 +203,11 @@ K=$(realpath ../signing)
 - **锁屏进度条变灰**：必须等音频加载好、时长已知后再调用 `setActiveForLockScreen`。
 - **升级 `expo-audio`**：要重做 `patches/` 里的补丁。它让单曲播放器支持切歌按钮；`package.json` 里的 `buildFromSource` 是让补丁生效的，不能删。
 - **Hermes 的循环变量**：运行时编译的代码里，`for (const x of ...)` 每轮共用同一个变量，闭包会拿到最后一个值。插件代码已由 `compile.ts` 处理，自己用 `new Function` 时要注意。
+- **页面切换动画**：统一配置在两个 `_layout.tsx` 里，新加页面不用额外写。
+  - 二级页面：`src/app/_layout.tsx` 的 `Stack` 里 `animation: "ios_from_right"`，进入从右滑入、返回反向滑出；播放页单独设为从底部弹出。新页面放在 `src/app/` 下即可自动套用。
+  - 底部标签：`src/app/(tabs)/_layout.tsx` 的 `Tabs` 里 `animation: "fade"`，150 毫秒淡入，比二级页面轻。
+  - 防白屏：`Stack` 的 `contentStyle`、`Tabs` 的 `sceneStyle` 以及窗口底层（`SystemUI.setBackgroundColorAsync`）都用主题的 `background` 色，深色模式转场中不会露出白底。
+  - 系统关闭动画时，原生导航会自动跳过动画。
 - **动画**：位移和旋转放在同一个 `Animated.View` 会互相覆盖，要分两层；正在消失的元素，父容器高度要固定，否则会跳。
 
 ## 10. 安全
