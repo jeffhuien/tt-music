@@ -1,12 +1,11 @@
 import type { ContentEntity } from "@repo/core";
-import Ellipsis from "lucide-react-native/icons/ellipsis";
 import { Pressable, Text, View } from "react-native";
 
 import { cn } from "@/lib/cn";
 import { formatDuration } from "@/lib/format-duration";
 
 import { Cover } from "./cover";
-import { Icon } from "./icon";
+import { closeSwipeRow, SwipeRow } from "./swipe-row";
 
 type TrackRowProps = {
   track: ContentEntity;
@@ -15,12 +14,21 @@ type TrackRowProps = {
   /** 第二行显示平台名，用于聚合音源 */
   showSource?: boolean;
   onPress: () => void;
-  /** 有这个才显示右侧的「更多」按钮 */
-  onMore?: () => void;
+  /** 有这个，行才能左滑，露出「加入歌单」 */
+  onAddToPlaylist?: () => void;
+  /** 有这个，左滑时再多一个「删除」（本地歌单里的歌） */
+  onRemove?: () => void;
 };
 
-/** 列表里的一首歌，高 64 */
-export function TrackRow({ track, current, showSource, onPress, onMore }: TrackRowProps) {
+/** 列表里的一首歌，高 64。有 onAddToPlaylist 时可以左滑 */
+export function TrackRow({
+  track,
+  current,
+  showSource,
+  onPress,
+  onAddToPlaylist,
+  onRemove,
+}: TrackRowProps) {
   const { title, subtitle, metadata } = track;
   const artists = metadata?.artists.join("、") || subtitle;
   const duration = metadata?.durationMs ?? track.durationMs;
@@ -30,12 +38,15 @@ export function TrackRow({ track, current, showSource, onPress, onMore }: TrackR
       ? subtitle
       : [artists, metadata?.album?.title].filter(Boolean).join(" · ");
 
-  return (
+  const row = (
     <Pressable
       role="button"
       aria-label={current ? `${title}，正在播放` : title}
       className="row h-16 gap-3 px-gutter active:opacity-55"
-      onPress={onPress}
+      // 有展开的行时，点歌曲只用来收回，不播放
+      onPress={() => {
+        if (!closeSwipeRow()) onPress();
+      }}
     >
       <Cover url={metadata?.artworkUrl} className="size-12 rounded-[6px]" />
       <View className="flex-1">
@@ -58,18 +69,27 @@ export function TrackRow({ track, current, showSource, onPress, onMore }: TrackR
           {formatDuration(duration)}
         </Text>
       ) : null}
-      {onMore ? (
-        // 单独的按钮，点它不会触发整行的播放；点击区域 48，向右探进页边距
-        <Pressable
-          role="button"
-          aria-label="更多"
-          className="-mr-3 size-hit center active:opacity-55"
-          onPress={onMore}
-        >
-          <Icon as={Ellipsis} className="text-muted-foreground" />
-        </Pressable>
-      ) : null}
     </Pressable>
+  );
+
+  if (!onAddToPlaylist) return row;
+
+  return (
+    <SwipeRow
+      actions={[
+        // 按钮上下叠放：第一个在最下面
+        ...(onRemove ? [{ label: "删除", danger: true, onPress: onRemove }] : []),
+        {
+          label: "加入歌单",
+          onPress: () => {
+            closeSwipeRow();
+            onAddToPlaylist();
+          },
+        },
+      ]}
+    >
+      {row}
+    </SwipeRow>
   );
 }
 

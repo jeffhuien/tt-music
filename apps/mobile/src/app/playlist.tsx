@@ -20,7 +20,7 @@ import { NavBar } from "@/components/nav-bar";
 import { Screen } from "@/components/screen";
 import { Sheet } from "@/components/sheet";
 import { Skeleton } from "@/components/skeleton";
-import { closeSwipeRow, SwipeRow } from "@/components/swipe-row";
+import { closeSwipeRow } from "@/components/swipe-row";
 import { Toast, useToast } from "@/components/toast";
 import { TrackRow } from "@/components/track-row";
 import { useUpdatePlaylist } from "@/components/update-playlist";
@@ -130,21 +130,13 @@ function LocalPlaylistScreen({ id }: { id: number }) {
               </View>
             }
             renderItem={({ item, index }) => (
-              <SwipeRow
-                actions={[{ label: "删除", danger: true, onPress: () => onRemoveTrack(index) }]}
-              >
-                <TrackRow
-                  track={item}
-                  current={track !== undefined && entityKey(track) === entityKey(item)}
-                  // 有展开的行时，点歌曲只用来收回，不播放
-                  onPress={() => {
-                    if (!closeSwipeRow()) playTrack(item);
-                  }}
-                  onMore={() => {
-                    if (!closeSwipeRow()) addTo.more(item);
-                  }}
-                />
-              </SwipeRow>
+              <TrackRow
+                track={item}
+                current={track !== undefined && entityKey(track) === entityKey(item)}
+                onPress={() => playTrack(item)}
+                onAddToPlaylist={() => addTo.add(item)}
+                onRemove={() => onRemoveTrack(index)}
+              />
             )}
           />
           <Toast toast={toast} />
@@ -257,6 +249,8 @@ function PlaylistTracks({ provider, playlistRef, title }: TracksProps) {
         data={items}
         keyExtractor={entityKey}
         contentContainerClassName="pb-safe"
+        // 滚动时收回展开的行
+        onScrollBeginDrag={closeSwipeRow}
         ListHeaderComponent={
           <Head
             title={title}
@@ -276,7 +270,7 @@ function PlaylistTracks({ provider, playlistRef, title }: TracksProps) {
             // 聚合音源里的歌来自其他平台，要标出来
             showSource={item.ref.providerId !== provider.id}
             onPress={() => playTrack(item)}
-            onMore={() => addTo.more(item)}
+            onAddToPlaylist={() => addTo.add(item)}
           />
         )}
         onEndReached={() => {
