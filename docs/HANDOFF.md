@@ -65,7 +65,7 @@ design             HTML 设计稿
 - 更新地址是 `app.json` 的 `extra.updateUrl`，会写死在安装包里：换地址后，旧版本仍然访问老地址。
 - 启动 3 秒后检查，每天最多请求一次，失败不提示；设置页点「版本」手动检查。用 `versionCode` 比较，不看 `version`。
 - 点过取消的版本不再自动弹出，设置页仍显示「有新版本」。`latest.json` 里有 `minVersionCode` 时，低于它的 App 每次启动都弹出，但仍然可以关闭。
-- APK 下载到缓存目录，大小和 sha256 都对才安装。没有断点续传，中断后重新下载。
+- APK 下载到缓存目录，大小和 sha256 都对才安装。断了会自动接着下，失败或取消后也保留已下载的部分，下次继续。
 - 安装用 `expo-file-system` 的 `file.preview()` 打开系统安装界面，需要 `REQUEST_INSTALL_PACKAGES` 权限。
 
 ## 4. 已完成的功能
