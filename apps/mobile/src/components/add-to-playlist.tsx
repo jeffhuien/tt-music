@@ -1,5 +1,4 @@
 import type { ContentEntity } from "@repo/core";
-import ListPlus from "lucide-react-native/icons/list-plus";
 import Plus from "lucide-react-native/icons/plus";
 import { useState } from "react";
 import { FlatList, Pressable, Text, View } from "react-native";
@@ -16,11 +15,11 @@ import { CreatePlaylistSheet } from "./create-playlist-sheet";
 import { Icon } from "./icon";
 import { Sheet } from "./sheet";
 
-type Step = "more" | "pick" | "create";
+type Step = "pick" | "create";
 
 /**
- * 把一首歌加入本地歌单：「更多」弹层 → 选歌单（或新建）→ 结果提示。
- * more 打开「更多」弹层，add 直接打开选歌单（播放页用），sheets 是要渲染的弹层。
+ * 把一首歌加入本地歌单：选歌单（或新建）→ 结果提示。
+ * add 打开选歌单（歌曲行左滑、播放页用），sheets 是要渲染的弹层。
  */
 export function useAddToPlaylist(showToast: (content: { text: string }) => void) {
   const [state, setState] = useState<{ track: ContentEntity; step: Step }>();
@@ -41,18 +40,6 @@ export function useAddToPlaylist(showToast: (content: { text: string }) => void)
 
   const sheets = state ? (
     <>
-      {state.step === "more" ? (
-        <Sheet title={state.track.title} onClose={close}>
-          <Pressable
-            role="button"
-            className="row min-h-16 gap-3 px-gutter active:opacity-55"
-            onPress={() => setState({ ...state, step: "pick" })}
-          >
-            <Icon as={ListPlus} />
-            <Text className="text-body text-foreground">加入歌单</Text>
-          </Pressable>
-        </Sheet>
-      ) : null}
       {state.step === "pick" ? (
         <PickSheet
           onClose={close}
@@ -70,7 +57,6 @@ export function useAddToPlaylist(showToast: (content: { text: string }) => void)
   ) : null;
 
   return {
-    more: (track: ContentEntity) => setState({ track, step: "more" }),
     add: (track: ContentEntity) => setState({ track, step: "pick" }),
     sheets,
   };

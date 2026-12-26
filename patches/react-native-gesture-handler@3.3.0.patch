@@ -1,0 +1,13 @@
+diff --git a/src/components/ReanimatedSwipeable/ReanimatedSwipeable.tsx b/src/components/ReanimatedSwipeable/ReanimatedSwipeable.tsx
+index b62da83d89c2ad3fbfb1969adc7f2bb3b105083a..f3bb718499ea699fca7f08df3cef2a9d0d8c71dd 100644
+--- a/src/components/ReanimatedSwipeable/ReanimatedSwipeable.tsx
++++ b/src/components/ReanimatedSwipeable/ReanimatedSwipeable.tsx
+@@ -606,6 +606,8 @@ const Swipeable = (props: SwipeableProps) => {
+         typeof dragOffsetFromRight,
+         typeof dragOffsetFromLeft,
+       ],
++      // 手指主要是上下移动时，让给外层列表滚动，不被左滑抢走
++      failOffsetY: [-10, 10],
+       simultaneousWith,
+       requireToFail,
+       block,
