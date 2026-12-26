@@ -3,6 +3,7 @@ import "@/global.css";
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
+import * as SystemUI from "expo-system-ui";
 import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaListener } from "react-native-safe-area-context";
@@ -17,7 +18,12 @@ import { useColors } from "@/theme/use-colors";
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
+  const colors = useColors();
   useEffect(restorePlugins, []);
+  // 窗口最底层的底色也跟主题走，否则转场的空隙里深色模式会闪白
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync(colors.background);
+  }, [colors.background]);
 
   return (
     // 把安全区数值交给 Uniwind，pt-safe、pb-safe 这类类名才会生效
@@ -29,7 +35,15 @@ export default function RootLayout() {
         <AnimatedSplashOverlay />
         {/* 左滑手势要求根部有这个容器 */}
         <GestureHandlerRootView className="flex-1">
-          <Stack screenOptions={{ headerShown: false }}>
+          {/* 二级页面统一从右侧滑入，返回时反向滑出；播放页在下面单独设为从底部。
+              页面底色跟主题走，转场中不会露出白底 */}
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              animation: "ios_from_right",
+              contentStyle: { backgroundColor: colors.background },
+            }}
+          >
             {/* 透明弹层：打开和下拖关闭时，下面的页面都留在原地，不露底色 */}
             <Stack.Screen
               name="player"
