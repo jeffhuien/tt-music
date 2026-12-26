@@ -24,6 +24,7 @@ import { closeSwipeRow } from "@/components/swipe-row";
 import { showToast } from "@/components/toast";
 import { TrackRow } from "@/components/track-row";
 import { useUpdatePlaylist } from "@/components/update-playlist";
+import { LIST_WINDOW } from "@/lib/list-window";
 import { cn } from "@/lib/cn";
 import {
   addLocalPlaylist,
@@ -105,6 +106,7 @@ function LocalPlaylistScreen({ id }: { id: number }) {
           <Animated.FlatList
             data={playlist.tracks}
             keyExtractor={entityKey}
+            windowSize={LIST_WINDOW}
             contentContainerClassName="pb-safe"
             // 删掉一首后，下面的歌平滑上移
             itemLayoutAnimation={LinearTransition}
@@ -248,6 +250,7 @@ function PlaylistTracks({ provider, playlistRef, title }: TracksProps) {
       <FlatList
         data={items}
         keyExtractor={entityKey}
+        windowSize={LIST_WINDOW}
         contentContainerClassName="pb-safe"
         // 滚动时收回展开的行
         onScrollBeginDrag={closeSwipeRow}

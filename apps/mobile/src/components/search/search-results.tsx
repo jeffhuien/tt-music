@@ -9,6 +9,7 @@ import { PlaylistGrid, PlaylistGridSkeleton } from "@/components/playlist-grid";
 import { Skeleton } from "@/components/skeleton";
 import { closeSwipeRow } from "@/components/swipe-row";
 import { TrackRow } from "@/components/track-row";
+import { LIST_WINDOW } from "@/lib/list-window";
 import { entityKey, usePages } from "@/music/use-pages";
 import { playTrack, usePlayer } from "@/player/player";
 
@@ -70,6 +71,7 @@ export function SearchResults({ provider, kind, query }: SearchResultsProps) {
       <FlatList
         data={items}
         keyExtractor={entityKey}
+        windowSize={LIST_WINDOW}
         contentContainerClassName="pb-safe"
         // 滚动时收回展开的行
         onScrollBeginDrag={closeSwipeRow}

@@ -25,6 +25,7 @@ import { Sheet, SheetCancel } from "@/components/sheet";
 import { closeSwipeRow, SwipeRow } from "@/components/swipe-row";
 import { showToast } from "@/components/toast";
 import { useUpdatePlaylist } from "@/components/update-playlist";
+import { LIST_WINDOW } from "@/lib/list-window";
 import { cn } from "@/lib/cn";
 import { useImporters } from "@/music/importers";
 import {
@@ -138,6 +139,7 @@ export default function PlaylistsScreen() {
           <Animated.FlatList
             data={playlists}
             keyExtractor={(item) => String(item.id)}
+            windowSize={LIST_WINDOW}
             // 删掉一个后，下面的歌单平滑上移
             itemLayoutAnimation={LinearTransition}
             // 滚动时收回展开的行
