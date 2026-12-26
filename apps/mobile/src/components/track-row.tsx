@@ -1,8 +1,19 @@
 import type { ContentEntity } from "@repo/core";
+import { useEffect } from "react";
 import { Pressable, Text, View } from "react-native";
+import Animated, {
+  cancelAnimation,
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from "react-native-reanimated";
 
 import { cn } from "@/lib/cn";
 import { formatDuration } from "@/lib/format-duration";
+import { usePlayer } from "@/player/player";
 
 import { Cover } from "./cover";
 import { closeSwipeRow, SwipeRow } from "./swipe-row";
@@ -93,13 +104,43 @@ export function TrackRow({
   );
 }
 
-/** “正在播放”的三条竖线 */
+const BAR_MAX = 14;
+const BAR_MIN = 4;
+/** 三条竖线的起始高度和跳动周期（毫秒），错开后看起来不整齐划一 */
+const BARS = [
+  { from: 6, duration: 520 },
+  { from: BAR_MAX, duration: 440 },
+  { from: 8, duration: 600 },
+];
+
+/** “正在播放”的三条竖线：播放时上下跳动，暂停时停在当前高度 */
 function Bars() {
+  const { playing } = usePlayer();
   return (
     <View className="h-3.5 w-4 flex-row items-end gap-0.5">
-      <View className="h-2/5 flex-1 bg-primary" />
-      <View className="h-full flex-1 bg-primary" />
-      <View className="h-3/5 flex-1 bg-primary" />
+      {BARS.map((bar, i) => (
+        <Bar key={i} {...bar} playing={playing} />
+      ))}
     </View>
   );
+}
+
+function Bar({ from, duration, playing }: { from: number; duration: number; playing: boolean }) {
+  const reduced = useReducedMotion();
+  const height = useSharedValue(from);
+  const style = useAnimatedStyle(() => ({ height: height.get() }));
+
+  useEffect(() => {
+    if (!playing || reduced) {
+      cancelAnimation(height);
+      return;
+    }
+    const to = from > (BAR_MAX + BAR_MIN) / 2 ? BAR_MIN : BAR_MAX;
+    height.set(
+      withRepeat(withTiming(to, { duration, easing: Easing.inOut(Easing.ease) }), -1, true),
+    );
+    return () => cancelAnimation(height);
+  }, [playing, reduced, from, duration, height]);
+
+  return <Animated.View className="flex-1 bg-primary" style={style} />;
 }
