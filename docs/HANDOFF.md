@@ -186,6 +186,7 @@ pnpm exec oxfmt <改动的文件>        # 不要不带参数运行，会格式�
 - 代码注释和提交说明用中文，只写原因，不复述代码。
 - 尺寸和颜色用 `global.css` 里的变量，不写死颜色。点击范围不小于 48，图标可以更小，用 `hitSlop` 补足。
 - 平台差异用 `.native.ts` 和 `.ts` 两个文件区分，参考 `lib/local-storage`。
+- 短暂提示一律调用 `components/toast.tsx` 的 `showToast()`。全局只有一个，在根布局，所有页面位置相同；高度由 `BOTTOM` 决定，要高过标签栏、迷你播放栏和播放页进度条。
 - 加依赖用 `npx expo install`，版本要匹配 SDK 58。
 - 不要手改 `android/` 和 `ios/`，它们是生成的。
 

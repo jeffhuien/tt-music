@@ -9,7 +9,7 @@ import { Icon } from "@/components/icon";
 import { NavBar } from "@/components/nav-bar";
 import { Screen } from "@/components/screen";
 import { Sheet, SheetCancel } from "@/components/sheet";
-import { Toast, useToast } from "@/components/toast";
+import { showToast } from "@/components/toast";
 import { formatSize } from "@/lib/format-size";
 import { cacheSize } from "@/player/audio-cache";
 import { clearAudioCache, setQuality, usePlayer } from "@/player/player";
@@ -28,7 +28,6 @@ const VERSION = Constants.expoConfig?.version ?? "未知";
 
 export default function SettingsScreen() {
   const { wanted } = usePlayer();
-  const { toast, showToast } = useToast();
 
   return (
     <Screen className="pt-safe">
@@ -62,14 +61,9 @@ export default function SettingsScreen() {
         <CacheRow />
 
         <Group title="关于" />
-        {updateSupported ? (
-          <VersionRow showToast={showToast} />
-        ) : (
-          <InfoRow label="版本" value={VERSION} />
-        )}
+        {updateSupported ? <VersionRow /> : <InfoRow label="版本" value={VERSION} />}
         <InfoRow label="插件规范" value="澜音 v3" />
       </ScrollView>
-      <Toast toast={toast} />
     </Screen>
   );
 }
@@ -95,7 +89,7 @@ function InfoRow({ label, value }: { label: string; value: string }) {
 }
 
 /** 当前版本，点一下检查更新 */
-function VersionRow({ showToast }: { showToast: (content: { text: string }) => void }) {
+function VersionRow() {
   const { available } = useAppUpdate();
   const [checking, setChecking] = useState(false);
 
