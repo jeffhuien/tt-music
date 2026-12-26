@@ -94,6 +94,8 @@ export function PlayerBackdrop({
             <CoverFadeLayer
               key={`${layer.top}/${layer.bottom}`}
               color={layer.bottom}
+              width={width}
+              height={imageHeight}
               fadeIn={i > 0}
             />
           ))}
@@ -133,8 +135,22 @@ function BackgroundLayer({
   );
 }
 
-/** 封面下半段渐渐盖上背景的下半色，封面的下沿就看不出来了 */
-function CoverFadeLayer({ color, fadeIn }: { color: string; fadeIn: boolean }) {
+/**
+ * 封面下半段渐渐盖上背景的下半色，封面的下沿就看不出来了。
+ * 封面的高度会变（先只量出页面顶部，再量出封面页），Svg 的 "100%" 不会跟着重画，渐变就停在最初的高度；
+ * 所以这里给 Svg 明确的宽高。
+ */
+function CoverFadeLayer({
+  color,
+  width,
+  height,
+  fadeIn,
+}: {
+  color: string;
+  width: number;
+  height: number;
+  fadeIn: boolean;
+}) {
   const id = useId().replace(/\W/g, "");
   return (
     <Animated.View
@@ -142,7 +158,7 @@ function CoverFadeLayer({ color, fadeIn }: { color: string; fadeIn: boolean }) {
       className="fill"
       entering={fadeIn ? FadeIn.duration(BLEND_DURATION) : undefined}
     >
-      <Svg width="100%" height="100%">
+      <Svg width={width} height={height}>
         <Defs>
           <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
             <Stop offset="0.5" stopColor={color} stopOpacity={0} />

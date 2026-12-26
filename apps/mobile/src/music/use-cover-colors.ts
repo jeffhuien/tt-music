@@ -7,18 +7,26 @@ const cache = new Map<string, CoverColors>();
 /** 正在算的，同一张封面只算一次 */
 const pending = new Map<string, Promise<CoverColors>>();
 
+/** 取色最多等这么久，超时当作失败，背景回到默认色，不一直停在上一首的颜色上 */
+const TIMEOUT = 8000;
+
 function loadCoverColors(url: string) {
   const cached = cache.get(url);
   if (cached) return Promise.resolve(cached);
   let task = pending.get(url);
   if (!task) {
-    // 几张小图，算起来很快，不随页面卸载取消，免得别处等着的人拿不到结果
-    task = readCoverColors(url, new AbortController().signal)
+    // 几张小图，算起来很快，不随页面卸载取消，免得别处等着的人拿不到结果；只在超时时取消
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), TIMEOUT);
+    task = readCoverColors(url, controller.signal)
       .then((result) => {
         cache.set(url, result);
         return result;
       })
-      .finally(() => pending.delete(url));
+      .finally(() => {
+        clearTimeout(timer);
+        pending.delete(url);
+      });
     pending.set(url, task);
   }
   return task;
@@ -40,7 +48,8 @@ export function useCoverColors(url: string | undefined): CoverColors | null {
   if (cached && cached !== shown) setShown(cached);
 
   useEffect(() => {
-    if (!url || cache.has(url)) return;
+    if (!url) return;
+    // 缓存里有也要走一遍：渲染之后、副作用执行之前预算刚好算完时，不会再有别的通知，漏掉就一直停在上一首的颜色
     let stale = false;
     loadCoverColors(url).then(
       (result) => {
