@@ -1,15 +1,15 @@
 import "@/global.css";
 
+import { isRunningInExpoGo } from "expo";
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
 import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { SafeAreaListener } from "react-native-safe-area-context";
+import { initialWindowMetrics, SafeAreaListener } from "react-native-safe-area-context";
 import { Uniwind, useUniwind } from "uniwind";
 
-import { AnimatedSplashOverlay } from "@/components/animated-icon";
 import { ToastHost } from "@/components/toast";
 import { UpdatePrompt } from "@/components/update-sheet";
 import { restorePlugins } from "@/plugins/plugins";
@@ -17,11 +17,21 @@ import { restorePlugins } from "@/plugins/plugins";
 import "@/theme/accent";
 import { useColors } from "@/theme/use-colors";
 
-SplashScreen.preventAutoHideAsync();
+// 安卓收起启动图时默认有 400 毫秒淡出，这里关掉。Expo Go 不支持这个设置，调用会报警告
+if (!isRunningInExpoGo()) SplashScreen.setOptions({ duration: 0 });
+
+// 第一帧就要有安全区数值，等下面的 SafeAreaListener 通知会晚一步，骨架屏会先顶到状态栏里
+if (initialWindowMetrics) Uniwind.updateInsets(initialWindowMetrics.insets);
 
 export default function RootLayout() {
   const colors = useColors();
-  useEffect(restorePlugins, []);
+  // 加载插件会占住 JS 线程，要等首页第一帧（骨架屏）画好、启动图收起后再开始，否则两者都会被它拖慢
+  useEffect(() => {
+    requestAnimationFrame(() => {
+      SplashScreen.hide();
+      restorePlugins();
+    });
+  }, []);
   // 窗口最底层的底色也跟主题走，否则转场的空隙里深色模式会闪白
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(colors.background);
@@ -34,7 +44,6 @@ export default function RootLayout() {
         {/* 图标颜色跟随深浅色。不设的话打包后一直是白色，浅色背景上看不见 */}
         {/* oxlint-disable-next-line react/style-prop-object -- 这里的 style 是样式名，不是样式对象 */}
         <StatusBar style="auto" />
-        <AnimatedSplashOverlay />
         {/* 左滑手势要求根部有这个容器 */}
         <GestureHandlerRootView className="flex-1">
           {/* 二级页面统一从右侧滑入，返回时反向滑出；播放页在下面单独设为从底部。

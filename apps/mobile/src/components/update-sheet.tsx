@@ -14,7 +14,7 @@ import {
 import { Button } from "./button";
 import { Sheet, SheetCancel } from "./sheet";
 
-/** 等启动动画和首页先出来，再检查更新 */
+/** 等首页先出来，再检查更新 */
 const START_DELAY = 3000;
 
 /** 放在根布局：启动后检查更新，有新版时弹出。设置页也通过它显示更新弹层 */
