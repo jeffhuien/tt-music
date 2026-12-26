@@ -94,8 +94,9 @@ function knownDuration(track: ContentEntity | undefined) {
 function update(changes: Partial<State>) {
   state = { ...state, ...changes };
   if (changes.queue || changes.index !== undefined) scheduleSave();
-  if (changes.playing === false) rememberPosition();
   for (const listener of listeners) listener();
+  // 同步写存储会卡住 JS 线程，等界面刷新、暂停生效之后再写
+  if (changes.playing === false) setTimeout(rememberPosition, 0);
 }
 
 function updateProgress(position: number, duration?: number) {
@@ -282,8 +283,10 @@ function onStatus(status: AudioStatus) {
     if (source.opened < 1) return void open(status.currentTime);
     return onFinish();
   }
-  // 在锁屏上暂停、拔掉耳机、被电话打断
-  if (status.playing !== state.playing) update({ playing: status.playing });
+  // 在锁屏上暂停、拔掉耳机、被电话打断。刚点过播放/暂停时，原生报的是上一次点击的结果，
+  // 不能拿来覆盖；之后每 0.5 秒的状态会把真实情况补回来
+  const settled = Date.now() - toggledAt > STATUS_LAG;
+  if (settled && status.playing !== state.playing) update({ playing: status.playing });
   // 没下完时播放器估算的总时长不准
   updateProgress(status.currentTime, source.opened < 1 ? undefined : status.duration);
 }
@@ -465,15 +468,20 @@ function start(index: number) {
   goTo(index);
 }
 
+/** 点击播放/暂停后，原生的状态更新有延迟，这段时间内的状态不可信（毫秒） */
+const STATUS_LAG = 500;
+let toggledAt = 0;
+
 export function toggle() {
+  toggledAt = Date.now();
   const playing = !state.playing;
-  update({ playing });
+  // 先让声音停下或响起，再更新界面（更新时会写存储，较慢）
   if (source?.opened) {
     if (playing) getAudio().play();
     else getAudio().pause();
-  } else if (playing && !state.loading) {
-    retry();
   }
+  update({ playing });
+  if (!source?.opened && playing && !state.loading) retry();
 }
 
 export function next() {
