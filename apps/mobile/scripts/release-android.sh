@@ -53,6 +53,8 @@ verify() {
 upload() {
   local sum=$1 size got part=$NAME.${1:0:12}.part
   size=$(stat -c %s "$APK")
+  # 上次已经传完，只是后面的步骤没成功
+  if remote "cd $REMOTE_DIR && echo '$sum  $NAME' | sha256sum -c --status 2>/dev/null" < /dev/null; then return; fi
   for _ in {1..20}; do
     got=$(remote "stat -c %s $REMOTE_DIR/$part 2>/dev/null || echo 0" < /dev/null | tr -d '\r') || { sleep 5; continue; }
     [ "$got" -lt "$size" ] || break
@@ -106,12 +108,13 @@ print(json.dumps(info, ensure_ascii=False, indent=2))' "$@")
 
   upload "$sum"
 
-  # 先确认安装包能从外网完整下载，再更新 latest.json，避免用户看到新版本却下载不了
-  [ "$(curl -fsS --retry 3 "${URL%/*}/$NAME" | sha256sum | cut -d' ' -f1)" = "$sum" ] ||
+  # 先确认安装包能从公网地址完整下载，再更新 latest.json，避免用户看到新版本却下载不了。
+  # 在服务器上请求，同样会经过 Cloudflare；本机到 Cloudflare 的线路太慢
+  [ "$(remote "curl -fsS --retry 3 -m 120 ${URL%/*}/$NAME | sha256sum" < /dev/null | cut -d' ' -f1)" = "$sum" ] ||
     die "从 ${URL%/*}/$NAME 下载到的文件不对，latest.json 没有更新"
 
   remote "set -e; cd $REMOTE_DIR; cat > latest.json.tmp; chmod 644 latest.json.tmp; mv latest.json.tmp latest.json" <<< "$json"
-  [ "$(curl -fsS --retry 3 "$URL")" = "$json" ] || die "$URL 的内容不是刚发布的版本，请检查"
+  [ "$(curl -fsS --retry 3 -m 30 "$URL")" = "$json" ] || die "$URL 的内容不是刚发布的版本，请检查"
   echo "已发布 $VERSION（$CODE）：$URL"
 }
 
