@@ -24,7 +24,7 @@ export type SwipeAction = {
 };
 
 type SwipeRowProps = {
-  /** 向左滑动后露出的按钮，上下叠放（一个时占满行高）：第一个在最下面。叠放是为了只露出一列宽，行里的名字才看得见 */
+  /** 向左滑动后露出的按钮，上下叠放（一个时占满行高）：第一个在最下面；宽度按文字，最窄 64。叠放是为了只露出一列宽，行里的名字才看得见 */
   actions: SwipeAction[];
   children: ReactNode;
 };
@@ -58,13 +58,13 @@ export function SwipeRow({ actions, children }: SwipeRowProps) {
           if (opened === ref.current) opened = undefined;
         }}
         renderRightActions={() => (
-          <View className="w-16 flex-col-reverse">
+          <View className="min-w-16 flex-col-reverse">
             {actions.map(({ label, danger, onPress }) => (
               <Pressable
                 key={label}
                 role="button"
                 className={cn(
-                  "flex-1 center active:opacity-55",
+                  "flex-1 center px-3 active:opacity-55",
                   danger ? "bg-destructive" : "bg-primary",
                 )}
                 onPress={onPress}

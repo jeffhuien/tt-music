@@ -1190,19 +1190,35 @@ button:disabled {
   background: var(--background);
   transition: transform 0.2s ease;
 }
+.swipe {
+  --swipe-w: 64px;
+}
 .swipe-action {
   position: absolute;
   top: 0;
   right: 0;
   bottom: 0;
-  width: 64px;
+  width: var(--swipe-w);
   background: var(--destructive);
   color: var(--background);
   font-size: var(--text-body);
   font-weight: 600;
 }
 body[data-current="swipe"] .swipe .row {
-  transform: translateX(-64px);
+  transform: translateX(calc(-1 * var(--swipe-w)));
+}
+
+/* 歌曲行：左滑露出「加入歌单」（主题色），本地歌单里再多一个「删除」，上下叠放（加入歌单在上）。按钮按文字宽度，4 个字是 88px */
+.swipe.song {
+  --swipe-w: 88px;
+}
+.swipe.song .swipe-action.add {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.swipe.song.two .swipe-action.add {
+  top: 0;
+  bottom: 50%;
 }
 
 /* 歌单列表：行高 80，左滑可露出两个按钮，上下叠放（更新在上，删除在下），这样只露出 64px，歌单名还看得见 */

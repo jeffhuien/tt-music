@@ -7,6 +7,7 @@ import { Button } from "@/components/button";
 import { LoadMore } from "@/components/load-more";
 import { PlaylistGrid, PlaylistGridSkeleton } from "@/components/playlist-grid";
 import { Skeleton } from "@/components/skeleton";
+import { closeSwipeRow } from "@/components/swipe-row";
 import { Toast, useToast } from "@/components/toast";
 import { TrackRow } from "@/components/track-row";
 import { entityKey, usePages } from "@/music/use-pages";
@@ -72,13 +73,15 @@ export function SearchResults({ provider, kind, query }: SearchResultsProps) {
         data={items}
         keyExtractor={entityKey}
         contentContainerClassName="pb-safe"
+        // 滚动时收回展开的行
+        onScrollBeginDrag={closeSwipeRow}
         renderItem={({ item }) => (
           <TrackRow
             track={item}
             current={track !== undefined && entityKey(track) === entityKey(item)}
             showSource={item.ref.providerId !== provider.id}
             onPress={() => playTrack(item)}
-            onMore={() => addTo.more(item)}
+            onAddToPlaylist={() => addTo.add(item)}
           />
         )}
         {...listProps}

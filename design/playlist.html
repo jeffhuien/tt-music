@@ -111,8 +111,14 @@
               ><span class="time">4:08</span></span
             >
           </button>
-          <!-- 本地歌单的歌曲可以向左滑动，露出「删除」；同一时间只展开一行，点「删除」直接删掉 -->
-          <div class="swipe">
+          <!-- 歌曲行都可以向左滑动：本地歌单露出「加入歌单」和「删除」（上下叠放），其他列表只露出「加入歌单」；同一时间只展开一行，点「删除」直接删掉 -->
+          <div class="swipe song two">
+            <button
+              class="swipe-action add"
+              data-state="local delete imported update updating swipe"
+            >
+              加入歌单
+            </button>
             <button
               class="swipe-action"
               data-state="local delete imported update updating swipe"
@@ -128,6 +134,20 @@
               ><span class="end"
                 ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
                 ><span class="time">3:42</span></span
+              >
+            </button>
+          </div>
+          <!-- 在线歌单、排行榜：歌曲行也能左滑，只露出「加入歌单」 -->
+          <div class="swipe song" data-state="default added chart">
+            <button class="swipe-action add">加入歌单</button>
+            <button class="row" data-track aria-current="false">
+              <img class="cover" src="assets/covers/08.svg" alt="" loading="lazy" /><span
+                class="main"
+                ><span class="name clip">海边的信号灯</span
+                ><span class="sub clip">北野 · 回信</span></span
+              ><span class="end"
+                ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
+                ><span class="time">3:36</span></span
               >
             </button>
           </div>
