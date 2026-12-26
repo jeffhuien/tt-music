@@ -69,7 +69,12 @@ export default function SettingsScreen() {
         )}
         <InfoRow label="插件规范" value="澜音 v3" />
       </ScrollView>
-      <Toast toast={toast} />
+      {/* 抬到系统手势条上方 */}
+      <View pointerEvents="none" className="absolute inset-x-0 bottom-0 pb-safe">
+        <View className="h-14">
+          <Toast toast={toast} />
+        </View>
+      </View>
     </Screen>
   );
 }
