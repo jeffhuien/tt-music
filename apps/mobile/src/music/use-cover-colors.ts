@@ -2,32 +2,58 @@ import { useEffect, useState } from "react";
 
 import { type CoverColors, readCoverColors } from "./cover-colors";
 
-/** 算过的封面颜色，按封面地址记住。迷你播放栏提前算好，打开播放页的第一帧就有颜色可用 */
+/** 算过的封面颜色，按封面地址记住。迷你播放栏、播放页和前后两首的预算都用它 */
 const cache = new Map<string, CoverColors>();
+/** 正在算的，同一张封面只算一次 */
+const pending = new Map<string, Promise<CoverColors>>();
+
+function loadCoverColors(url: string) {
+  const cached = cache.get(url);
+  if (cached) return Promise.resolve(cached);
+  let task = pending.get(url);
+  if (!task) {
+    // 几张小图，算起来很快，不随页面卸载取消，免得别处等着的人拿不到结果
+    task = readCoverColors(url, new AbortController().signal)
+      .then((result) => {
+        cache.set(url, result);
+        return result;
+      })
+      .finally(() => pending.delete(url));
+    pending.set(url, task);
+  }
+  return task;
+}
+
+/** 提前算好封面颜色放进缓存，切到这首歌时直接用。失败不用管，真切过去时会再算一次 */
+export function preloadCoverColors(url: string | undefined) {
+  if (url) loadCoverColors(url).catch(() => {});
+}
 
 /**
  * 封面的上下两色。没有封面或取色失败时是 null。
- * 换歌后新颜色还没算出来时，先保持上一首的颜色，算出来再换，背景才能平滑过渡。
+ * 换歌后新颜色还没算出来时，先保持上一首的颜色，算出来再换，背景才能从旧颜色直接过渡到新颜色。
  */
 export function useCoverColors(url: string | undefined): CoverColors | null {
-  const [colors, setColors] = useState<CoverColors | null>(null);
+  // 最近一次用过的颜色，新颜色没算好时顶替
+  const [shown, setShown] = useState<CoverColors | null>(null);
   const cached = url ? cache.get(url) : undefined;
+  if (cached && cached !== shown) setShown(cached);
 
   useEffect(() => {
     if (!url || cache.has(url)) return;
-    const controller = new AbortController();
-    readCoverColors(url, controller.signal).then(
+    let stale = false;
+    loadCoverColors(url).then(
       (result) => {
-        if (controller.signal.aborted) return;
-        cache.set(url, result);
-        setColors(result);
+        if (!stale) setShown(result);
       },
       () => {
-        if (!controller.signal.aborted) setColors(null);
+        if (!stale) setShown(null);
       },
     );
-    return () => controller.abort();
+    return () => {
+      stale = true;
+    };
   }, [url]);
 
-  return url ? (cached ?? colors) : null;
+  return url ? (cached ?? shown) : null;
 }

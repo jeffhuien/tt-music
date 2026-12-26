@@ -324,6 +324,19 @@ function neighbor(step: 1 | -1) {
   return step === 1 ? (index + 1) % queue.length : Math.max(0, index - 1);
 }
 
+/** 上一首和下一首，只看不动，用来提前取封面颜色。随机播放时下一首还没排好就不算 */
+export function neighborTracks({ queue, index, mode }: Pick<State, "queue" | "index" | "mode">) {
+  if (queue.length === 0) return [];
+  if (mode === "shuffle") {
+    const current = entityKey(queue[index]);
+    return [-1, 1].flatMap((step) => {
+      const key = shuffled.peek(current, step as 1 | -1);
+      return queue.filter((item) => entityKey(item) === key);
+    });
+  }
+  return [queue[Math.max(0, index - 1)], queue[(index + 1) % queue.length]];
+}
+
 /** 播放器打不开音频 */
 async function onPlaybackError() {
   const track = currentTrack();

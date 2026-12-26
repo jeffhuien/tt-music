@@ -10,7 +10,7 @@ import { useColors } from "@/theme/use-colors";
 /** 封面最高是页面宽度的多少倍。比这再高就不拉伸了，封面下面留出背景色，免得封面左右裁得太多 */
 const COVER_MAX_RATIO = 1.15;
 /** 换颜色时新背景淡入多久 */
-const BLEND_DURATION = 600;
+const BLEND_DURATION = 300;
 
 type Gradient = Pick<CoverColors, "top" | "bottom">;
 
@@ -87,7 +87,7 @@ export function PlayerBackdrop({
             source={url}
             style={StyleSheet.absoluteFill}
             contentFit="cover"
-            transition={400}
+            transition={BLEND_DURATION}
             accessible={false}
           />
           {layers.map((layer, i) => (
