@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react-native";
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { Text, View } from "react-native";
 import Animated, {
   FadeInDown,
@@ -17,6 +17,11 @@ import Animated, {
 import { Icon } from "./icon";
 
 const DURATION = 1500;
+/**
+ * 提示底边到系统手势条的距离，所有页面都一样。
+ * 这是能同时避开标签栏、迷你播放栏和播放页进度条的最低位置，这些地方变高时要跟着改
+ */
+const BOTTOM = 152;
 
 /** 原地缩小并淡出。不移动，免得压到旁边的内容 */
 const shrinkAway = new Keyframe({
@@ -27,41 +32,55 @@ const shrinkAway = new Keyframe({
 type ToastContent = { text: string; icon?: LucideIcon };
 type ToastState = ToastContent & { id: number };
 
+// 全局只有一个提示，在任何地方都能调用 showToast，切换页面时也不会消失
+let current: ToastState | undefined;
+let timer: ReturnType<typeof setTimeout> | undefined;
+const listeners = new Set<() => void>();
+
+function update(next: ToastState | undefined) {
+  current = next;
+  for (const listener of listeners) listener();
+}
+
 /** 短暂提示。显示期间再次调用时换成新内容，重新计时 */
-export function useToast() {
-  const [toast, setToast] = useState<ToastState>();
+export function showToast(content: ToastContent) {
+  clearTimeout(timer);
+  timer = setTimeout(() => update(undefined), DURATION);
+  update({ ...content, id: (current?.id ?? 0) + 1 });
+}
 
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(undefined), DURATION);
-    return () => clearTimeout(timer);
-  }, [toast]);
-
-  return {
-    toast,
-    showToast: (content: ToastContent) =>
-      setToast((previous) => ({ ...content, id: (previous?.id ?? 0) + 1 })),
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
   };
 }
 
-/** 浮在父元素底部居中，不影响布局，也不挡点击 */
-export function Toast({ toast }: { toast: ToastState | undefined }) {
+/** 显示提示的地方，只在根布局放一个。不影响布局，也不挡点击 */
+export function ToastHost() {
+  const toast = useSyncExternalStore(
+    subscribe,
+    () => current,
+    () => undefined,
+  );
   return (
-    <View
-      pointerEvents="none"
-      accessibilityLiveRegion="polite"
-      // 高度固定：否则内容移除时高度变成 0，正在消失的气泡会往下跳
-      className="absolute inset-x-0 bottom-2 h-12 items-center justify-end"
-    >
-      {toast ? (
-        // 从下方弹起
-        <Animated.View
-          entering={FadeInDown.springify().damping(16).stiffness(260)}
-          exiting={shrinkAway.duration(200)}
-        >
-          <Bubble {...toast} />
-        </Animated.View>
-      ) : null}
+    <View pointerEvents="none" className="absolute inset-x-0 bottom-0 pb-safe">
+      <View
+        accessibilityLiveRegion="polite"
+        // 高度固定：否则内容移除时高度变成 0，正在消失的气泡会往下跳
+        className="h-12 items-center justify-end"
+        style={{ marginBottom: BOTTOM }}
+      >
+        {toast ? (
+          // 从下方弹起
+          <Animated.View
+            entering={FadeInDown.springify().damping(16).stiffness(260)}
+            exiting={shrinkAway.duration(200)}
+          >
+            <Bubble {...toast} />
+          </Animated.View>
+        ) : null}
+      </View>
     </View>
   );
 }
