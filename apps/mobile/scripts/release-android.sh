@@ -54,7 +54,7 @@ upload() {
   local sum=$1 size got part=$NAME.${1:0:12}.part
   size=$(stat -c %s "$APK")
   # 上次已经传完，只是后面的步骤没成功
-  if remote "cd $REMOTE_DIR && echo '$sum  $NAME' | sha256sum -c --status 2>/dev/null" < /dev/null; then return; fi
+  if remote "cd $REMOTE_DIR && echo '$sum  $NAME' | sha256sum -c --status >/dev/null 2>&1" < /dev/null; then return; fi
   for _ in {1..20}; do
     got=$(remote "stat -c %s $REMOTE_DIR/$part 2>/dev/null || echo 0" < /dev/null | tr -d '\r') || { sleep 5; continue; }
     [ "$got" -lt "$size" ] || break
