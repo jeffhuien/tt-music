@@ -778,22 +778,23 @@ button:disabled {
 }
 
 /* ---------- 播放页 ---------- */
+/* 歌词页顶部：歌名、歌手两行居中，各占一行，过长省略 */
 .song {
   flex: none;
-  display: flex;
-  align-items: center;
-  gap: 14px;
   padding: 4px 28px 12px;
-}
-.song .cover {
-  width: 64px;
-  height: 64px;
-  flex: none;
+  text-align: center;
 }
 .song h1 {
-  font-size: var(--text-heading);
-  font-weight: 700;
-  line-height: 28px;
+  font-size: 18px;
+  line-height: 25px;
+  font-weight: 600;
+}
+.lyrics-box {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
 }
 .lyrics {
   flex: 1;
@@ -828,25 +829,138 @@ button:disabled {
 .lyrics p.on {
   color: var(--primary);
 }
-.nolyric {
+.lyrics p.aim {
+  color: var(--foreground);
+}
+/* 手动滑动时出现在焦点位置（36%）那一行：通栏半透明高亮条，高度是一行（34px + 上下各 8px 内边距） */
+.lyrics-seek {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 36%;
+  height: 50px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--foreground) 10%, transparent);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+  animation: lyric-seek-in 0.15s;
+}
+.lyrics-seek[hidden] {
+  display: none;
+}
+.lyrics-seek .icon {
+  width: 16px;
+  height: 16px;
+}
+/* 歌词页右下角的字号按钮 */
+.lyrics-size {
+  position: absolute;
+  right: 8px;
+  bottom: 4px;
+  width: 44px;
+  height: 44px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+/* 三档字号，翻译行按同样的比例变 */
+.lyrics[data-size="small"] p {
+  font-size: 20px;
+  line-height: 28px;
+}
+.lyrics[data-size="large"] p {
+  font-size: 28px;
+  line-height: 40px;
+}
+@keyframes lyric-seek-in {
+  from {
+    opacity: 0;
+  }
+}
+/* 封面页：封面、歌名、固定两行歌词 */
+.page-cover {
   flex: 1;
   min-height: 0;
   padding: 0 28px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 16px;
 }
-.nolyric .cover {
-  flex: 0 1 334px;
+.cover-btn {
+  flex: 1 1 0;
   min-height: 0;
+  max-width: 100%;
+  padding: 8px 0;
+}
+.cover-btn .cover {
+  height: 100%;
   width: auto;
   max-width: 100%;
-  border-radius: 12px;
+  aspect-ratio: 1;
+  border-radius: 16px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28);
 }
-.nolyric > div {
+.page-cover .meta {
   flex: none;
+  padding: 16px 0 12px;
+  text-align: center;
+}
+.page-cover h1 {
+  font-size: 18px;
+  line-height: 25px;
+  font-weight: 600;
+}
+/* 两行的高度固定，没有歌词时也占着位置 */
+.cover-lyrics {
+  flex: none;
+  height: 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+}
+.cover-lyrics p {
+  height: 24px;
+  line-height: 24px;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: lyric-seek-in 0.25s;
+}
+.cover-lyrics p.on {
+  color: var(--primary);
+  font-weight: 600;
+}
+.empty-lyrics {
+  flex: 1;
+  margin-top: 32px;
+  text-align: center;
+}
+.dots {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 0;
+}
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--track);
+  transition:
+    width 0.25s,
+    background-color 0.25s;
+}
+.dot[aria-selected="true"] {
+  width: 16px;
+  background: var(--primary);
 }
 .notice {
   flex: none;
@@ -1055,4 +1169,90 @@ button:disabled {
 }
 .accents [aria-checked="true"] i {
   outline-color: var(--c);
+}
+
+/* 向左滑动露出操作按钮的一行：按钮在下层，行盖在上面。swipe 状态下展示展开的样子。
+   按钮从左到右排开，高度和行一致，每个宽 56px；图标在上、文字在下；破坏性的「删除」放最右 */
+.swipe {
+  --n: 1;
+  --swipe-w: calc(56px * var(--n));
+  position: relative;
+  overflow: hidden;
+  background: var(--background);
+  max-height: 64px;
+  transition:
+    max-height 0.2s ease,
+    opacity 0.2s ease;
+}
+.swipe.two {
+  --n: 2;
+}
+.swipe.tall {
+  max-height: 80px;
+}
+.swipe.removed {
+  max-height: 0;
+  opacity: 0;
+}
+.swipe .row {
+  position: relative;
+  background: var(--background);
+  transition: transform 0.2s ease;
+}
+.swipe-actions {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+}
+.swipe-action {
+  width: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: var(--text-label);
+  font-weight: 600;
+}
+.swipe-action.danger {
+  background: var(--destructive);
+  color: var(--background);
+}
+.swipe-action .icon {
+  width: 20px;
+  height: 20px;
+}
+body[data-current="swipe"] .swipe .row {
+  transform: translateX(calc(-1 * var(--swipe-w)));
+}
+/* 编辑模式：每行左侧的勾选框，底部的删除栏 */
+.pick {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--input);
+  border-radius: 50%;
+}
+.pick[aria-checked="true"] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.pick .icon {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3;
+}
+.editbar {
+  flex: none;
+  display: flex;
+  padding: 12px var(--gutter);
+  border-top: 1px solid var(--border);
+  background: var(--background);
 }

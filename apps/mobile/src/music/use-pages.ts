@@ -73,5 +73,28 @@ export function usePages(
     }
   }
 
-  return { state, retry, loadMore };
+  /** 把剩下的页都加载完，返回全部内容。中途离开页面返回 undefined，失败时抛出错误 */
+  async function loadAll() {
+    if (state.status !== "ready" || state.more === "loading") return undefined;
+    const { signal } = controller.current;
+    let list: List = state;
+    try {
+      while (list.cursor) {
+        // 加载期间 more 保持 loading，避免滚动到底部时重复请求
+        const next = await load(list, signal);
+        if (next.status !== "ready") break;
+        list = next;
+        setState({ ...next, more: "loading" });
+      }
+    } catch (error) {
+      if (signal.aborted) return undefined;
+      setState({ status: "ready", more: "error", ...list });
+      throw error;
+    }
+    if (signal.aborted) return undefined;
+    setState({ status: "ready", more: "idle", ...list });
+    return list.items;
+  }
+
+  return { state, retry, loadMore, loadAll };
 }

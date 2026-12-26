@@ -1,11 +1,14 @@
 import type { ContentEntity, Provider } from "@repo/core";
 import { FlatList, View } from "react-native";
 
+import { useAddToPlaylist } from "@/components/add-to-playlist";
 import { Blank } from "@/components/blank";
 import { Button } from "@/components/button";
 import { LoadMore } from "@/components/load-more";
 import { PlaylistGrid, PlaylistGridSkeleton } from "@/components/playlist-grid";
 import { Skeleton } from "@/components/skeleton";
+import { closeSwipeRow } from "@/components/swipe-row";
+import { Toast, useToast } from "@/components/toast";
 import { TrackRow } from "@/components/track-row";
 import { entityKey, usePages } from "@/music/use-pages";
 import { playTrack, usePlayer } from "@/player/player";
@@ -24,6 +27,8 @@ export function SearchResults({ provider, kind, query }: SearchResultsProps) {
   );
 
   const { track } = usePlayer();
+  const { toast, showToast } = useToast();
+  const addTo = useAddToPlaylist(showToast);
 
   if (state.status === "loading") return <SearchSkeleton kind={kind} />;
 
@@ -63,20 +68,27 @@ export function SearchResults({ provider, kind, query }: SearchResultsProps) {
   }
 
   return (
-    <FlatList
-      data={items}
-      keyExtractor={entityKey}
-      contentContainerClassName="pb-safe"
-      renderItem={({ item }) => (
-        <TrackRow
-          track={item}
-          current={track !== undefined && entityKey(track) === entityKey(item)}
-          showSource={item.ref.providerId !== provider.id}
-          onPress={() => playTrack(item)}
-        />
-      )}
-      {...listProps}
-    />
+    <View className="flex-1">
+      <FlatList
+        data={items}
+        keyExtractor={entityKey}
+        contentContainerClassName="pb-safe"
+        // 滚动时收回展开的行
+        onScrollBeginDrag={closeSwipeRow}
+        renderItem={({ item }) => (
+          <TrackRow
+            track={item}
+            current={track !== undefined && entityKey(track) === entityKey(item)}
+            showSource={item.ref.providerId !== provider.id}
+            onPress={() => playTrack(item)}
+            onAddToPlaylist={() => addTo.add(item)}
+          />
+        )}
+        {...listProps}
+      />
+      <Toast toast={toast} />
+      {addTo.sheets}
+    </View>
   );
 }
 

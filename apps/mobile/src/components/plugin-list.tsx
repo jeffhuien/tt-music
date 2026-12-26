@@ -1,9 +1,11 @@
+import { Link } from "expo-router";
 import CircleAlert from "lucide-react-native/icons/circle-alert";
 import Plus from "lucide-react-native/icons/plus";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { cn } from "@/lib/cn";
+import { downloadPlugin } from "@/plugins/download-plugin";
 import { pickPluginFile } from "@/plugins/pick-plugin-file";
 import {
   type InstalledPlugin,
@@ -13,27 +15,40 @@ import {
 } from "@/plugins/plugins";
 
 import { Icon } from "./icon";
+import { InstallPluginSheet } from "./install-plugin-sheet";
 import { Switch } from "./switch";
 
 /** 已安装的插件，以及安装入口 */
 export function PluginList() {
   const { plugins, errors, restoring } = usePlugins();
   const [installing, setInstalling] = useState(false);
+  const [choosing, setChoosing] = useState(false);
   const [error, setError] = useState<string>();
 
-  async function install() {
+  /** 取到插件内容后安装。期间显示“正在安装”，失败时显示原因 */
+  async function install(getSource: () => Promise<string>) {
+    setChoosing(false);
+    setError(undefined);
+    setInstalling(true);
+    // 安装会占用两三秒，先让“正在安装”显示出来
+    await new Promise((resolve) => setTimeout(resolve, 50));
     try {
-      const source = await pickPluginFile();
-      if (source === undefined) return;
-      setError(undefined);
-      setInstalling(true);
-      // 安装会占用两三秒，先让“正在安装”显示出来
-      await new Promise((resolve) => setTimeout(resolve, 50));
-      await installPlugin(source);
+      await installPlugin(await getSource());
     } catch (reason) {
       setError(`安装失败：${(reason as Error).message}`);
     } finally {
       setInstalling(false);
+    }
+  }
+
+  async function installFromFile() {
+    setChoosing(false);
+    setError(undefined);
+    try {
+      const source = await pickPluginFile();
+      if (source !== undefined) await install(async () => source);
+    } catch (reason) {
+      setError(`安装失败：${(reason as Error).message}`);
     }
   }
 
@@ -59,16 +74,24 @@ export function PluginList() {
         role="button"
         disabled={installing}
         className="row min-h-16 gap-3 px-gutter py-2 active:opacity-55"
-        onPress={install}
+        onPress={() => setChoosing(true)}
       >
         <View className="size-hit center rounded-control bg-muted">
           <Icon as={Plus} />
         </View>
         <View className="flex-1">
           <Text className="text-body text-foreground">{installing ? "正在安装…" : "安装插件"}</Text>
-          <Text className="text-sub text-muted-foreground">选择 .js 插件文件</Text>
+          <Text className="text-sub text-muted-foreground">从本地文件或链接导入插件</Text>
         </View>
       </Pressable>
+
+      {choosing ? (
+        <InstallPluginSheet
+          onClose={() => setChoosing(false)}
+          onPickFile={installFromFile}
+          onInstallFromUrl={(url) => install(() => downloadPlugin(url))}
+        />
+      ) : null}
 
       {error ? (
         <View role="alert" className="mx-gutter mt-1 flex-row gap-2">
@@ -85,32 +108,39 @@ function PluginRow({ plugin, error }: { plugin: InstalledPlugin; error?: string 
   const failed = enabled && error;
 
   return (
-    <View className="row min-h-16 gap-3 px-gutter py-2">
-      <View className={cn("size-hit center rounded-control", enabled ? "bg-primary" : "bg-muted")}>
-        <Text
-          className={cn(
-            "text-heading",
-            enabled ? "text-primary-foreground" : "text-muted-foreground",
-          )}
-          aria-hidden
-        >
-          {[...name][0]}
-        </Text>
-      </View>
-      <View className="flex-1">
-        <Text
-          numberOfLines={1}
-          className={cn("text-body", enabled ? "text-foreground" : "text-muted-foreground")}
-        >
-          {name}
-        </Text>
-        <Text
-          numberOfLines={failed ? 3 : 1}
-          className={cn("text-sub", failed ? "text-destructive" : "text-muted-foreground")}
-        >
-          {failed || `${version} · ${enabled ? `${providerCount} 个音源` : "已停用"}`}
-        </Text>
-      </View>
+    <View className="row min-h-16 px-gutter">
+      {/* 点名称进入详情，开关单独响应 */}
+      <Link asChild href={{ pathname: "/plugin", params: { id } }}>
+        <Pressable role="link" className="row min-h-16 flex-1 gap-3 py-2 active:opacity-55">
+          <View
+            className={cn("size-hit center rounded-control", enabled ? "bg-primary" : "bg-muted")}
+          >
+            <Text
+              className={cn(
+                "text-heading",
+                enabled ? "text-primary-foreground" : "text-muted-foreground",
+              )}
+              aria-hidden
+            >
+              {[...name][0]}
+            </Text>
+          </View>
+          <View className="flex-1">
+            <Text
+              numberOfLines={1}
+              className={cn("text-body", enabled ? "text-foreground" : "text-muted-foreground")}
+            >
+              {name}
+            </Text>
+            <Text
+              numberOfLines={failed ? 3 : 1}
+              className={cn("text-sub", failed ? "text-destructive" : "text-muted-foreground")}
+            >
+              {failed || `${version} · ${enabled ? `${providerCount} 个音源` : "已停用"}`}
+            </Text>
+          </View>
+        </Pressable>
+      </Link>
       <Switch
         checked={enabled}
         aria-label={`启用 ${name}`}

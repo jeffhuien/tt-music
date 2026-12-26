@@ -14,7 +14,7 @@ import { getStorage } from "@/lib/local-storage";
 import { findProvider } from "@/music/providers";
 import { entityKey } from "@/music/use-pages";
 
-import { type Download, findCached, removeCached } from "./audio-cache";
+import { clearCache, type Download, findCached, removeCached } from "./audio-cache";
 import { fetchTrack } from "./fetch-track";
 import { modeAfter, type PlayMode, readMode, saveMode, ShuffleOrder } from "./play-mode";
 import { DEFAULT_QUALITY, qualityLabel } from "./quality";
@@ -23,7 +23,12 @@ import { readSaved, savePosition, saveQueue } from "./saved-state";
 
 // 播放器：播放队列、切歌、音质、出错处理。全 App 只有一个，离开页面也继续播放
 
-export type Notice = { text: string; action?: "retry" | "settings" };
+export type Notice = {
+  text: string;
+  action?: "retry" | "settings";
+  /** action 是 settings 时，要去检查的插件 */
+  pluginId?: string;
+};
 
 type State = {
   queue: ContentEntity[];
@@ -33,6 +38,8 @@ type State = {
   loading: boolean;
   /** 实际播放的音质，加载完才有 */
   quality?: string;
+  /** 想要的音质，也就是设置里的默认音质；歌曲没有这一档时，实际播放的会更低 */
+  wanted: string;
   notice?: Notice;
   mode: PlayMode;
 };
@@ -51,7 +58,14 @@ const BUFFER_AHEAD = 20;
 /** 网速快时稍等一下就能全部下完，之后不用再切换文件 */
 const WHOLE_FILE_WAIT = 1000;
 
-const initial: State = { queue: [], index: 0, playing: false, loading: false, mode: readMode() };
+const initial: State = {
+  queue: [],
+  index: 0,
+  playing: false,
+  loading: false,
+  mode: readMode(),
+  wanted: readWanted(),
+};
 /** 上次关掉 App 时的队列和进度，恢复后是暂停状态 */
 const saved = readSaved();
 let state: State = saved
@@ -64,7 +78,13 @@ let progress: Progress = {
 const listeners = new Set<() => void>();
 
 const currentTrack = () => state.queue[state.index] as ContentEntity | undefined;
-const wantedQuality = () => getStorage().getItem(QUALITY_KEY) ?? DEFAULT_QUALITY;
+const wantedQuality = () => state.wanted;
+
+function readWanted() {
+  // 网页版在服务端渲染、打包生成路由时没有存储
+  if (typeof window === "undefined") return DEFAULT_QUALITY;
+  return getStorage().getItem(QUALITY_KEY) ?? DEFAULT_QUALITY;
+}
 
 /** 音源给出的时长，单位秒。没有时是 0 */
 function knownDuration(track: ContentEntity | undefined) {
@@ -74,8 +94,9 @@ function knownDuration(track: ContentEntity | undefined) {
 function update(changes: Partial<State>) {
   state = { ...state, ...changes };
   if (changes.queue || changes.index !== undefined) scheduleSave();
-  if (changes.playing === false) rememberPosition();
   for (const listener of listeners) listener();
+  // 同步写存储会卡住 JS 线程，等界面刷新、暂停生效之后再写
+  if (changes.playing === false) setTimeout(rememberPosition, 0);
 }
 
 function updateProgress(position: number, duration?: number) {
@@ -262,8 +283,10 @@ function onStatus(status: AudioStatus) {
     if (source.opened < 1) return void open(status.currentTime);
     return onFinish();
   }
-  // 在锁屏上暂停、拔掉耳机、被电话打断
-  if (status.playing !== state.playing) update({ playing: status.playing });
+  // 在锁屏上暂停、拔掉耳机、被电话打断。刚点过播放/暂停时，原生报的是上一次点击的结果，
+  // 不能拿来覆盖；之后每 0.5 秒的状态会把真实情况补回来
+  const settled = Date.now() - toggledAt > STATUS_LAG;
+  if (settled && status.playing !== state.playing) update({ playing: status.playing });
   // 没下完时播放器估算的总时长不准
   updateProgress(status.currentTime, source.opened < 1 ? undefined : status.duration);
 }
@@ -299,6 +322,19 @@ function neighbor(step: 1 | -1) {
   }
   // 最后一首的下一首是第一首；第一首的上一首是它自己，即从头播放
   return step === 1 ? (index + 1) % queue.length : Math.max(0, index - 1);
+}
+
+/** 上一首和下一首，只看不动，用来提前取封面颜色。随机播放时下一首还没排好就不算 */
+export function neighborTracks({ queue, index, mode }: Pick<State, "queue" | "index" | "mode">) {
+  if (queue.length === 0) return [];
+  if (mode === "shuffle") {
+    const current = entityKey(queue[index]);
+    return [-1, 1].flatMap((step) => {
+      const key = shuffled.peek(current, step as 1 | -1);
+      return queue.filter((item) => entityKey(item) === key);
+    });
+  }
+  return [queue[Math.max(0, index - 1)], queue[(index + 1) % queue.length]];
 }
 
 /** 播放器打不开音频 */
@@ -340,7 +376,11 @@ function fail(error: unknown) {
   update({
     playing: false,
     loading: false,
-    notice: { text: message, action: kind === "auth" ? "settings" : "retry" },
+    notice: {
+      text: message,
+      action: kind === "auth" ? "settings" : "retry",
+      pluginId: error instanceof PlayError ? error.pluginId : undefined,
+    },
   });
 }
 
@@ -415,6 +455,14 @@ export function playTrack(track: ContentEntity) {
   }
 }
 
+/** 播放全部：用这些歌替换整个队列，从第一首开始 */
+export function playAll(tracks: ContentEntity[]) {
+  if (tracks.length === 0) return;
+  update({ queue: tracks });
+  shuffled.reset(tracks.map(entityKey), entityKey(tracks[0]));
+  start(0);
+}
+
 /** 播放队列里的第 index 首，不改变顺序 */
 export function playAt(index: number) {
   if (index === state.index) return resume();
@@ -433,15 +481,20 @@ function start(index: number) {
   goTo(index);
 }
 
+/** 点击播放/暂停后，原生的状态更新有延迟，这段时间内的状态不可信（毫秒） */
+const STATUS_LAG = 500;
+let toggledAt = 0;
+
 export function toggle() {
+  toggledAt = Date.now();
   const playing = !state.playing;
-  update({ playing });
+  // 先让声音停下或响起，再更新界面（更新时会写存储，较慢）
   if (source?.opened) {
     if (playing) getAudio().play();
     else getAudio().pause();
-  } else if (playing && !state.loading) {
-    retry();
   }
+  update({ playing });
+  if (!source?.opened && playing && !state.loading) retry();
 }
 
 export function next() {
@@ -490,6 +543,7 @@ export function seek(position: number) {
 /** 换音质，从当前位置接着放。之后的歌也用这一档 */
 export function setQuality(quality: string) {
   getStorage().setItem(QUALITY_KEY, quality);
+  update({ wanted: quality });
   if (quality === state.quality) return;
   tried = new Set();
   update({ notice: undefined });
@@ -497,6 +551,9 @@ export function setQuality(quality: string) {
   if (!source && !state.loading) return update({ quality });
   void load({ position: progress.position, announce: true });
 }
+
+/** 清空缓存。正在播放的那首留着，不然播放会中断 */
+export const clearAudioCache = () => clearCache(source?.uri);
 
 function subscribe(listener: () => void) {
   listeners.add(listener);

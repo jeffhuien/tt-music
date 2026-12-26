@@ -2,10 +2,11 @@ import { Link } from "expo-router";
 import Pause from "lucide-react-native/icons/pause";
 import Play from "lucide-react-native/icons/play";
 import SkipForward from "lucide-react-native/icons/skip-forward";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 
-import { next, toggle, usePlayer, useProgress } from "@/player/player";
+import { preloadCoverColors, useCoverColors } from "@/music/use-cover-colors";
+import { neighborTracks, next, toggle, usePlayer, useProgress } from "@/player/player";
 import { useColors } from "@/theme/use-colors";
 
 import { Cover } from "./cover";
@@ -14,9 +15,16 @@ import { formatSeconds, ProgressSlider } from "./player/progress-slider";
 
 /** 迷你播放栏。没有播放内容时不显示 */
 export function MiniPlayer() {
-  const { track, playing, loading, notice } = usePlayer();
+  const { track, playing, loading, notice, queue, index, mode } = usePlayer();
   const colors = useColors();
   const [dragging, setDragging] = useState<number>();
+  // 提前算好封面颜色，打开播放页时背景第一帧就是封面色，不会先闪一下页面底色
+  useCoverColors(track?.metadata?.artworkUrl);
+  // 前后各一首也提前算好，切歌时背景直接从旧封面色换到新封面色
+  useEffect(() => {
+    for (const neighbor of neighborTracks({ queue, index, mode }))
+      preloadCoverColors(neighbor.metadata?.artworkUrl);
+  }, [queue, index, mode]);
   if (!track) return null;
 
   // 有提示时先显示提示，不用打开播放页也能看到

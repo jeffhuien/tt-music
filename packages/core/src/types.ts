@@ -112,6 +112,29 @@ export type ResolveResult =
     }
   | { ok: false; error: MusicFault };
 
+/** 歌词。时间单位都是毫秒 */
+export interface CrLyric {
+  format: "crlyric";
+  version: 1;
+  track: ResourceRef;
+  /** 整体偏移 */
+  offsetMs: number;
+  /** 有时间轴的歌词 */
+  lines: LyricLine[];
+  /** 没有时间轴的纯文本歌词。lines 和它都为空表示没有歌词 */
+  plainText?: string;
+}
+
+export interface LyricLine {
+  startTimeMs: number;
+  endTimeMs?: number;
+  text: string;
+  translation?: string;
+  romanization?: string;
+  /** 逐字时间，目前不用 */
+  words?: unknown[];
+}
+
 /** 插件通过 ctx.providers.register 注册的实现。方法都可能没有，用之前先判断 */
 export interface ProviderImpl {
   tracks?: {
@@ -122,6 +145,7 @@ export interface ProviderImpl {
       quality: string | undefined,
       op: OperationContext,
     ): Promise<ResolveResult>;
+    lyrics?(ref: ResourceRef, op: OperationContext): Promise<CrLyric>;
   };
   playlists?: {
     search?(request: SearchRequest, op: OperationContext): Promise<Page<ContentEntity>>;
@@ -148,6 +172,34 @@ export interface ProviderImpl {
   };
 }
 
+/** 导入歌单：插件通过 ctx.playlistImporters.register 注册，宿主负责分页和界面 */
+export interface PlaylistImporterImpl {
+  /** 识别用户粘贴的链接或 ID，返回一页歌曲。链接无法识别时抛出错误 */
+  getTracks(
+    request: { value: string; cursor?: string; limit: number },
+    op: OperationContext,
+  ): Promise<PlaylistTrackPage>;
+}
+
+/** manifest 里 provides.importers 的一项，界面上的文字都来自这里 */
+export interface ImporterDeclaration {
+  id: string;
+  title: string;
+  description?: string;
+  placeholder?: string;
+  examples?: { label: string; value: string }[];
+  /** 操作说明，一条一步 */
+  instructions?: string[];
+}
+
+/** 一个导入来源：manifest 里的声明 + 插件注册的实现 */
+export interface Importer extends Omit<ImporterDeclaration, "title"> {
+  pluginId: string;
+  /** 来源名称，即声明里的 title */
+  name: string;
+  getTracks: PlaylistImporterImpl["getTracks"];
+}
+
 /** 一个音源：manifest 里的名称 + 插件注册的实现 */
 export interface Provider {
   pluginId: string;
@@ -172,6 +224,7 @@ export interface PluginManifest {
   engines: { hostApi: string; logicRuntime: string };
   provides?: {
     providers?: { id: string; name: string; qualities?: string[] }[];
+    importers?: ImporterDeclaration[];
   };
   uses?: {
     permissions?: { key: string; name: string; reason: string; optional?: boolean }[];

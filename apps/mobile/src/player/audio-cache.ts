@@ -31,3 +31,9 @@ export async function startDownload(
 }
 
 export async function removeCached(_ref: ResourceRef, _wanted: string) {}
+
+export async function cacheSize() {
+  return 0;
+}
+
+export async function clearCache(_keepUri?: string) {}

@@ -16,15 +16,15 @@
           ><a class="iconbtn" href="home.html" aria-label="返回"
             ><svg class="icon" data-lucide="chevron-left" viewBox="0 0 24 24" aria-hidden="true">
               <path d="m15 18-6-6 6-6" /></svg></a></span
-        ><span data-state="local delete"
+        ><span data-state="local delete imported update updating swipe empty"
           ><a class="iconbtn" href="playlists.html" aria-label="返回"
             ><svg class="icon" data-lucide="chevron-left" viewBox="0 0 24 24" aria-hidden="true">
               <path d="m15 18-6-6 6-6" /></svg></a
         ></span>
-        <h1 data-state="default added local delete">歌单</h1>
+        <h1 data-state="default added local delete imported update updating swipe empty">歌单</h1>
         <h1 data-state="chart">排行榜</h1>
         <span data-state="default added chart"></span
-        ><span data-state="local delete"
+        ><span data-state="local delete imported update updating swipe empty"
           ><button class="iconbtn" aria-label="删除歌单" data-go="delete">
             <svg class="icon" data-lucide="trash" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M10 11v6" />
@@ -36,7 +36,7 @@
         ></span>
       </header>
       <main class="scroll">
-        <div data-state="default added local delete">
+        <div data-state="default added local delete imported update updating swipe">
           <div class="head">
             <img class="cover" src="assets/covers/01.svg" alt="" loading="lazy" />
             <div>
@@ -49,6 +49,15 @@
             下班、放学、骑车过桥的那十几分钟，适合什么都不想。每周日更新几首，不定期清理。
           </p>
         </div>
+        <div data-state="empty">
+          <div class="head">
+            <img class="cover" src="assets/covers/05.svg" alt="" loading="lazy" />
+            <div>
+              <h2>睡前半小时</h2>
+              <p class="sub">0 首</p>
+            </div>
+          </div>
+        </div>
         <div data-state="chart">
           <div class="head">
             <img class="cover" src="assets/covers/chart-1.svg" alt="" loading="lazy" />
@@ -59,7 +68,10 @@
             </div>
           </div>
         </div>
-        <div class="actions">
+        <div
+          class="actions"
+          data-state="default added chart local delete imported update updating swipe"
+        >
           <a class="btn primary" href="player.html"
             ><svg class="icon solid sm" data-lucide="play" viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -77,8 +89,19 @@
               <path d="M12 5v14" /></svg
             >加入本地歌单
           </button>
+          <button class="btn" data-state="imported update updating" data-go="update">
+            <svg class="icon sm" data-lucide="refresh-cw" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+              <path d="M21 3v5h-5" />
+              <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+              <path d="M8 16H3v5" /></svg
+            >更新
+          </button>
         </div>
-        <div class="list">
+        <div
+          class="list"
+          data-state="default added chart local delete imported update updating swipe"
+        >
           <button class="row" data-track aria-current="true">
             <img class="cover" src="assets/covers/01.svg" alt="" loading="lazy" /><span class="main"
               ><span class="name clip">晚风经过第七站</span
@@ -88,15 +111,67 @@
               ><span class="time">4:08</span></span
             >
           </button>
-          <button class="row" data-track aria-current="false">
-            <img class="cover" src="assets/covers/07.svg" alt="" loading="lazy" /><span class="main"
-              ><span class="name clip">把夏天寄给你</span
-              ><span class="sub clip">周末海岸 · 把夏天寄给你</span></span
-            ><span class="end"
-              ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
-              ><span class="time">3:42</span></span
-            >
-          </button>
+          <!-- 歌曲行都可以向左滑动：本地歌单露出「加入歌单」和「删除」，并排、高度和行一致，删除在最右；其他列表只露出「加入歌单」；同一时间只展开一行，点「删除」直接删掉 -->
+          <div class="swipe two">
+            <div class="swipe-actions">
+              <button class="swipe-action" data-state="local delete imported update updating swipe">
+                <svg class="icon" data-lucide="list-plus" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M16 5H3" />
+                  <path d="M11 12H3" />
+                  <path d="M16 19H3" />
+                  <path d="M18 9v6" />
+                  <path d="M21 12h-6" /></svg
+                >加入歌单
+              </button>
+              <button
+                class="swipe-action danger"
+                data-state="local delete imported update updating swipe"
+                data-remove
+              >
+                <svg class="icon" data-lucide="trash" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M10 11v6" />
+                  <path d="M14 11v6" />
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+                  <path d="M3 6h18" />
+                  <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg
+                >删除
+              </button>
+            </div>
+            <button class="row" data-track aria-current="false">
+              <img class="cover" src="assets/covers/07.svg" alt="" loading="lazy" /><span
+                class="main"
+                ><span class="name clip">把夏天寄给你</span
+                ><span class="sub clip">周末海岸 · 把夏天寄给你</span></span
+              ><span class="end"
+                ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
+                ><span class="time">3:42</span></span
+              >
+            </button>
+          </div>
+          <!-- 在线歌单、排行榜：歌曲行也能左滑，只露出「加入歌单」 -->
+          <div class="swipe" data-state="default added chart">
+            <div class="swipe-actions">
+              <button class="swipe-action">
+                <svg class="icon" data-lucide="list-plus" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M16 5H3" />
+                  <path d="M11 12H3" />
+                  <path d="M16 19H3" />
+                  <path d="M18 9v6" />
+                  <path d="M21 12h-6" /></svg
+                >加入歌单
+              </button>
+            </div>
+            <button class="row" data-track aria-current="false">
+              <img class="cover" src="assets/covers/08.svg" alt="" loading="lazy" /><span
+                class="main"
+                ><span class="name clip">海边的信号灯</span
+                ><span class="sub clip">北野 · 回信</span></span
+              ><span class="end"
+                ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
+                ><span class="time">3:36</span></span
+              >
+            </button>
+          </div>
           <button class="row" data-track aria-current="false">
             <img class="cover" src="assets/covers/05.svg" alt="" loading="lazy" /><span class="main"
               ><span class="name clip">凌晨四点的便利店</span
@@ -180,6 +255,8 @@
           </button>
         </div>
         <p class="more sub" data-state="default added chart">正在加载更多…</p>
+        <!-- 新建的空歌单：没有「播放全部」和「更新」 -->
+        <div class="blank" data-state="empty"><h2>还没有歌曲</h2></div>
       </main>
       <footer class="dock">
         <div>
@@ -227,6 +304,27 @@
         </div>
         <div class="safe"></div>
       </footer>
+      <div class="overlay" data-state="update">
+        <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="ut">
+          <h2 id="ut">更新这个歌单？</h2>
+          <p>会用原歌单的最新内容替换当前歌曲。</p>
+          <div>
+            <button class="btn" data-go="imported">取消</button
+            ><button class="btn primary" data-go="imported" data-toast="已更新，共 128 首">
+              更新
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="overlay" data-state="updating">
+        <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="gt">
+          <h2 id="gt">正在更新</h2>
+          <p>已获取 96 / 128 首</p>
+          <div>
+            <button class="btn" data-go="imported">取消</button>
+          </div>
+        </div>
+      </div>
       <div class="overlay" data-state="delete">
         <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dt">
           <h2 id="dt">删除这个歌单？</h2>

@@ -27,6 +27,10 @@ function setState(name) {
   document.body.dataset.current = name;
   for (const el of $$("[data-state]")) el.hidden = !el.dataset.state.split(" ").includes(name);
   if (name === "progress") runImport();
+  // 播放页：圆点跟着当前页，歌词页显示后要重新滚到当前行
+  for (const d of $$(".dot"))
+    d.setAttribute("aria-selected", (d.dataset.go === "lyrics") === name.startsWith("lyrics"));
+  globalThis.onPlayerState?.();
   const link = $("#link");
   if (link) {
     link.parentElement.classList.toggle("bad", name === "error");
@@ -62,7 +66,8 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (e.target.matches(".overlay")) return setState(document.body.dataset.default ?? "default");
-  const b = e.target.closest("button");
+  // 播放页里点歌词区域也能换页，那些区域不是按钮，用 data-go 标出来
+  const b = e.target.closest("button, [data-go]");
   if (!b) return;
   if (b.dataset.fill) {
     const i = $("#link");
@@ -77,8 +82,10 @@ document.addEventListener("click", (e) => {
     if ($(".quality")) $(".quality").textContent = b.dataset.value;
   }
   if (b.matches(".row[data-track]"))
-    for (const r of $$(".row[data-track]", b.parentElement))
+    for (const r of $$(".row[data-track]", b.closest(".list")))
       r.setAttribute("aria-current", r === b);
+  // 左滑后点「删除」：这一行收起，不确认
+  if (b.matches("[data-remove]")) b.closest(".swipe").classList.add("removed");
   if (b.dataset.accentValue) {
     setAccent(b.dataset.accentValue);
     // 在总览里点选时，同步到所有页面
@@ -98,6 +105,12 @@ document.addEventListener("click", (e) => {
     const i = $(b.dataset.clear);
     i.value = "";
     i.focus();
+  }
+  if (b.dataset.toggleAll !== undefined) {
+    const picks = $$(".pick");
+    const all = picks.every((p) => p.getAttribute("aria-checked") === "true");
+    for (const p of picks) p.setAttribute("aria-checked", !all);
+    b.textContent = all ? "全选" : "取消全选";
   }
   if (b.dataset.go) setState(b.dataset.go);
   if (b.dataset.toast) toast(b.dataset.toast);
@@ -123,27 +136,97 @@ const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(
 const seek = $("#seek");
 if (seek) {
   const lines = $$(".lyrics p");
+  const box = $(".lyrics");
+  const aimBox = $(".lyrics-seek");
   let last;
+  let aim; // 手动滑动时对准的那一行；没在滑动时是 undefined
+  let timer;
+  const scrollTop = (p) => p.offsetTop - box.offsetTop - box.clientHeight * 0.36;
   const render = () => {
     const t = +seek.value;
     seek.style.setProperty("--p", `${(t / seek.max) * 100}%`);
     seek.setAttribute("aria-valuetext", fmt(t));
     $("#now").textContent = fmt(t);
     const on = lines.findLast((l) => +l.dataset.t <= t);
+    // 封面页的两行：当前行和下一行
+    if ($("#cl-now")) {
+      $("#cl-now").textContent = on?.textContent ?? "";
+      $("#cl-next").textContent = (on ? lines[lines.indexOf(on) + 1] : lines[0])?.textContent ?? "";
+    }
     if (on === last) return;
     last?.classList.remove("on");
     on?.classList.add("on");
-    const box = $(".lyrics");
-    if (on)
+    // 手动滑动期间不自动滚动
+    if (on && !aim)
       box.scrollTo({
-        top: on.offsetTop - box.offsetTop - box.clientHeight * 0.36,
+        top: scrollTop(on),
         behavior:
           last && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "auto",
       });
     last = on;
   };
+  // 手动滑动：停下 3 秒后按钮消失，歌词滚回当前行
+  const stopBrowsing = () => {
+    clearTimeout(timer);
+    aim?.classList.remove("aim");
+    aim = undefined;
+    aimBox.hidden = true;
+    if (last) box.scrollTo({ top: scrollTop(last), behavior: "smooth" });
+  };
+  for (const e of ["wheel", "touchstart", "touchmove"]) {
+    box.addEventListener(
+      e,
+      () => {
+        aim ??= last ?? lines[0];
+        clearTimeout(timer);
+        timer = setTimeout(stopBrowsing, 3000);
+      },
+      { passive: true },
+    );
+  }
+  box.addEventListener("scroll", () => {
+    if (!aim) return; // 自动滚动，不处理
+    const y = box.scrollTop + box.clientHeight * 0.36;
+    const gap = (p) => Math.abs(p.offsetTop - box.offsetTop - y);
+    const next = lines.reduce((a, p) => (gap(p) < gap(a) ? p : a));
+    aim.classList.remove("aim");
+    aim = next;
+    if (aim !== last) aim.classList.add("aim");
+    $("#lyric-time").textContent = fmt(+aim.dataset.t);
+    aimBox.hidden = false;
+  });
+  // 点高亮条跳到这一行播放，条和时间再留 1 秒，然后恢复自动跟随
+  $("#lyric-play").addEventListener("click", () => {
+    seek.value = aim.dataset.t;
+    if (!playing) togglePlay();
+    clearTimeout(timer);
+    timer = setTimeout(stopBrowsing, 1000);
+    render();
+  });
+  // 歌词字号：小 → 中 → 大 → 小，记住选择
+  const sizes = { small: "小", medium: "中", large: "大" };
+  const sizeBtn = $("#lyric-size");
+  const setSize = (size) => {
+    box.dataset.size = size;
+    sizeBtn.setAttribute("aria-label", `歌词字号：${sizes[size]}`);
+    localStorage.setItem("lyric-size", size);
+  };
+  setSize(
+    localStorage.getItem("lyric-size") in sizes ? localStorage.getItem("lyric-size") : "medium",
+  );
+  sizeBtn.addEventListener("click", () => {
+    const keys = Object.keys(sizes);
+    const next = keys[(keys.indexOf(box.dataset.size) + 1) % keys.length];
+    setSize(next);
+    toast(`歌词字号：${sizes[next]}`);
+    if (last) box.scrollTo({ top: scrollTop(last) });
+  });
   seek.addEventListener("input", render);
   render();
+  globalThis.onPlayerState = () => {
+    last = undefined;
+    render();
+  };
   setInterval(() => {
     if (!playing || ["limited", "auth"].includes(document.body.dataset.current)) return;
     seek.value = +seek.value >= +seek.max ? 0 : +seek.value + 1;

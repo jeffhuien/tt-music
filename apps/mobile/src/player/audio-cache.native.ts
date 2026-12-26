@@ -164,3 +164,18 @@ async function evict() {
   const expired = rows.filter((row) => (total += row.size) > MAX_SIZE);
   await Promise.all(expired.map(remove));
 }
+
+/** 已缓存的总大小，单位字节 */
+export async function cacheSize() {
+  const row = await open().getFirstAsync<{ total: number | null }>(
+    "SELECT SUM(size) AS total FROM audio",
+  );
+  return row?.total ?? 0;
+}
+
+/** 清空缓存。keepUri 是正在播放的文件，留着不删 */
+export async function clearCache(keepUri?: string) {
+  const rows = await open().getAllAsync<Row>("SELECT * FROM audio");
+  const removable = rows.filter((row) => new File(directory, row.file).uri !== keepUri);
+  await Promise.all(removable.map(remove));
+}

@@ -1,10 +1,24 @@
 import type { ContentEntity } from "@repo/core";
+import ListPlus from "lucide-react-native/icons/list-plus";
+import Trash2 from "lucide-react-native/icons/trash-2";
+import { useEffect } from "react";
 import { Pressable, Text, View } from "react-native";
+import Animated, {
+  cancelAnimation,
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from "react-native-reanimated";
 
 import { cn } from "@/lib/cn";
 import { formatDuration } from "@/lib/format-duration";
+import { usePlayer } from "@/player/player";
 
 import { Cover } from "./cover";
+import { closeSwipeRow, SwipeRow } from "./swipe-row";
 
 type TrackRowProps = {
   track: ContentEntity;
@@ -13,10 +27,21 @@ type TrackRowProps = {
   /** 第二行显示平台名，用于聚合音源 */
   showSource?: boolean;
   onPress: () => void;
+  /** 有这个，行才能左滑，露出「加入歌单」 */
+  onAddToPlaylist?: () => void;
+  /** 有这个，左滑时再多一个「删除」（本地歌单里的歌） */
+  onRemove?: () => void;
 };
 
-/** 列表里的一首歌，高 64 */
-export function TrackRow({ track, current, showSource, onPress }: TrackRowProps) {
+/** 列表里的一首歌，高 64。有 onAddToPlaylist 时可以左滑 */
+export function TrackRow({
+  track,
+  current,
+  showSource,
+  onPress,
+  onAddToPlaylist,
+  onRemove,
+}: TrackRowProps) {
   const { title, subtitle, metadata } = track;
   const artists = metadata?.artists.join("、") || subtitle;
   const duration = metadata?.durationMs ?? track.durationMs;
@@ -26,12 +51,15 @@ export function TrackRow({ track, current, showSource, onPress }: TrackRowProps)
       ? subtitle
       : [artists, metadata?.album?.title].filter(Boolean).join(" · ");
 
-  return (
+  const row = (
     <Pressable
       role="button"
       aria-label={current ? `${title}，正在播放` : title}
       className="row h-16 gap-3 px-gutter active:opacity-55"
-      onPress={onPress}
+      // 有展开的行时，点歌曲只用来收回，不播放
+      onPress={() => {
+        if (!closeSwipeRow()) onPress();
+      }}
     >
       <Cover url={metadata?.artworkUrl} className="size-12 rounded-[6px]" />
       <View className="flex-1">
@@ -56,15 +84,65 @@ export function TrackRow({ track, current, showSource, onPress }: TrackRowProps)
       ) : null}
     </Pressable>
   );
+
+  if (!onAddToPlaylist) return row;
+
+  return (
+    <SwipeRow
+      actions={[
+        {
+          label: "加入歌单",
+          icon: ListPlus,
+          onPress: () => {
+            closeSwipeRow();
+            onAddToPlaylist();
+          },
+        },
+        ...(onRemove ? [{ label: "删除", icon: Trash2, danger: true, onPress: onRemove }] : []),
+      ]}
+    >
+      {row}
+    </SwipeRow>
+  );
 }
 
-/** “正在播放”的三条竖线 */
+const BAR_MAX = 14;
+const BAR_MIN = 4;
+/** 三条竖线的起始高度和跳动周期（毫秒），错开后看起来不整齐划一 */
+const BARS = [
+  { from: 6, duration: 520 },
+  { from: BAR_MAX, duration: 440 },
+  { from: 8, duration: 600 },
+];
+
+/** “正在播放”的三条竖线：播放时上下跳动，暂停时停在当前高度 */
 function Bars() {
+  const { playing } = usePlayer();
   return (
     <View className="h-3.5 w-4 flex-row items-end gap-0.5">
-      <View className="h-2/5 flex-1 bg-primary" />
-      <View className="h-full flex-1 bg-primary" />
-      <View className="h-3/5 flex-1 bg-primary" />
+      {BARS.map((bar, i) => (
+        <Bar key={i} {...bar} playing={playing} />
+      ))}
     </View>
   );
+}
+
+function Bar({ from, duration, playing }: { from: number; duration: number; playing: boolean }) {
+  const reduced = useReducedMotion();
+  const height = useSharedValue(from);
+  const style = useAnimatedStyle(() => ({ height: height.get() }));
+
+  useEffect(() => {
+    if (!playing || reduced) {
+      cancelAnimation(height);
+      return;
+    }
+    const to = from > (BAR_MAX + BAR_MIN) / 2 ? BAR_MIN : BAR_MAX;
+    height.set(
+      withRepeat(withTiming(to, { duration, easing: Easing.inOut(Easing.ease) }), -1, true),
+    );
+    return () => cancelAnimation(height);
+  }, [playing, reduced, from, duration, height]);
+
+  return <Animated.View className="flex-1 bg-primary" style={style} />;
 }

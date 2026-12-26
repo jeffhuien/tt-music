@@ -7,6 +7,75 @@
     <link rel="stylesheet" href="assets/tokens.css" />
     <link rel="stylesheet" href="assets/app.css" />
     <script src="assets/app.js" defer></script>
+    <style>
+      /*
+       * 播放页背景：按封面算出两个颜色（上半部分的主色、下半部分的主色），从上到下渐变，铺满整个页面。
+       * 不分浅色、深色主题，只看封面；下面两个颜色是示例封面算出来的，实际每首歌都不同。
+       * 文字、图标的深浅跟着背景走：背景偏暗用浅色字，背景够亮才用深色字（见 docs/HANDOFF.md）。
+       * 没有封面或取色失败时，不画渐变，也不画封面，沿用页面底色。
+       */
+      .phone.player {
+        --cover-top: #3d5a80;
+        --cover-bottom: #1b2a3f;
+        /* 偏暗的背景：用深色主题里的字色，两种主题下一样 */
+        --foreground: #f1f6f6;
+        --muted-foreground: #aebfbd;
+        --track: #354341;
+      }
+      .phone.player::before {
+        height: 100%;
+        background: linear-gradient(var(--cover-top), var(--cover-bottom));
+      }
+      /*
+       * 封面页：封面铺满宽度贴着页面顶部（高度最多是宽度的 1.15 倍），不再是圆角卡片；
+       * 封面下半部分慢慢融进背景下半色，和背景连成一片；左右滑动时封面跟着页面一起滑走。
+       * 封面按钮只留作点击区域（点封面去歌词页）。
+       */
+      .phone.player .page-cover {
+        padding: 0 28px;
+      }
+      .phone.player .cover-btn {
+        padding: 0;
+      }
+      .phone.player .cover-btn .cover {
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: -1;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1 / 1.15;
+        object-fit: cover;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      .phone.player .page-cover::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: -1;
+        width: 100%;
+        aspect-ratio: 1 / 1.15;
+        pointer-events: none;
+        /* 封面顶部不压暗；封面下半段融进背景。状态栏图标和收起箭头始终同色，看它们后面的颜色：封面页看封面顶部，歌词页看背景顶部，后面偏亮用深色、偏暗用浅色，左右切页时跟着变（收起箭头淡入淡出） */
+        background: linear-gradient(
+          transparent 50%,
+          color-mix(in srgb, var(--cover-bottom) 55%, transparent) 75%,
+          var(--cover-bottom)
+        );
+      }
+      /* 封面页两行歌词换行：新行从下面滑上来并淡入，约 0.35 秒 */
+      .phone.player .cover-lyrics p {
+        animation: cover-line-in 0.35s;
+      }
+      @keyframes cover-line-in {
+        from {
+          opacity: 0;
+          transform: translateY(12px);
+        }
+      }
+    </style>
   </head>
   <body data-default="default">
     <div class="phone player">
@@ -17,43 +86,77 @@
             <path d="m6 9 6 6 6-6" /></svg></a
         ><span></span><span></span>
       </header>
-      <div class="song" data-state="default limited auth quality queue">
-        <img class="cover" src="assets/covers/01.svg" alt="专辑封面" loading="lazy" />
-        <div style="min-width: 0">
-          <h1 class="clip">晚风经过第七站</h1>
-          <p class="sub clip" style="font-size: 15px">林屿</p>
+      <!-- 播放页有两页：封面页（默认）和歌词页，左右滑动、点封面或点歌词切换（封面页点封面下的两行歌词去歌词页，歌词页点歌词区域回封面页）；进度条、控制栏两页共用。
+           在播放页往下滑，页面跟手下移，松手时滑过约 1/4 屏或快速下划就关闭（和左上角收起一样），否则弹回；页面整体（背景、封面、歌词、控制栏）一起下移，上面空出来的地方露出打开播放页之前的页面（不露白底，打开时也是从底部滑上来、能看到下层页面）；歌词区域的上下滑动、左右切页、进度条的手势不受影响。 -->
+      <div class="song" data-state="lyrics lyrics-empty">
+        <h1 class="clip">晚风经过第七站</h1>
+        <p class="sub clip">林屿</p>
+      </div>
+      <div class="lyrics-box" data-state="lyrics">
+        <div class="lyrics" tabindex="0" aria-label="歌词" data-go="default">
+          <p data-t="0">末班地铁开过了河</p>
+          <p data-t="12">车窗里坐着另一个我</p>
+          <p data-t="24">站名一个一个念过</p>
+          <p data-t="36">没有哪一个 叫作不舍</p>
+          <p data-t="48">晚风经过第七站</p>
+          <p data-t="60">替我把外套轻轻掀开一半</p>
+          <p data-t="72">你说过的那家小店</p>
+          <p data-t="84">灯还亮着 门却虚掩</p>
+          <p data-t="98">晚风经过第七站</p>
+          <p data-t="110">有人下车 有人继续向前</p>
+          <p data-t="124">我把口袋里的零钱</p>
+          <p data-t="136">换成一首歌的时间</p>
+          <p data-t="150">如果你也刚好失眠</p>
+          <p data-t="162">就当我 从你楼下经过一遍</p>
+          <p data-t="178">末班地铁开过了河</p>
+          <p data-t="192">天快亮了 我也快到了</p>
+        </div>
+        <!-- 手动滑动歌词时才出现：通栏半透明高亮条，左边是对准那一行的开始时间，右边是播放三角；点条上任意位置从那一行播放，
+             点完保留约 1 秒再消失，不点则停止滑动约 3 秒后消失 -->
+        <button class="lyrics-seek" id="lyric-play" aria-label="从这一行开始播放" hidden>
+          <span id="lyric-time">0:00</span>
+          <svg class="icon solid" data-lucide="play" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"
+            />
+          </svg>
+        </button>
+        <!-- 歌词字号：点一下按 小 → 中 → 大 → 小 切换，弹出提示，记住选择；中是默认（24px），小 20px，大 28px -->
+        <button class="lyrics-size" id="lyric-size" aria-label="歌词字号：中">Aa</button>
+      </div>
+      <p class="empty-lyrics sub" data-state="lyrics-empty" data-go="default">暂无歌词</p>
+      <!-- 封面页：封面下固定两行歌词。有时间轴显示当前行和下一行，纯文本显示前两行，没有歌词显示「暂无歌词」，高度不变 -->
+      <div class="page-cover" data-state="default limited auth quality queue nolyric">
+        <button class="cover-btn" data-go="lyrics" aria-label="查看歌词">
+          <img class="cover" src="assets/covers/01.svg" alt="专辑封面" loading="lazy" />
+        </button>
+        <div class="meta">
+          <h1>晚风经过第七站</h1>
+          <p class="sub">林屿</p>
+        </div>
+        <div class="cover-lyrics" aria-label="歌词" data-go="lyrics">
+          <div data-state="default limited auth quality queue">
+            <p class="on" id="cl-now"></p>
+            <p id="cl-next"></p>
+          </div>
+          <p class="sub" data-state="nolyric">暂无歌词</p>
         </div>
       </div>
-      <div
-        class="lyrics"
-        data-state="default limited auth quality queue"
-        tabindex="0"
-        aria-label="歌词"
-      >
-        <p data-t="0">末班地铁开过了河</p>
-        <p data-t="12">车窗里坐着另一个我</p>
-        <p data-t="24">站名一个一个念过</p>
-        <p data-t="36">没有哪一个 叫作不舍</p>
-        <p data-t="48">晚风经过第七站</p>
-        <p data-t="60">替我把外套轻轻掀开一半</p>
-        <p data-t="72">你说过的那家小店</p>
-        <p data-t="84">灯还亮着 门却虚掩</p>
-        <p data-t="98">晚风经过第七站</p>
-        <p data-t="110">有人下车 有人继续向前</p>
-        <p data-t="124">我把口袋里的零钱</p>
-        <p data-t="136">换成一首歌的时间</p>
-        <p data-t="150">如果你也刚好失眠</p>
-        <p data-t="162">就当我 从你楼下经过一遍</p>
-        <p data-t="178">末班地铁开过了河</p>
-        <p data-t="192">天快亮了 我也快到了</p>
-      </div>
-      <div class="nolyric" data-state="nolyric">
-        <img class="cover" src="assets/covers/01.svg" alt="专辑封面" loading="lazy" />
-        <div style="text-align: center">
-          <h1 style="font-size: 20px; font-weight: 700">晚风经过第七站</h1>
-          <p class="sub" style="font-size: 15px">林屿</p>
-          <p class="sub" style="margin-top: 12px">暂无歌词</p>
-        </div>
+      <div class="dots" role="tablist" aria-label="播放页">
+        <button
+          role="tab"
+          class="dot"
+          data-go="default"
+          aria-label="封面页"
+          aria-selected="true"
+        ></button
+        ><button
+          role="tab"
+          class="dot"
+          data-go="lyrics"
+          aria-label="歌词页"
+          aria-selected="false"
+        ></button>
       </div>
       <div class="notice" data-state="limited" role="status">
         <svg
