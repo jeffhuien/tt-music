@@ -2,6 +2,8 @@ import { Link, useRouter } from "expo-router";
 import Check from "lucide-react-native/icons/check";
 import Import from "lucide-react-native/icons/import";
 import Plus from "lucide-react-native/icons/plus";
+import RefreshCw from "lucide-react-native/icons/refresh-cw";
+import Trash2 from "lucide-react-native/icons/trash-2";
 import { useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import Animated, {
@@ -151,19 +153,11 @@ export default function PlaylistsScreen() {
               ) : (
                 <SwipeRow
                   actions={[
-                    // 按钮上下叠放：删除在最下面
-                    {
-                      label: "删除",
-                      danger: true,
-                      onPress: () => {
-                        closeSwipeRow();
-                        setDeleting([item]);
-                      },
-                    },
                     ...(item.source
                       ? [
                           {
                             label: "更新",
+                            icon: RefreshCw,
                             onPress: () => {
                               closeSwipeRow();
                               update.request(item);
@@ -171,6 +165,15 @@ export default function PlaylistsScreen() {
                           },
                         ]
                       : []),
+                    {
+                      label: "删除",
+                      icon: Trash2,
+                      danger: true,
+                      onPress: () => {
+                        closeSwipeRow();
+                        setDeleting([item]);
+                      },
+                    },
                   ]}
                 >
                   <PlaylistRow

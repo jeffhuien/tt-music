@@ -49,6 +49,11 @@ export class ShuffleOrder {
     return this.keys[0];
   }
 
+  /** 只看不动：当前歌曲前后各一首。下一首还没排好（这一轮放完才重新排）时没有 */
+  peek(current: string, step: 1 | -1): string | undefined {
+    return this.keys[this.keys.indexOf(current) + step];
+  }
+
   /** 已经是第一首时返回它自己 */
   previous(current: string) {
     return this.keys[this.keys.indexOf(current) - 1] ?? current;
