@@ -215,8 +215,11 @@ function PlaylistTracks({ provider, playlistRef, title }: TracksProps) {
     try {
       const all = await loadAll();
       if (!all) return;
-      // 封面只存歌单自带的；没有的由本地歌单自己用第一首歌的
-      addLocalPlaylist(title || provider.name, info?.artworkUrl, all);
+      // 封面只存歌单自带的；没有的由本地歌单自己用第一首歌的。存下 ref，之后才能更新
+      addLocalPlaylist(title || provider.name, info?.artworkUrl, all, {
+        kind: "ref",
+        ref: playlistRef,
+      });
       setAdded(true);
       showToast({ text: "已加入本地歌单" });
     } catch {

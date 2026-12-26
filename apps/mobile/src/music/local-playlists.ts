@@ -1,21 +1,21 @@
-import type { ContentEntity } from "@repo/core";
+import type { ContentEntity, ResourceRef } from "@repo/core";
 
 // 本地歌单。网页版没有存储，手机端见 local-playlists.native.ts
 
-/** 通过链接导入时的来源：哪个插件的哪个导入来源，和用户输入的原链接 */
-export type ImportSource = {
-  pluginId: string;
-  importerId: string;
-  value: string;
-};
+/** 歌单的来源，有来源才能更新：通过链接导入的，或从在线歌单、排行榜加入的 */
+export type PlaylistSource =
+  /** 哪个插件的哪个导入来源，和用户输入的原链接 */
+  | { kind: "import"; pluginId: string; importerId: string; value: string }
+  /** 在线歌单或排行榜的 ref，原样保存 */
+  | { kind: "ref"; ref: ResourceRef };
 
 export type LocalPlaylist = {
   id: number;
   name: string;
   cover?: string;
   count: number;
-  /** 没有表示不能更新：老歌单，或从在线歌单加入的 */
-  source?: ImportSource;
+  /** 没有表示不能更新：老歌单 */
+  source?: PlaylistSource;
 };
 
 const unsupported = () => new Error("网页版暂不支持本地歌单");
@@ -36,7 +36,7 @@ export function addLocalPlaylist(
   _name: string,
   _cover: string | undefined,
   _tracks: ContentEntity[],
-  _source?: ImportSource,
+  _source?: PlaylistSource,
 ): number {
   throw unsupported();
 }
