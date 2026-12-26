@@ -44,10 +44,15 @@ export default function RootLayout() {
               contentStyle: { backgroundColor: colors.background },
             }}
           >
-            {/* 透明弹层：打开和下拖关闭时，下面的页面都留在原地，不露底色 */}
+            {/* 透明弹层：打开和下拖关闭时，下面的页面都留在原地，不露底色。
+                页面底色要单独设成透明，不然会盖住下面的页面，下拖时露出一片空白 */}
             <Stack.Screen
               name="player"
-              options={{ presentation: "transparentModal", animation: "slide_from_bottom" }}
+              options={{
+                presentation: "transparentModal",
+                animation: "slide_from_bottom",
+                contentStyle: { backgroundColor: "transparent" },
+              }}
             />
           </Stack>
         </GestureHandlerRootView>
