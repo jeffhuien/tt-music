@@ -66,6 +66,7 @@ design             HTML 设计稿
 - 启动 3 秒后检查，每天最多请求一次，失败不提示；设置页点「版本」手动检查。用 `versionCode` 比较，不看 `version`。
 - 点过取消的版本不再自动弹出，设置页仍显示「有新版本」。`latest.json` 里有 `minVersionCode` 时，低于它的 App 每次启动都弹出，但仍然可以关闭。
 - APK 下载到缓存目录，大小和 sha256 都对才安装。断了会自动接着下，失败或取消后也保留已下载的部分，下次继续。
+- 默认从 `latest.json` 同目录下载 APK；`latest.json` 里有 `url` 时改用这个完整地址（1.0.4 起支持）。
 - 安装用 `expo-file-system` 的 `file.preview()` 打开系统安装界面，需要 `REQUEST_INSTALL_PACKAGES` 权限。
 
 ## 4. 已完成的功能
@@ -211,6 +212,8 @@ pnpm exec oxfmt <改动的文件>        # 不要不带参数运行，会格式�
 4. 发布，每条更新说明一个参数：`apps/mobile/scripts/release-android.sh publish "新增应用内更新" "修复若干问题"`
 
 发布前脚本会核对包名、版本号和签名；先传 APK，确认能从外网完整下载后才更新 `latest.json`。上传约 8 分钟，中断后重新运行会接着传。直连服务器丢包严重，所以脚本让 SSH 走 Windows 上的本机代理（默认 `127.0.0.1:7890`，用环境变量 `SSH_PROXY` 改，设为空就直连）。
+
+国内直连 Cloudflare 很慢，几十 MB 要好几分钟。以后可以把 APK 放到国内的对象存储：自己上传后，运行 `APK_URL=https://完整地址 apps/mobile/scripts/release-android.sh publish "说明"`，脚本核对内容后只更新 `latest.json`。1.0.3 不认识这个地址，仍会去原来的位置下载，所以要保证 `/root/tt-music/release/app/` 里也有同名的包。
 
 要撤回一个版本，就把服务器上的 `latest.json` 换回上一版的内容；已经装上新版的用户不会降级。
 

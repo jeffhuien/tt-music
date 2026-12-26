@@ -3,6 +3,7 @@
 #   scripts/release-android.sh build                     打包，输出到 dist/
 #   scripts/release-android.sh publish "说明1" "说明2"    发布 dist/ 里当前版本的包
 # 强制旧版本每次启动都提示：MIN_VERSION_CODE=3 scripts/release-android.sh publish ...
+# 安装包已自行上传到别处：  APK_URL=https://... scripts/release-android.sh publish ...
 set -euo pipefail
 
 DISTRO=rn-android
@@ -103,15 +104,17 @@ import json, os, sys
 e = os.environ
 info = {"versionCode": int(e["CODE"]), "version": e["VERSION"], "file": e["FILE"],
         "size": int(e["SIZE"]), "sha256": e["SUM"], "notes": sys.argv[1:]}
+if e.get("APK_URL"): info["url"] = e["APK_URL"]
 if e.get("MIN_VERSION_CODE"): info["minVersionCode"] = int(e["MIN_VERSION_CODE"])
 print(json.dumps(info, ensure_ascii=False, indent=2))' "$@")
 
-  upload "$sum"
+  local apk_url=${APK_URL:-${URL%/*}/$NAME}
+  [ -n "${APK_URL:-}" ] || upload "$sum"
 
   # 先确认安装包能从公网地址完整下载，再更新 latest.json，避免用户看到新版本却下载不了。
   # 在服务器上请求，同样会经过 Cloudflare；本机到 Cloudflare 的线路太慢
-  [ "$(remote "curl -fsS --retry 3 -m 120 ${URL%/*}/$NAME | sha256sum" < /dev/null | cut -d' ' -f1)" = "$sum" ] ||
-    die "从 ${URL%/*}/$NAME 下载到的文件不对，latest.json 没有更新"
+  [ "$(remote "curl -fsSL --retry 3 -m 120 '$apk_url' | sha256sum" < /dev/null | cut -d' ' -f1)" = "$sum" ] ||
+    die "从 $apk_url 下载到的文件不对，latest.json 没有更新"
 
   remote "set -e; cd $REMOTE_DIR; cat > latest.json.tmp; chmod 644 latest.json.tmp; mv latest.json.tmp latest.json" <<< "$json"
   [ "$(curl -fsS --retry 3 -m 30 "$URL")" = "$json" ] || die "$URL 的内容不是刚发布的版本，请检查"
@@ -121,5 +124,5 @@ print(json.dumps(info, ensure_ascii=False, indent=2))' "$@")
 case "${1:-}" in
   build) build ;;
   publish) shift; publish "$@" ;;
-  *) sed -n '2,6s/^# \{0,1\}//p' "$0"; exit 1 ;;
+  *) sed -n '2,7s/^# \{0,1\}//p' scripts/release-android.sh; exit 1 ;;
 esac

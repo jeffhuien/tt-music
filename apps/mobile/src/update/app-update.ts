@@ -13,8 +13,10 @@ import { removeApks } from "./apk";
 export type AppUpdate = {
   versionCode: number;
   version: string;
-  /** 和 latest.json 同目录的文件名 */
+  /** 安装包文件名，也是下载后存在本机的名字 */
   file: string;
+  /** 完整下载地址，安装包放在别处（比如对象存储）时用。没有就从 latest.json 同目录下载 */
+  url?: string;
   size: number;
   sha256: string;
   notes: string[];
@@ -87,7 +89,7 @@ function newer(update: AppUpdate | undefined) {
 
 /** 内容不对就抛出错误，不要拿残缺的信息去下载 */
 function parseUpdate(value: unknown): AppUpdate {
-  const { versionCode, version, file, size, sha256, notes, minVersionCode } = (value ??
+  const { versionCode, version, file, url, size, sha256, notes, minVersionCode } = (value ??
     {}) as Partial<AppUpdate>;
   if (
     !Number.isSafeInteger(versionCode) ||
@@ -95,6 +97,7 @@ function parseUpdate(value: unknown): AppUpdate {
     // 文件名会拼进本机路径，不能带目录
     typeof file !== "string" ||
     !/^[\w-][\w.-]*\.apk$/.test(file) ||
+    (url !== undefined && !(typeof url === "string" && /^https?:\/\/\S+$/i.test(url))) ||
     !Number.isSafeInteger(size) ||
     typeof sha256 !== "string" ||
     !/^[0-9a-f]{64}$/.test(sha256)
@@ -105,6 +108,7 @@ function parseUpdate(value: unknown): AppUpdate {
     versionCode: versionCode as number,
     version,
     file,
+    url,
     size: size as number,
     sha256,
     notes: Array.isArray(notes) ? notes.filter((note) => typeof note === "string") : [],
@@ -112,7 +116,8 @@ function parseUpdate(value: unknown): AppUpdate {
   };
 }
 
-export const apkUrl = (update: AppUpdate) => new URL(update.file, updateUrl as string).href;
+export const apkUrl = (update: AppUpdate) =>
+  update.url ?? new URL(update.file, updateUrl as string).href;
 
 /** 检查更新，返回比当前新的版本。失败时抛出可以直接显示给用户的错误 */
 export async function checkUpdate(): Promise<AppUpdate | undefined> {
