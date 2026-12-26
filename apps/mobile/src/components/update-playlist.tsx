@@ -7,7 +7,7 @@ import { type LocalPlaylist, replaceLocalPlaylist } from "@/music/local-playlist
 import { findProvider, useProviders } from "@/music/providers";
 
 import { Button } from "./button";
-import { Sheet } from "./sheet";
+import { Sheet, SheetCancel } from "./sheet";
 
 type Updating = { got: number; total?: number };
 
@@ -85,36 +85,40 @@ export function useUpdatePlaylist(
     setUpdating(undefined);
   }
 
-  const sheets = (
-    <>
-      {confirming ? (
-        <Sheet title="更新这个歌单？" onClose={() => setConfirming(undefined)}>
-          <Text className="px-gutter pb-4 text-[15px] leading-[23px] text-muted-foreground">
-            会用原歌单的最新内容替换当前歌曲。
-          </Text>
-          <View className="row gap-3 px-gutter pb-4">
-            <Button title="取消" className="flex-1" onPress={() => setConfirming(undefined)} />
-            <Button primary title="更新" className="flex-1" onPress={start} />
-          </View>
-        </Sheet>
-      ) : null}
-      {updating ? (
-        <Sheet title="正在更新" onClose={cancel}>
-          <Text
-            className="px-gutter pb-4 text-[15px] leading-[23px] text-muted-foreground"
-            style={{ fontVariant: ["tabular-nums"] }}
-          >
-            {updating.total
-              ? `已获取 ${updating.got} / ${updating.total} 首`
-              : `已获取 ${updating.got} 首`}
-          </Text>
-          <View className="row px-gutter pb-4">
-            <Button title="取消" className="flex-1" onPress={cancel} />
-          </View>
-        </Sheet>
-      ) : null}
-    </>
-  );
+  // 确认和进度共用一个 Sheet，切换时不会闪
+  const sheets =
+    confirming || updating ? (
+      <Sheet
+        title={confirming ? "更新这个歌单？" : "正在更新"}
+        onClose={confirming ? () => setConfirming(undefined) : cancel}
+      >
+        {confirming ? (
+          <>
+            <Text className="px-gutter pb-4 text-[15px] leading-[23px] text-muted-foreground">
+              会用原歌单的最新内容替换当前歌曲。
+            </Text>
+            <View className="row gap-3 px-gutter pb-4">
+              <SheetCancel />
+              <Button primary title="更新" className="flex-1" onPress={start} />
+            </View>
+          </>
+        ) : updating ? (
+          <>
+            <Text
+              className="px-gutter pb-4 text-[15px] leading-[23px] text-muted-foreground"
+              style={{ fontVariant: ["tabular-nums"] }}
+            >
+              {updating.total
+                ? `已获取 ${updating.got} / ${updating.total} 首`
+                : `已获取 ${updating.got} 首`}
+            </Text>
+            <View className="row px-gutter pb-4">
+              <Button title="取消" className="flex-1" onPress={cancel} />
+            </View>
+          </>
+        ) : null}
+      </Sheet>
+    ) : null;
 
   return { request, sheets };
 }
