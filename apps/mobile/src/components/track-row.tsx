@@ -1,4 +1,6 @@
 import type { ContentEntity } from "@repo/core";
+import ListPlus from "lucide-react-native/icons/list-plus";
+import Trash2 from "lucide-react-native/icons/trash-2";
 import { useEffect } from "react";
 import { Pressable, Text, View } from "react-native";
 import Animated, {
@@ -88,15 +90,15 @@ export function TrackRow({
   return (
     <SwipeRow
       actions={[
-        // 按钮上下叠放：第一个在最下面
-        ...(onRemove ? [{ label: "删除", danger: true, onPress: onRemove }] : []),
         {
           label: "加入歌单",
+          icon: ListPlus,
           onPress: () => {
             closeSwipeRow();
             onAddToPlaylist();
           },
         },
+        ...(onRemove ? [{ label: "删除", icon: Trash2, danger: true, onPress: onRemove }] : []),
       ]}
     >
       {row}

@@ -5,6 +5,7 @@ import SkipForward from "lucide-react-native/icons/skip-forward";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 
+import { useCoverColors } from "@/music/use-cover-colors";
 import { next, toggle, usePlayer, useProgress } from "@/player/player";
 import { useColors } from "@/theme/use-colors";
 
@@ -17,6 +18,8 @@ export function MiniPlayer() {
   const { track, playing, loading, notice } = usePlayer();
   const colors = useColors();
   const [dragging, setDragging] = useState<number>();
+  // 提前算好封面颜色，打开播放页时背景第一帧就是封面色，不会先闪一下页面底色
+  useCoverColors(track?.metadata?.artworkUrl);
   if (!track) return null;
 
   // 有提示时先显示提示，不用打开播放页也能看到
