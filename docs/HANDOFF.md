@@ -72,7 +72,7 @@ design             HTML 设计稿
 - 点过取消的版本不再自动弹出，设置页仍显示「有新版本」。`latest.json` 里有 `minVersionCode` 时，低于它的 App 每次启动都弹出，但仍然可以关闭。
 - APK 下载到缓存目录，大小和 sha256 都对才安装。断了会自动接着下，失败或取消后也保留已下载的部分，下次继续。
 - 默认从 `latest.json` 同目录下载 APK；`latest.json` 里有 `url` 时改用这个完整地址（1.0.4 起支持）。
-- 更新日志是 git 提交记录，存在 `src/update/changelog.json`，由 `scripts/changelog.py` 生成，默认从上一版算起。设置页的「更新日志」和更新弹层里的说明都用它，所以**提交标题要写得用户能看懂**。
+- 更新日志是 git 提交记录，存在 `src/update/changelog.json`，由 `scripts/changelog.py` 生成，用法见「发布安卓正式版」。
 - 安装用 `expo-file-system` 的 `file.preview()` 打开系统安装界面，需要 `REQUEST_INSTALL_PACKAGES` 权限。
 
 ## 4. 已完成的功能
@@ -215,18 +215,40 @@ pnpm exec oxfmt <改动的文件>        # 不要不带参数运行，会格式�
 
 ### 发布安卓正式版
 
-1. 增大 `app.json` 里的 `version` 和 `versionCode`，运行 `apps/mobile/scripts/changelog.py` 生成更新日志，删掉用户不关心的条目，和版本号一起提交。只有已提交的代码会被打包。
-2. 打包，输出到 `apps/mobile/dist/`：`apps/mobile/scripts/release-android.sh build`
-3. 把包装到真机上试一遍。
-4. 发布：`apps/mobile/scripts/release-android.sh publish`
+1. 增大 `apps/mobile/app.json` 里的 `version` 和 `versionCode`。
+2. 生成更新日志：`apps/mobile/scripts/changelog.py`，看一遍输出，删掉用户不关心的条目（见下面「更新日志」）。
+3. 把版本号和更新日志放在同一个提交里，标题写「版本号升到 x.y.z，安卓 versionCode 为 n」。
+4. 合并到 `dev`，再到 `main`。用 merge commit，不要 squash，否则日志里的提交号会对不上。
+5. 打包，输出到 `apps/mobile/dist/`：`apps/mobile/scripts/release-android.sh build`。只打包已提交的代码。
+6. 把包装到真机上试一遍。
+7. 发布：`apps/mobile/scripts/release-android.sh publish`。
 
-发布前脚本会核对包名、版本号和签名；先传 APK，确认能从外网完整下载后才更新 `latest.json`。上传约 8 分钟，中断后重新运行会接着传。直连服务器丢包严重，所以脚本让 SSH 走 Windows 上的本机代理（默认 `127.0.0.1:7890`，用环境变量 `SSH_PROXY` 改，设为空就直连）。
+发布前脚本会核对包名、版本号和签名；先传 APK，确认能从外网完整下载后才更新 `latest.json`。上传约 5 分钟，中断后重新运行会接着传。直连服务器丢包严重，所以脚本让 SSH 走 Windows 上的本机代理（默认 `127.0.0.1:7890`，用环境变量 `SSH_PROXY` 改，设为空就直连）。
 
 国内直连 Cloudflare 很慢，几十 MB 要好几分钟。以后可以把 APK 放到国内的对象存储：自己上传后，运行 `APK_URL=https://完整地址 apps/mobile/scripts/release-android.sh publish`，脚本核对内容后只更新 `latest.json`。1.0.3 不认识这个地址，仍会去原来的位置下载，所以要保证 `/root/tt-music/release/app/` 里也有同名的包。
 
+#### 更新日志
+
+`scripts/changelog.py` 从 git 提交记录生成 `src/update/changelog.json`。设置页的「更新日志」和更新弹层里的说明都用这个文件，不用另外手写。
+
+```bash
+apps/mobile/scripts/changelog.py              # 从上一版之后算起，平时用这个
+apps/mobile/scripts/changelog.py beff59a      # 从指定的提交之后算起（不含它本身）
+```
+
+- 要先增大 `version` 再运行，否则会报错。「上一版」指上一次提交 `changelog.json` 的地方，所以它要和版本号一起提交。
+- **提交标题会直接给用户看**，要写得用户能看懂：写「减少列表占用的内存」，不要写「重构 swipe-row」。
+- 自动跳过这些提交：合并；标题以「版本号」开头的；没有改到 App 的（只改文档、设计稿、脚本）；标题是「撤销「某标题」」的，连同被撤销的那条。
+- 生成后可以直接改 `changelog.json`：删掉条目，或把标题改得更好懂。再次运行脚本会覆盖手动的修改。
+- 忘了生成时，打包和发布都会报错「更新日志不是 x.y.z 的」。
+
+#### 撤回
+
 要撤回一个版本，就把服务器上的 `latest.json` 换回上一版的内容；已经装上新版的用户不会降级。
 
-服务器（SSH 主机 `vps1`，用 Windows 里的密钥）：
+#### 服务器
+
+SSH 主机 `vps1`，用 Windows 里的密钥。
 
 - 文件在 `/root/tt-music/release/app/`，只读挂载到 `/srv/tt-music` 给 nginx 用（`/etc/fstab`）。
 - nginx 配置是 `/etc/nginx/sites-available/tt-music-apk.conf`，监听 8443，因为 443 被别的服务占用。
