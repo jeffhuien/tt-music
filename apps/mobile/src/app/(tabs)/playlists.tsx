@@ -23,8 +23,9 @@ import { Icon } from "@/components/icon";
 import { Screen } from "@/components/screen";
 import { Sheet, SheetCancel } from "@/components/sheet";
 import { closeSwipeRow, SwipeRow } from "@/components/swipe-row";
-import { Toast, useToast } from "@/components/toast";
+import { showToast } from "@/components/toast";
 import { useUpdatePlaylist } from "@/components/update-playlist";
+import { LIST_WINDOW } from "@/lib/list-window";
 import { cn } from "@/lib/cn";
 import { useImporters } from "@/music/importers";
 import {
@@ -39,8 +40,7 @@ export default function PlaylistsScreen() {
   const playlists = useLocalPlaylists();
   // 没有插件提供导入来源时，隐藏导入入口
   const canImport = useImporters().length > 0;
-  const { toast, showToast } = useToast();
-  const update = useUpdatePlaylist(showToast);
+  const update = useUpdatePlaylist();
   // 编辑模式：点行是勾选，不能左滑
   const [editing, setEditing] = useState(false);
   const [selected, setSelected] = useState<number[]>([]);
@@ -139,6 +139,7 @@ export default function PlaylistsScreen() {
           <Animated.FlatList
             data={playlists}
             keyExtractor={(item) => String(item.id)}
+            windowSize={LIST_WINDOW}
             // 删掉一个后，下面的歌单平滑上移
             itemLayoutAnimation={LinearTransition}
             // 滚动时收回展开的行
@@ -188,7 +189,6 @@ export default function PlaylistsScreen() {
               )
             }
           />
-          <Toast toast={toast} />
         </View>
       )}
       {editing ? (

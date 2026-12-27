@@ -14,6 +14,7 @@ import { Cover } from "./cover";
 import { CreatePlaylistForm } from "./create-playlist-sheet";
 import { Icon } from "./icon";
 import { Sheet } from "./sheet";
+import { showToast } from "./toast";
 
 type Step = "pick" | "create";
 
@@ -21,7 +22,7 @@ type Step = "pick" | "create";
  * 把一首歌加入本地歌单：选歌单（或新建）→ 结果提示。
  * add 打开选歌单（歌曲行左滑、播放页用），sheets 是要渲染的弹层。
  */
-export function useAddToPlaylist(showToast: (content: { text: string }) => void) {
+export function useAddToPlaylist() {
   const [state, setState] = useState<{ track: ContentEntity; step: Step }>();
 
   const close = () => setState(undefined);

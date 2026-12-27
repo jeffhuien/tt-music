@@ -33,6 +33,7 @@ apps/mobile        手机 App，主要工作都在这里
   src/player         播放：队列、播放模式、换源、缓存、恢复播放
   src/plugins        插件的安装、启用、启动时恢复
   src/theme          6 套主题色，深浅色跟随系统
+  src/update         应用内更新：检查新版本、下载并校验 APK、打开系统安装界面
 packages/core      插件运行环境，不依赖 React Native
 patches            expo-audio 的补丁，安装依赖时自动应用
 apps/web、packages/ui  网页版，只有脚手架，没有业务功能
@@ -57,6 +58,21 @@ design             HTML 设计稿
 - `fetch-track.ts`：先用歌曲自己的平台，失败就到其他平台找同一首歌（`music/find-same.ts`）。每个平台最多 3 秒。
 - `audio-cache.native.ts`：播放器直接播放**正在下载的文件**，所以每首歌只请求一次。下载完整才写入 SQLite。
 - 播放器只读到打开文件时的末尾。没下完时播到那里会重新打开，相关字段是 `source.opened`，改动前先看懂注释。
+- 在通知栏、锁屏、车机上拖动进度，是系统直接操作原生播放器，不经过 `seek()`。`onStatus` 发现位置突然跳到还没下载的地方，就和 App 里拖动一样，等下载好再从那里播放。
+- **蓝牙歌词**：车机只显示歌名和歌手，所以播放有时间轴歌词的歌时，把当前行放在「歌名」、把「歌名 - 歌手」放在「歌手」发给系统（`player.ts` 的 `lockScreenInfo`），手机的通知栏和锁屏也会这样显示。没有开关，一直开启。
+  - 第一行之前、纯文本歌词、没有歌词、获取失败时，照常显示歌名和歌手；只发原文，不发翻译；`offsetMs` 和歌词页用同一个函数算。
+  - 歌词存在 `music/use-lyrics.ts` 的模块级状态里，播放页和播放器共用一份，不打开播放页也会请求。播放器在取到音频之后才请求，不让歌词挡在播放前面。
+  - 换行、换歌时用 `updateLockScreenMetadata`，只改信息；不能改用 `setActiveForLockScreen`，它会断开并重建媒体会话。
+
+**应用内更新（`src/update`、`components/update-sheet.tsx`）**
+
+- 只在安卓正式包里启用。Expo Go、开发版、网页版、iOS 和测试包都不检查。
+- 更新地址是 `app.json` 的 `extra.updateUrl`，会写死在安装包里：换地址后，旧版本仍然访问老地址。
+- 启动 3 秒后检查，每天最多请求一次，失败不提示；设置页点「版本」手动检查。用 `versionCode` 比较，不看 `version`。
+- 点过取消的版本不再自动弹出，设置页仍显示「有新版本」。`latest.json` 里有 `minVersionCode` 时，低于它的 App 每次启动都弹出，但仍然可以关闭。
+- APK 下载到缓存目录，大小和 sha256 都对才安装。断了会自动接着下，失败或取消后也保留已下载的部分，下次继续。
+- 默认从 `latest.json` 同目录下载 APK；`latest.json` 里有 `url` 时改用这个完整地址（1.0.4 起支持）。
+- 安装用 `expo-file-system` 的 `file.preview()` 打开系统安装界面，需要 `REQUEST_INSTALL_PACKAGES` 权限。
 
 ## 4. 已完成的功能
 
@@ -72,7 +88,7 @@ design             HTML 设计稿
 | 恢复播放     | 重开 App 后恢复列表、歌曲、进度和音质，停在暂停状态                                                                                                                                                                                                                        |
 | 播放页       | 封面页 / 歌词页左右滑动或点歌词切换（默认封面页）、歌词页顶部歌名歌手两行居中、往下滑关闭、封面下两行歌词（换行有滑动动画）、歌词按行吸附滑动跳转、字号三档、封面铺满顶部并融进取色渐变背景、可拖动进度条、模式切换提示                                                    |
 | 底部播放栏   | 首页、搜索页都有，可以拖动进度                                                                                                                                                                                                                                             |
-| 锁屏和通知栏 | 封面、进度、暂停、上一首/下一首（只在打包版有效）                                                                                                                                                                                                                          |
+| 锁屏和通知栏 | 封面、进度、暂停、上一首/下一首、蓝牙歌词（只在打包版有效）                                                                                                                                                                                                                |
 | 本地歌单更新 | 可更新的歌单：通过链接导入的，和在线歌单、排行榜点「加入本地歌单」加进来的；来源存在歌单上（链接导入存插件、导入来源和原链接，在线的存 ref）。更新要确认，可取消，用最新内容整个替换，失败或取消时不变。这个功能上线前导入或加入的老歌单没有来源，不显示「更新」，也不补救 |
 
 ### 验证到什么程度
@@ -80,6 +96,7 @@ design             HTML 设计稿
 - 主要在 MuMu 模拟器上用 Expo Go 测过，包括换源、缓存、队列和播放模式的各种情况。
 - 小米真机（安卓 17）的打包版确认过：安装、播放、状态栏颜色、锁屏进度条。
 - **没测过**：iOS 运行、网页版运行、缓存满 1 GB 后的清理、锁屏连续播放 5 分钟以上、蓝牙耳机切歌、在锁屏上拖动进度。
+- **蓝牙歌词和车机都没有在打包版、真车机上验证过**。Expo Go 里只用日志确认过发给系统的内容，用直接操作原生播放器的办法模拟过系统侧拖动。待验证：通知栏和锁屏逐行更新（包括在后台时）、通知栏拖到未下载的位置、蓝牙耳机按键、连续切歌时控件不消失且进度条不变灰、车机上的显示和方向盘切歌。
 - **仓库里没有自动化测试**，之前用的是临时脚本，没有保留。
 
 ## 5. 负责人明确定过的规则
@@ -149,7 +166,8 @@ design             HTML 设计稿
 
 - 六个平台都没有响应时，最长约 18 秒才提示失败。
 - 网速慢、边下边播时，播到已下载部分的末尾会停顿约 0.07 秒。
-- 没下完时，锁屏上的总时长可能不准，个别格式会偏短。
+- 没下完时，锁屏上的总时长可能不准，个别格式会偏短；这时在系统侧最远只能拖到这个偏短的末尾。
+- 每首歌加载好时仍会重建一次媒体会话，车机上可能闪一下。原因见第 9 节「锁屏进度条变灰」。
 - 插件的运行方式有一部分是对照一个插件文件反推的，换成别的作者的插件可能需要补接口。
 - 汽水音乐和 Apple Music 没有热搜，会用其他音源的代替。Apple Music 目前不可用。
 
@@ -175,32 +193,58 @@ pnpm exec oxfmt <改动的文件>        # 不要不带参数运行，会格式�
 - 代码注释和提交说明用中文，只写原因，不复述代码。
 - 尺寸和颜色用 `global.css` 里的变量，不写死颜色。点击范围不小于 48，图标可以更小，用 `hitSlop` 补足。
 - 平台差异用 `.native.ts` 和 `.ts` 两个文件区分，参考 `lib/local-storage`。
+- 短暂提示一律调用 `components/toast.tsx` 的 `showToast()`。全局只有一个，在根布局，所有页面位置相同；高度由 `BOTTOM` 决定，要高过标签栏、迷你播放栏和播放页进度条。
 - 加依赖用 `npx expo install`，版本要匹配 SDK 58。
 - 不要手改 `android/` 和 `ios/`，它们是生成的。
 
 ### 打包安卓
 
-本地：在 `rn-android` 这个 WSL 发行版里打包。先把代码同步过去，再执行：
+正式包和测试包的签名不同，所以包名也不同，可以同时安装：
 
-```bash
-cd apps/mobile && npx expo prebuild -p android --no-install && cd android
-K=$(realpath ../signing)
-./gradlew app:assembleRelease --max-workers=4 -PreactNativeArchitectures=arm64-v8a \
-  -Pandroid.injected.signing.store.file=$K/test.jks \
-  -Pandroid.injected.signing.store.password=$(cat $K/test.password) \
-  -Pandroid.injected.signing.key.alias=tt-music-test \
-  -Pandroid.injected.signing.key.password=$(cat $K/test.password)
-```
+|      | 正式包                             | 测试包                                           |
+| ---- | ---------------------------------- | ------------------------------------------------ |
+| 包名 | `com.ttmusic.app`                  | `com.ttmusic.app.test`（`app.config.ts` 里改的） |
+| 签名 | `tt-music-release.jks`             | `apps/mobile/signing/test.jks`                   |
+| 打包 | 本地，`rn-android` 这个 WSL 发行版 | Expo 云端，`eas build -p android -e test`        |
+| 更新 | 应用内更新                         | 不检查更新                                       |
 
-云端：`eas build -p android -e test`，需要项目的 Expo 账号和本机的 `credentials.json`。
+- 云端打包需要项目的 Expo 账号和本机的 `credentials.json`。
+- 正式签名和密码在 `rn-android` 的 `~/.android-keystores/`，**不在 git 里**。丢了就再也不能给已安装的用户发更新，一定要另外备份。
+- 1.0.1 和更早的包都是测试签名，用的却是正式包名，要先卸载才能装正式包。
 
-- 签名文件在 `apps/mobile/signing/`，**不在 git 里**，向负责人要。换了签名就不能覆盖安装现有的 App。
+### 发布安卓正式版
+
+1. 增大 `app.json` 里的 `version` 和 `versionCode`，提交。只有已提交的代码会被打包。
+2. 打包，输出到 `apps/mobile/dist/`：`apps/mobile/scripts/release-android.sh build`
+3. 把包装到真机上试一遍。
+4. 发布，每条更新说明一个参数：`apps/mobile/scripts/release-android.sh publish "新增应用内更新" "修复若干问题"`
+
+发布前脚本会核对包名、版本号和签名；先传 APK，确认能从外网完整下载后才更新 `latest.json`。上传约 8 分钟，中断后重新运行会接着传。直连服务器丢包严重，所以脚本让 SSH 走 Windows 上的本机代理（默认 `127.0.0.1:7890`，用环境变量 `SSH_PROXY` 改，设为空就直连）。
+
+国内直连 Cloudflare 很慢，几十 MB 要好几分钟。以后可以把 APK 放到国内的对象存储：自己上传后，运行 `APK_URL=https://完整地址 apps/mobile/scripts/release-android.sh publish "说明"`，脚本核对内容后只更新 `latest.json`。1.0.3 不认识这个地址，仍会去原来的位置下载，所以要保证 `/root/tt-music/release/app/` 里也有同名的包。
+
+要撤回一个版本，就把服务器上的 `latest.json` 换回上一版的内容；已经装上新版的用户不会降级。
+
+服务器（SSH 主机 `vps1`，用 Windows 里的密钥）：
+
+- 文件在 `/root/tt-music/release/app/`，只读挂载到 `/srv/tt-music` 给 nginx 用（`/etc/fstab`）。
+- nginx 配置是 `/etc/nginx/sites-available/tt-music-apk.conf`，监听 8443，因为 443 被别的服务占用。
+- 域名 `apk.512800.xyz` 必须保持 Cloudflare 代理（橙云）：由 Origin Rule 把请求转到 8443，关掉代理就访问不到了。
+- 证书由 certbot 自动续期。
+
+### 打包的坑
+
+- 测试签名在 `apps/mobile/signing/`，**不在 git 里**，向负责人要。
+- 原生库已压缩（`app.json` 里的 `useLegacyPackaging`），安装包变小，代价是安装后占用略增。
 - arm64 的包在 x86 模拟器上一启动就崩溃，要加上 `x86_64`。两种架构一起编很占内存，16 GB 的电脑会占满。
 
 ## 9. 踩过的坑
 
-- **Expo Go 看不到的问题**：锁屏控制、通知栏、状态栏颜色只有打包版能验证。
-- **锁屏进度条变灰**：必须等音频加载好、时长已知后再调用 `setActiveForLockScreen`。
+- **Expo Go 看不到的问题**：锁屏控制、通知栏、状态栏颜色、启动图只有打包版能验证。
+- **启动图**：只有底色，没有图标和动画，在 `app.json` 的 `expo-splash-screen` 里配置，浅色、深色要和 `global.css` 的 `--color-background` 一致。首页第一帧画好就收起，然后才开始加载插件（`src/app/_layout.tsx`）：加载插件会占住 JS 线程，提前开始会让骨架屏和收起启动图都晚约半秒（模拟器、开发模式下测得）。
+- **锁屏进度条变灰**：必须等音频加载好、时长已知后再调用 `setActiveForLockScreen`。所以每首歌都要重新调用：沿用旧会话的话，换文件时系统会先收到「时长未知」，之后才补上，正是当时变灰的情形。要改成不重建，得先用打包版在真机上确认。
+- **列表占内存**：新的长列表要加 `windowSize={LIST_WINDOW}`（`lib/list-window.ts`）。默认值会在上下各留 10 屏，首页因此多占 200 MB 左右。
+- **左滑**：用 `components/swipe-row.tsx`，不要换回手势库自带的 `ReanimatedSwipeable`，它每行都很重，歌曲列表滑几屏就多占约 100 MB。
 - **升级 `expo-audio`**：要重做 `patches/` 里的补丁。它让单曲播放器支持切歌按钮；`package.json` 里的 `buildFromSource` 是让补丁生效的，不能删。
 - **Hermes 的循环变量**：运行时编译的代码里，`for (const x of ...)` 每轮共用同一个变量，闭包会拿到最后一个值。插件代码已由 `compile.ts` 处理，自己用 `new Function` 时要注意。
 - **页面切换动画**：统一配置在两个 `_layout.tsx` 里，新加页面不用额外写。
@@ -213,5 +257,5 @@ K=$(realpath ../signing)
 ## 10. 安全
 
 - 插件文件里可能有用户的卡密。**不要提交插件文件，也不要把卡密写进代码、日志、文档或提交说明。**
-- `signing/`、`credentials.json` 已在 `.gitignore` 里，不要移除。
+- `signing/`、`credentials.json` 已在 `.gitignore` 里，不要移除。正式签名不要拷进仓库目录。
 - 远程仓库是 GitHub 上的 `origin`，主分支 `main`。推送前检查改动里没有上面这些内容。

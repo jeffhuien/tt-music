@@ -1,6 +1,7 @@
 import type { ContentEntity } from "@repo/core";
 import { isRunningInExpoGo } from "expo";
 import {
+  type AudioMetadata,
   type AudioPlayer,
   type AudioStatus,
   createAudioPlayer,
@@ -12,6 +13,13 @@ import { Platform } from "react-native";
 
 import { getStorage } from "@/lib/local-storage";
 import { findProvider } from "@/music/providers";
+import {
+  activeLineIndex,
+  clearLyrics,
+  loadLyrics,
+  lyricsOf,
+  subscribeLyrics,
+} from "@/music/use-lyrics";
 import { entityKey } from "@/music/use-pages";
 
 import { clearCache, type Download, findCached, removeCached } from "./audio-cache";
@@ -55,6 +63,8 @@ const NOTICE_TIME = 5000;
 const SAVE_INTERVAL = 5;
 /** 开始播放前，至少下载好后面这么多秒 */
 const BUFFER_AHEAD = 20;
+/** 播放器的位置一次变化超过这么多秒，就是跳转，不是正常播放 */
+const JUMP = 2;
 /** 网速快时稍等一下就能全部下完，之后不用再切换文件 */
 const WHOLE_FILE_WAIT = 1000;
 
@@ -211,6 +221,8 @@ async function load({ position = 0, announce }: LoadOptions = {}) {
         notify(`${qualityLabel(wanted)}暂时不能播放，已改用${qualityLabel(quality)}`);
       }
     }
+    // 放在取到音频之后：插件内部是串行执行的，不能让歌词挡在前面
+    loadLyrics(track);
     // 加载期间可能拖动过进度
     await open(progress.position, { settle: true });
   } catch (error) {
@@ -260,7 +272,18 @@ async function open(position: number, { settle, whole }: OpenOptions = {}) {
   if (state.playing) player.play();
 }
 
+/** 播放器上一次报的位置 */
+let reported = 0;
+
 function onStatus(status: AudioStatus) {
+  const jumped = Math.abs(status.currentTime - reported) > JUMP;
+  reported = status.currentTime;
+  // 在通知栏、锁屏、车机上拖动进度，是直接操作原生播放器，不经过 seek。
+  // 跳到了还没下载的位置，要和在 App 里拖动一样，等下载好再播放
+  if (jumped && source?.shown && !canReach(source, status.currentTime)) {
+    return void open(status.currentTime);
+  }
+
   // 正在换歌或等待下载，这是之前留下的状态
   if (!source?.opened) return;
   if (status.error) return void onPlaybackError();
@@ -396,6 +419,7 @@ function notify(text: string) {
 function goTo(index: number) {
   tried = new Set();
   update({ index, notice: undefined });
+  clearLyrics();
   void load();
 }
 
@@ -405,20 +429,49 @@ function goTo(index: number) {
  */
 function showOnLockScreen() {
   const track = currentTrack();
+  if (!track) return;
+  const info = lockScreenInfo(track);
+  sentInfo = JSON.stringify(info);
   // Expo Go 里没有所需的后台服务，调用会报错。要在自己打包的 App 里才有效
-  if (!track || isRunningInExpoGo()) return;
+  if (isRunningInExpoGo()) return;
   askNotificationPermission();
+  getAudio().setActiveForLockScreen(true, info, { showPreviousTrack: true, showNextTrack: true });
+}
+
+/** 上次发给系统的内容，相同就不重复发。为空表示还没有显示过 */
+let sentInfo: string | undefined;
+
+/**
+ * 换歌、歌词换行时，更新系统上显示的内容。
+ * 只改信息，不能用 setActiveForLockScreen：它会断开并重建媒体会话，车机可能短暂失去控制。
+ */
+function updateLockScreen() {
+  const track = currentTrack();
+  if (!track || !sentInfo) return;
+  const info = lockScreenInfo(track);
+  const json = JSON.stringify(info);
+  if (json === sentInfo) return;
+  sentInfo = json;
+  if (!isRunningInExpoGo()) getAudio().updateLockScreenMetadata(info);
+}
+listeners.add(updateLockScreen);
+subscribeLyrics(updateLockScreen);
+
+/** 发给系统的内容。蓝牙歌词：车机只显示歌名和歌手，所以当前这行歌词放在歌名的位置 */
+function lockScreenInfo(track: ContentEntity): AudioMetadata {
   const { title, subtitle, metadata } = track;
-  getAudio().setActiveForLockScreen(
-    true,
-    {
-      title,
-      artist: metadata?.artists.join("、") || subtitle,
-      albumTitle: metadata?.album?.title,
-      artworkUrl: metadata?.artworkUrl,
-    },
-    { showPreviousTrack: true, showNextTrack: true },
-  );
+  const artist = metadata?.artists.join("、") || subtitle;
+  const lyrics = lyricsOf(track);
+  const line =
+    lyrics.status === "timed"
+      ? lyrics.lines[activeLineIndex(lyrics.lines, lyrics.offsetMs, progress.position)]?.text
+      : undefined;
+  return {
+    title: line ?? title,
+    artist: line ? [title, artist].filter(Boolean).join(" - ") : artist,
+    albumTitle: metadata?.album?.title,
+    artworkUrl: metadata?.artworkUrl,
+  };
 }
 
 let asked = false;
@@ -526,6 +579,12 @@ export function retry() {
   void load({ position: progress.position });
 }
 
+/** 不用重新打开文件，就能跳到第 position 秒 */
+function canReach({ opened }: Source, position: number) {
+  // 留一点余量，避免跳过去马上又播到末尾
+  return opened === 1 || (position + 1) / progress.duration < opened;
+}
+
 export function seek(position: number) {
   const { duration } = progress;
   if (!source) {
@@ -533,9 +592,7 @@ export function seek(position: number) {
     updateProgress(position, duration);
     return;
   }
-  // 留一点余量，避免跳过去马上又播到末尾
-  const reachable = source.opened === 1 || (position + 1) / duration < source.opened;
-  if (source.opening || !reachable) return void open(position);
+  if (source.opening || !canReach(source, position)) return void open(position);
   void getAudio().seekTo(position);
   updateProgress(position, duration);
 }

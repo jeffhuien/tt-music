@@ -21,9 +21,10 @@ import { Screen } from "@/components/screen";
 import { Sheet, SheetCancel } from "@/components/sheet";
 import { Skeleton } from "@/components/skeleton";
 import { closeSwipeRow } from "@/components/swipe-row";
-import { Toast, useToast } from "@/components/toast";
+import { showToast } from "@/components/toast";
 import { TrackRow } from "@/components/track-row";
 import { useUpdatePlaylist } from "@/components/update-playlist";
+import { LIST_WINDOW } from "@/lib/list-window";
 import { cn } from "@/lib/cn";
 import {
   addLocalPlaylist,
@@ -71,9 +72,8 @@ function LocalPlaylistScreen({ id }: { id: number }) {
   // 打开后只在「更新」成功时重新读取；删除后页面马上退出，不会闪出「不存在」
   const [playlist, setPlaylist] = useState(() => readLocalPlaylist(id));
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const { toast, showToast } = useToast();
-  const update = useUpdatePlaylist(showToast, () => setPlaylist(readLocalPlaylist(id)));
-  const addTo = useAddToPlaylist(showToast);
+  const update = useUpdatePlaylist(() => setPlaylist(readLocalPlaylist(id)));
+  const addTo = useAddToPlaylist();
   const { track } = usePlayer();
 
   function onDelete() {
@@ -106,6 +106,7 @@ function LocalPlaylistScreen({ id }: { id: number }) {
           <Animated.FlatList
             data={playlist.tracks}
             keyExtractor={entityKey}
+            windowSize={LIST_WINDOW}
             contentContainerClassName="pb-safe"
             // 删掉一首后，下面的歌平滑上移
             itemLayoutAnimation={LinearTransition}
@@ -139,7 +140,6 @@ function LocalPlaylistScreen({ id }: { id: number }) {
               />
             )}
           />
-          <Toast toast={toast} />
         </View>
       ) : (
         <Blank title="打不开" text="这个歌单已经不存在。" />
@@ -188,8 +188,7 @@ function PlaylistTracks({ provider, playlistRef, title }: TracksProps) {
     return getTracks(playlistRef, cursor, op);
   });
   const { track } = usePlayer();
-  const { toast, showToast } = useToast();
-  const addTo = useAddToPlaylist(showToast);
+  const addTo = useAddToPlaylist();
   // 正在把剩下的分页加载完，期间两个按钮都不能点
   const [busy, setBusy] = useState<"play" | "add">();
   const [added, setAdded] = useState(false);
@@ -251,6 +250,7 @@ function PlaylistTracks({ provider, playlistRef, title }: TracksProps) {
       <FlatList
         data={items}
         keyExtractor={entityKey}
+        windowSize={LIST_WINDOW}
         contentContainerClassName="pb-safe"
         // 滚动时收回展开的行
         onScrollBeginDrag={closeSwipeRow}
@@ -283,7 +283,6 @@ function PlaylistTracks({ provider, playlistRef, title }: TracksProps) {
         onEndReachedThreshold={0.5}
         ListFooterComponent={<LoadMore status={more} end={!cursor} onRetry={loadMore} />}
       />
-      <Toast toast={toast} />
       {addTo.sheets}
     </View>
   );

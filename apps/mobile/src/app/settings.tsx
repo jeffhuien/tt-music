@@ -9,10 +9,12 @@ import { Icon } from "@/components/icon";
 import { NavBar } from "@/components/nav-bar";
 import { Screen } from "@/components/screen";
 import { Sheet, SheetCancel } from "@/components/sheet";
+import { showToast } from "@/components/toast";
 import { formatSize } from "@/lib/format-size";
 import { cacheSize } from "@/player/audio-cache";
 import { clearAudioCache, setQuality, usePlayer } from "@/player/player";
 import { qualityLabel } from "@/player/quality";
+import { checkUpdate, promptUpdate, updateSupported, useAppUpdate } from "@/update/app-update";
 
 /** 默认音质可选的档位。歌曲没有这一档时，播放会自动用更低的 */
 const QUALITIES = [
@@ -21,6 +23,8 @@ const QUALITIES = [
   { value: "flac", sub: "flac" },
   { value: "hires", sub: "24bit" },
 ];
+
+const VERSION = Constants.expoConfig?.version ?? "未知";
 
 export default function SettingsScreen() {
   const { wanted } = usePlayer();
@@ -57,7 +61,7 @@ export default function SettingsScreen() {
         <CacheRow />
 
         <Group title="关于" />
-        <InfoRow label="版本" value={Constants.expoConfig?.version ?? "未知"} />
+        {updateSupported ? <VersionRow /> : <InfoRow label="版本" value={VERSION} />}
         <InfoRow label="插件规范" value="澜音 v3" />
       </ScrollView>
     </Screen>
@@ -81,6 +85,42 @@ function InfoRow({ label, value }: { label: string; value: string }) {
       <Text className="flex-1 text-body text-foreground">{label}</Text>
       <Text className="text-body text-muted-foreground">{value}</Text>
     </View>
+  );
+}
+
+/** 当前版本，点一下检查更新 */
+function VersionRow() {
+  const { available } = useAppUpdate();
+  const [checking, setChecking] = useState(false);
+
+  async function check() {
+    setChecking(true);
+    try {
+      if (await checkUpdate()) promptUpdate();
+      else showToast({ text: "已是最新版本" });
+    } catch (error) {
+      showToast({ text: `检查更新失败：${(error as Error).message}` });
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  return (
+    <Pressable
+      role="button"
+      aria-label="检查更新"
+      disabled={checking}
+      className="row min-h-14 gap-3 px-gutter py-2 active:opacity-55"
+      onPress={check}
+    >
+      <View className="flex-1">
+        <Text className="text-body text-foreground">版本</Text>
+        <Text className={available ? "text-sub text-primary" : "text-sub text-muted-foreground"}>
+          {checking ? "正在检查…" : available ? `有新版本 ${available.version}` : "点按检查更新"}
+        </Text>
+      </View>
+      <Text className="text-body text-muted-foreground">{VERSION}</Text>
+    </Pressable>
   );
 }
 

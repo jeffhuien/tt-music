@@ -35,7 +35,7 @@ import { QueueSheet } from "@/components/player/queue-sheet";
 import { SeekBar } from "@/components/player/seek-bar";
 import { DragZone, useDragClose } from "@/components/player/use-drag-close";
 import { Screen } from "@/components/screen";
-import { Toast, useToast } from "@/components/toast";
+import { showToast } from "@/components/toast";
 import { LYRIC_SIZES, readLyricSize, saveLyricSize, sizeAfter } from "@/music/lyric-size";
 import { useCoverColors } from "@/music/use-cover-colors";
 import { useLyrics } from "@/music/use-lyrics";
@@ -58,8 +58,7 @@ export default function PlayerScreen() {
   const { page, scrollX, onPagerScroll } = usePagerScroll(pageWidth);
   // 状态栏图标和收起箭头同色，看它们背后的颜色：封面页看封面顶部，歌词页看背景（和字色一样跟着背景走）
   const headerTheme = page === 0 && colors ? (colors.coverTopDark ? "dark" : "light") : theme;
-  const { toast, showToast } = useToast();
-  const addTo = useAddToPlaylist(showToast);
+  const addTo = useAddToPlaylist();
   const [lyricSize, setLyricSize] = useState(readLyricSize);
   const { height } = useWindowDimensions();
   // 封面撑到歌名上面：从页面顶部一直到封面页上方空白区的下沿
@@ -195,11 +194,10 @@ export default function PlayerScreen() {
                   ) : null}
                 </ScrollView>
                 <PageDots page={page} />
-                <Toast toast={toast} />
               </View>
               {notice ? <NoticeBar notice={notice} /> : null}
               <SeekBar />
-              <Controls showToast={showToast} onOpenQueue={() => setQueueOpen(true)} />
+              <Controls onOpenQueue={() => setQueueOpen(true)} />
             </>
           ) : (
             <Blank title="没有正在播放的歌曲" />
@@ -280,8 +278,6 @@ function TrackArtists({ track, className }: TrackProps) {
   );
 }
 
-type ToastProps = Pick<ReturnType<typeof useToast>, "showToast">;
-
 const modes = {
   list: { icon: Repeat, label: "列表循环" },
   one: { icon: Repeat1, label: "单曲循环" },
@@ -289,7 +285,7 @@ const modes = {
 };
 
 /** 点一下换一种播放模式 */
-function ModeButton({ showToast }: ToastProps) {
+function ModeButton() {
   const { mode } = usePlayer();
   const { icon, label } = modes[mode];
   return (
@@ -339,13 +335,13 @@ function NoticeBar({ notice }: { notice: Notice }) {
   );
 }
 
-function Controls({ showToast, onOpenQueue }: ToastProps & { onOpenQueue: () => void }) {
+function Controls({ onOpenQueue }: { onOpenQueue: () => void }) {
   const { playing, loading } = usePlayer();
   const colors = useColors();
 
   return (
     <View className="between px-5 pt-4 pb-9">
-      <ModeButton showToast={showToast} />
+      <ModeButton />
       <SkipButton icon={SkipBack} label="上一首" onPress={previous} />
       <Pressable
         role="button"

@@ -24,7 +24,7 @@ import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { formatDuration } from "@/lib/format-duration";
 import { LYRIC_SIZES, type LyricSize } from "@/music/lyric-size";
-import type { Lyrics } from "@/music/use-lyrics";
+import { activeLineIndex, type Lyrics } from "@/music/use-lyrics";
 import { seek, toggle, usePlayer, useProgress } from "@/player/player";
 import { useColors } from "@/theme/use-colors";
 
@@ -52,15 +52,6 @@ export function LyricsView({ lyrics, onPress, size }: LyricsViewProps) {
   ) : (
     <PlainLyrics text={lyrics.text} onPress={onPress} />
   );
-}
-
-/** 当前行：歌词已按时间排好，是最后一行开始时间不晚于现在的；还没到第一行时是 -1 */
-function activeLineIndex(lines: LyricLine[], offsetMs: number, position: number) {
-  // offsetMs 为正表示歌词提前出现
-  const now = position * 1000 + offsetMs;
-  let active = -1;
-  while (active + 1 < lines.length && lines[active + 1].startTimeMs <= now) active++;
-  return active;
 }
 
 /**

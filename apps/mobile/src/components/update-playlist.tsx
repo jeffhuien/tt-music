@@ -8,6 +8,7 @@ import { findProvider, useProviders } from "@/music/providers";
 
 import { Button } from "./button";
 import { Sheet, SheetCancel } from "./sheet";
+import { showToast } from "./toast";
 
 type Updating = { got: number; total?: number };
 
@@ -16,10 +17,7 @@ type Updating = { got: number; total?: number };
  * 返回 request 和 sheets：request 开始一次更新，sheets 是要渲染的弹层。
  * 取消或失败时歌单保持原样。
  */
-export function useUpdatePlaylist(
-  showToast: (content: { text: string }) => void,
-  onUpdated?: () => void,
-) {
+export function useUpdatePlaylist(onUpdated?: () => void) {
   // 等待确认的歌单
   const [confirming, setConfirming] = useState<LocalPlaylist>();
   // 有值表示正在更新

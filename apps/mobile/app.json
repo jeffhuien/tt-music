@@ -2,7 +2,7 @@
   "expo": {
     "name": "tt-music",
     "slug": "tt-music",
-    "version": "1.0.1",
+    "version": "1.0.5",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "mobile",
@@ -17,8 +17,11 @@
     },
     "android": {
       "package": "com.ttmusic.app",
-      "versionCode": 2,
-      "permissions": ["android.permission.POST_NOTIFICATIONS"],
+      "versionCode": 6,
+      "permissions": [
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.REQUEST_INSTALL_PACKAGES"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -44,16 +47,18 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "backgroundColor": "#ffffff",
+          "dark": {
+            "backgroundColor": "#080f0e"
+          }
         }
       ],
       [
         "expo-build-properties",
         {
           "android": {
-            "usesCleartextTraffic": true
+            "usesCleartextTraffic": true,
+            "useLegacyPackaging": true
           }
         }
       ]
@@ -63,6 +68,7 @@
       "reactCompiler": true
     },
     "extra": {
+      "updateUrl": "https://apk.512800.xyz/tt-music/latest.json",
       "router": {
         "asyncRoutes": {
           "web": true
