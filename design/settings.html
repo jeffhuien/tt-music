@@ -119,14 +119,159 @@
           </button>
         </div>
         <p class="sub" style="padding: 4px 20px 0">歌曲没有这一档时，自动使用更低的音质。</p>
+        <h2 class="group">缓存</h2>
+        <button class="row" style="min-height: 56px">
+          <span class="main"
+            ><span class="name">清空缓存</span
+            ><span class="sub">听过的歌保存在本机，再听不用重新下载</span></span
+          ><span class="end">21.5 MB</span>
+        </button>
         <h2 class="group">关于</h2>
-        <div class="row" style="min-height: 52px">
-          <span class="main">版本</span><span class="end">1.0.0</span>
-        </div>
+        <button
+          class="row"
+          style="min-height: 56px"
+          data-state="default changelog"
+          data-toast="已是最新版本"
+        >
+          <span class="main"
+            ><span class="name">版本</span><span class="sub">点按检查更新</span></span
+          ><span class="end">1.0.5</span>
+        </button>
+        <button class="row" style="min-height: 56px" data-state="update downloading ready">
+          <span class="main"
+            ><span class="name">版本</span
+            ><span class="sub" style="color: var(--primary)">有新版本 1.0.5</span></span
+          ><span class="end">1.0.4</span>
+        </button>
+        <button class="row" style="min-height: 52px" data-go="changelog">
+          <span class="main">更新日志</span
+          ><svg
+            class="icon sm muted"
+            data-lucide="chevron-right"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </button>
         <div class="row" style="min-height: 52px">
           <span class="main">插件规范</span><span class="end">澜音 v3</span>
         </div>
       </main>
+
+      <!-- 更新日志：当前版本的 git 提交记录，新的在前。条目多时只有列表滚动 -->
+      <div class="overlay" data-state="changelog">
+        <section class="sheet" role="dialog" aria-modal="true" aria-label="更新日志">
+          <header>
+            <h2>更新日志 <span class="sub" style="font-weight: 400">1.0.5</span></h2>
+            <button class="iconbtn" aria-label="关闭" data-go="default">
+              <svg class="icon" data-lucide="x" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </header>
+          <ul class="changelog">
+            <li>
+              <span>减少列表占用的内存</span><span class="sub"><code>d50783f</code> · 12-26</span>
+            </li>
+            <li>
+              <span>提示改成全局一个，所有页面位置相同</span
+              ><span class="sub"><code>3e312e9</code> · 12-26</span>
+            </li>
+            <li>
+              <span>去掉开屏动画，冷启动直接进首页</span
+              ><span class="sub"><code>bb79680</code> · 12-26</span>
+            </li>
+            <li>
+              <span>压缩安卓原生库，减小安装包</span
+              ><span class="sub"><code>ed5b08c</code> · 12-26</span>
+            </li>
+            <li>
+              <span>更新包支持从完整地址下载</span
+              ><span class="sub"><code>bb5d5e6</code> · 12-26</span>
+            </li>
+            <li>
+              <span>更新包支持断点续传</span><span class="sub"><code>47307eb</code> · 12-26</span>
+            </li>
+            <li>
+              <span>应用内更新：从自己的服务器下载完整 APK</span
+              ><span class="sub"><code>42793b4</code> · 12-26</span>
+            </li>
+            <li>
+              <span>蓝牙歌词，系统侧拖动进度等下载好再播放</span
+              ><span class="sub"><code>01fa2fe</code> · 12-26</span>
+            </li>
+          </ul>
+        </section>
+      </div>
+
+      <!-- 应用内更新：发现新版本 → 正在下载 → 下载完成，在同一个弹层里切换 -->
+
+      <div class="overlay" data-state="update">
+        <section class="sheet" role="dialog" aria-modal="true" aria-label="发现新版本 1.0.5">
+          <header>
+            <h2>发现新版本 1.0.5</h2>
+            <button class="iconbtn" aria-label="关闭" data-go="default">
+              <svg class="icon" data-lucide="x" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </header>
+          <ul class="notes">
+            <li>减少列表占用的内存</li>
+            <li>提示改成全局一个，所有页面位置相同</li>
+            <li>去掉开屏动画，冷启动直接进首页</li>
+            <li>压缩安卓原生库，减小安装包</li>
+            <li>更新包支持从完整地址下载</li>
+            <li>更新包支持断点续传</li>
+            <li>应用内更新：从自己的服务器下载完整 APK</li>
+            <li>蓝牙歌词，系统侧拖动进度等下载好再播放</li>
+          </ul>
+          <p class="sub pad">安装包 22.3 MB，更新后歌单和设置都会保留。</p>
+          <footer class="actions">
+            <button class="btn" data-go="default">取消</button
+            ><button class="btn primary" data-go="downloading">更新</button>
+          </footer>
+        </section>
+      </div>
+      <div class="overlay" data-state="downloading">
+        <section class="sheet" role="dialog" aria-modal="true" aria-label="正在下载">
+          <header>
+            <h2>正在下载</h2>
+            <button class="iconbtn" aria-label="关闭" data-go="default">
+              <svg class="icon" data-lucide="x" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </header>
+          <div class="pad">
+            <div class="download-bar" role="progressbar" aria-label="下载进度" aria-valuenow="46">
+              <i style="width: 46%"></i>
+            </div>
+            <p class="sub" style="margin-top: 8px">46%，共 22.3 MB</p>
+          </div>
+          <footer class="actions"><button class="btn" data-go="default">取消</button></footer>
+        </section>
+      </div>
+      <div class="overlay" data-state="ready">
+        <section class="sheet" role="dialog" aria-modal="true" aria-label="下载完成">
+          <header>
+            <h2>下载完成</h2>
+            <button class="iconbtn" aria-label="关闭" data-go="default">
+              <svg class="icon" data-lucide="x" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </header>
+          <p class="pad muted" style="font-size: 15px; line-height: 23px">
+            点「安装」打开系统安装界面。第一次更新时，需要允许本应用安装未知应用。
+          </p>
+          <footer class="actions">
+            <button class="btn" data-go="default">取消</button
+            ><button class="btn primary" data-toast="打开系统安装界面">安装</button>
+          </footer>
+        </section>
+      </div>
     </div>
   </body>
 </html>

@@ -1117,6 +1117,62 @@ button:disabled {
   gap: 12px;
   margin-top: 20px;
 }
+.sheet .actions {
+  flex: none;
+  gap: 12px;
+  display: flex;
+  padding: 16px var(--gutter) 8px;
+}
+/* 发现新版本时的更新说明 */
+.notes {
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 0 var(--gutter) 8px;
+  list-style: none;
+}
+.notes li {
+  padding: 4px 0;
+  font-size: 15px;
+  line-height: 22px;
+}
+.pad {
+  padding: 4px var(--gutter);
+}
+.download-bar {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--track);
+}
+.download-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--primary);
+}
+/* 更新日志 */
+.changelog {
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 0 var(--gutter);
+  list-style: none;
+}
+.changelog li {
+  padding: 8px 0;
+}
+.changelog li > span {
+  display: block;
+  font-size: 15px;
+  line-height: 22px;
+}
+.changelog li > .sub {
+  font-size: var(--text-label);
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.changelog code {
+  font-family: ui-monospace, "Roboto Mono", Consolas, monospace;
+}
 .toast {
   position: absolute;
   z-index: 6;

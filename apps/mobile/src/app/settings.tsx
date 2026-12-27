@@ -1,10 +1,12 @@
 import Constants from "expo-constants";
 import Check from "lucide-react-native/icons/check";
+import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { AccentPicker } from "@/components/accent-picker";
 import { Button } from "@/components/button";
+import { ChangelogSheet } from "@/components/changelog-sheet";
 import { Icon } from "@/components/icon";
 import { NavBar } from "@/components/nav-bar";
 import { Screen } from "@/components/screen";
@@ -62,6 +64,7 @@ export default function SettingsScreen() {
 
         <Group title="关于" />
         {updateSupported ? <VersionRow /> : <InfoRow label="版本" value={VERSION} />}
+        <ChangelogRow />
         <InfoRow label="插件规范" value="澜音 v3" />
       </ScrollView>
     </Screen>
@@ -121,6 +124,24 @@ function VersionRow() {
       </View>
       <Text className="text-body text-muted-foreground">{VERSION}</Text>
     </Pressable>
+  );
+}
+
+/** 点开看当前版本的更新日志 */
+function ChangelogRow() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Pressable
+        role="button"
+        className="row min-h-13 gap-3 px-gutter active:opacity-55"
+        onPress={() => setOpen(true)}
+      >
+        <Text className="flex-1 text-body text-foreground">更新日志</Text>
+        <Icon as={ChevronRight} className="size-5 text-muted-foreground" />
+      </Pressable>
+      {open ? <ChangelogSheet onClose={() => setOpen(false)} /> : null}
+    </>
   );
 }
 

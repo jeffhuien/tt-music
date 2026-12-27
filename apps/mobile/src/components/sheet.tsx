@@ -26,8 +26,8 @@ import { Icon } from "./icon";
 
 type SheetProps = {
   title: string;
-  /** 标题后面的数量 */
-  count?: number;
+  /** 标题后面的数量，或版本号这类补充信息 */
+  count?: number | string;
   /** 高弹层：固定占屏幕 88% 高，内容自己在里面滚动 */
   tall?: boolean;
   /** 标题前的返回按钮，用于弹层里的二级页 */

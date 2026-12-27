@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 打安卓正式包，并发布到更新服务器。用法见 docs/HANDOFF.md 的「发布安卓正式版」
 #   scripts/release-android.sh build                     打包，输出到 dist/
-#   scripts/release-android.sh publish "说明1" "说明2"    发布 dist/ 里当前版本的包
+#   scripts/release-android.sh publish                   发布 dist/ 里当前版本的包，更新说明取自更新日志
 # 强制旧版本每次启动都提示：MIN_VERSION_CODE=3 scripts/release-android.sh publish ...
 # 安装包已自行上传到别处：  APK_URL=https://... scripts/release-android.sh publish ...
 set -euo pipefail
@@ -66,7 +66,14 @@ upload() {
     die "上传没有完成或内容不对，请重新运行"
 }
 
+# 更新日志和版本号要一起更新，否则 App 里显示的是上一版的内容
+check_changelog() {
+  python3 -c 'import json, sys; log = json.load(open("src/update/changelog.json")); sys.exit(log["version"] != sys.argv[1] or not log["commits"])' "$VERSION" ||
+    die "更新日志不是 $VERSION 的，请先运行 scripts/changelog.py 并提交"
+}
+
 build() {
+  check_changelog
   # 只打包已提交的代码，这样每个版本都能对应到提交
   [ -z "$(git -C "$ROOT" status --porcelain -- apps/mobile packages patches package.json pnpm-lock.yaml pnpm-workspace.yaml)" ] ||
     die "有未提交的改动，请先提交"
@@ -88,7 +95,7 @@ build() {
 }
 
 publish() {
-  [ $# -gt 0 ] || die "请写更新说明，每条一个参数"
+  check_changelog
   [ -f "$APK" ] || die "没有 $APK，请先打包"
   verify
 
@@ -103,10 +110,10 @@ publish() {
 import json, os, sys
 e = os.environ
 info = {"versionCode": int(e["CODE"]), "version": e["VERSION"], "file": e["FILE"],
-        "size": int(e["SIZE"]), "sha256": e["SUM"], "notes": sys.argv[1:]}
+        "size": int(e["SIZE"]), "sha256": e["SUM"], "notes": [c["title"] for c in json.load(open("src/update/changelog.json"))["commits"]]}
 if e.get("APK_URL"): info["url"] = e["APK_URL"]
 if e.get("MIN_VERSION_CODE"): info["minVersionCode"] = int(e["MIN_VERSION_CODE"])
-print(json.dumps(info, ensure_ascii=False, indent=2))' "$@")
+print(json.dumps(info, ensure_ascii=False, indent=2))')
 
   local apk_url=${APK_URL:-${URL%/*}/$NAME}
   [ -n "${APK_URL:-}" ] || upload "$sum"
@@ -123,6 +130,6 @@ print(json.dumps(info, ensure_ascii=False, indent=2))' "$@")
 
 case "${1:-}" in
   build) build ;;
-  publish) shift; publish "$@" ;;
+  publish) publish ;;
   *) sed -n '2,7s/^# \{0,1\}//p' scripts/release-android.sh; exit 1 ;;
 esac
