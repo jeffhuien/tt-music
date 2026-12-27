@@ -243,6 +243,8 @@ pnpm exec oxfmt <改动的文件>        # 不要不带参数运行，会格式�
 - **Expo Go 看不到的问题**：锁屏控制、通知栏、状态栏颜色、启动图只有打包版能验证。
 - **启动图**：只有底色，没有图标和动画，在 `app.json` 的 `expo-splash-screen` 里配置，浅色、深色要和 `global.css` 的 `--color-background` 一致。首页第一帧画好就收起，然后才开始加载插件（`src/app/_layout.tsx`）：加载插件会占住 JS 线程，提前开始会让骨架屏和收起启动图都晚约半秒（模拟器、开发模式下测得）。
 - **锁屏进度条变灰**：必须等音频加载好、时长已知后再调用 `setActiveForLockScreen`。所以每首歌都要重新调用：沿用旧会话的话，换文件时系统会先收到「时长未知」，之后才补上，正是当时变灰的情形。要改成不重建，得先用打包版在真机上确认。
+- **列表占内存**：新的长列表要加 `windowSize={LIST_WINDOW}`（`lib/list-window.ts`）。默认值会在上下各留 10 屏，首页因此多占 200 MB 左右。
+- **左滑**：用 `components/swipe-row.tsx`，不要换回手势库自带的 `ReanimatedSwipeable`，它每行都很重，歌曲列表滑几屏就多占约 100 MB。
 - **升级 `expo-audio`**：要重做 `patches/` 里的补丁。它让单曲播放器支持切歌按钮；`package.json` 里的 `buildFromSource` 是让补丁生效的，不能删。
 - **Hermes 的循环变量**：运行时编译的代码里，`for (const x of ...)` 每轮共用同一个变量，闭包会拿到最后一个值。插件代码已由 `compile.ts` 处理，自己用 `new Function` 时要注意。
 - **页面切换动画**：统一配置在两个 `_layout.tsx` 里，新加页面不用额外写。

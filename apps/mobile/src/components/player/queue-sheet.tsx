@@ -2,6 +2,7 @@ import { FlatList } from "react-native";
 
 import { Sheet } from "@/components/sheet";
 import { TrackRow } from "@/components/track-row";
+import { LIST_WINDOW } from "@/lib/list-window";
 import { entityKey } from "@/music/use-pages";
 import { playAt, usePlayer } from "@/player/player";
 
@@ -16,6 +17,7 @@ export function QueueSheet({ onClose }: { onClose: () => void }) {
       <FlatList
         data={queue}
         keyExtractor={entityKey}
+        windowSize={LIST_WINDOW}
         initialScrollIndex={Math.max(0, index - 2)}
         getItemLayout={(_, i) => ({ length: ROW_HEIGHT, offset: ROW_HEIGHT * i, index: i })}
         renderItem={({ item, index: i }) => (

@@ -2,6 +2,7 @@ import type { ContentEntity } from "@repo/core";
 import { FlatList, type FlatListProps, Text, useWindowDimensions, View } from "react-native";
 
 import { cn } from "@/lib/cn";
+import { LIST_WINDOW } from "@/lib/list-window";
 import { entityKey } from "@/music/use-pages";
 
 import { Cover } from "./cover";
@@ -33,6 +34,7 @@ export function PlaylistGrid({ playlists, detail, ...props }: PlaylistGridProps)
       data={playlists}
       keyExtractor={entityKey}
       numColumns={columns}
+      windowSize={LIST_WINDOW}
       columnWrapperStyle={{ gap: GAP, paddingHorizontal: GUTTER }}
       renderItem={({ item, index }) => (
         <EntityLink
