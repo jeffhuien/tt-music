@@ -45,8 +45,8 @@ import { useColors } from "@/theme/use-colors";
 
 export default function PlayerScreen() {
   const router = useRouter();
-  const { track, notice } = usePlayer();
-  const lyrics = useLyrics(track);
+  const { track, notice, loading } = usePlayer();
+  const lyrics = useLyrics(track, loading);
   const colors = useCoverColors(track?.metadata?.artworkUrl);
   const appTheme = useUniwind().theme;
   // 背景由封面决定，字和图标的深浅跟着背景走，不跟 App 主题；没有封面颜色时用 App 主题

@@ -28,7 +28,9 @@ export const findProvider = (ref: ResourceRef) =>
 export function sourcesFor(ref: ResourceRef) {
   const own = findProvider(ref);
   const others = providers.filter(
-    ({ id, impl }) => id !== ref.providerId && impl.tracks?.resolve && impl.tracks.search,
+    // 聚合音源也注册了 resolve，但没有任何音质，试了一定失败，还要白等一次搜索
+    ({ id, impl, qualities }) =>
+      id !== ref.providerId && qualities.length > 0 && impl.tracks?.resolve && impl.tracks.search,
   );
   return own?.impl.tracks?.resolve ? [own, ...others] : others;
 }
