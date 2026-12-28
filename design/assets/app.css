@@ -722,6 +722,62 @@ button:disabled {
   }
 }
 
+/* ---------- 播放进度条的三段颜色，播放页和迷你播放栏共用 ---------- */
+/*
+ * 从左到右：已播放（主题色）、已下载（文字色 40%）、未下载（文字色 15%）。
+ * --p 是播放位置，--d 是下载位置，听过的歌已经在本机，--d 就是 100%。
+ * 没有声音、正在等数据时，已播放以外的部分一起呼吸：文字色加深 25% 再恢复，单程 0.9 秒。
+ */
+@property --breath {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
+}
+.mini,
+.progress input {
+  --line: linear-gradient(
+    to right,
+    var(--primary) var(--p, 34%),
+    color-mix(in srgb, var(--foreground) calc(40% + var(--breath)), transparent) var(--p, 34%)
+      var(--d, 100%),
+    color-mix(in srgb, var(--foreground) calc(15% + var(--breath)), transparent) var(--d, 100%)
+  );
+}
+[data-current="opening"] {
+  --d: 0%;
+}
+[data-current="downloading"] {
+  --d: 62%;
+}
+[data-current="buffering"] {
+  --d: 38%;
+}
+:is([data-current="opening"], [data-current="buffering"]) :is(.mini, .progress input) {
+  animation: breathe 0.9s ease-in-out infinite alternate;
+}
+@keyframes breathe {
+  to {
+    --breath: 25%;
+  }
+}
+/* 等数据时播放按钮转圈，App 里已经是这样 */
+:is([data-current="opening"], [data-current="buffering"]) [data-play] .icon {
+  display: none;
+}
+.spinner {
+  width: 24px;
+  height: 24px;
+  border: 2.5px solid;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
 /* ---------- 底部：迷你播放栏 + 标签栏 ---------- */
 .dock {
   flex: none;
@@ -739,9 +795,9 @@ button:disabled {
   position: absolute;
   top: -1px;
   left: 0;
-  width: 34%;
+  width: 100%;
   height: 2px;
-  background: var(--primary);
+  background: var(--line);
 }
 .mini .row {
   flex: 1;
@@ -1000,7 +1056,7 @@ button:disabled {
 .progress input::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 2px;
-  background: linear-gradient(to right, var(--primary) var(--p, 34%), var(--track) var(--p, 34%));
+  background: var(--line);
 }
 .progress input::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -1013,12 +1069,7 @@ button:disabled {
 .progress input::-moz-range-track {
   height: 4px;
   border-radius: 2px;
-  background: var(--track);
-}
-.progress input::-moz-range-progress {
-  height: 4px;
-  border-radius: 2px;
-  background: var(--primary);
+  background: var(--line);
 }
 .progress input::-moz-range-thumb {
   width: 14px;
@@ -1191,6 +1242,10 @@ button:disabled {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+  }
+  .mini,
+  .progress input {
+    animation: none !important;
   }
 }
 

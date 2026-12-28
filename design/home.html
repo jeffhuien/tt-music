@@ -11,7 +11,7 @@
   <body data-default="default">
     <div class="phone">
       <div class="status" aria-hidden="true"><span>9:41</span><i></i></div>
-      <div data-state="default loading error">
+      <div data-state="default loading error downloading buffering">
         <div class="searchrow">
           <a class="searchbox" href="search.html?state=initial"
             ><svg class="icon sm" data-lucide="search" viewBox="0 0 24 24" aria-hidden="true">
@@ -30,7 +30,7 @@
         </div>
       </div>
       <main class="scroll">
-        <div data-state="default">
+        <div data-state="default downloading buffering">
           <h2 class="heading">排行榜</h2>
           <div class="charts">
             <a href="playlist.html?state=chart" aria-label="热歌榜"
@@ -122,7 +122,7 @@
         </div>
       </main>
       <footer class="dock">
-        <div data-state="default loading error">
+        <div data-state="default loading error downloading buffering">
           <div class="mini">
             <a class="row" href="player.html" aria-label="打开播放页"
               ><img class="cover" src="assets/covers/01.svg" alt="" loading="lazy" /><span
@@ -131,6 +131,7 @@
                 ><span class="sub clip">林屿</span></span
               ></a
             ><button class="iconbtn" data-play aria-label="暂停">
+              <i class="spinner" data-state="buffering"></i>
               <svg
                 class="icon solid i-pause"
                 data-lucide="pause"

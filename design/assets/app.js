@@ -222,13 +222,15 @@ if (seek) {
     if (last) box.scrollTo({ top: scrollTop(last) });
   });
   seek.addEventListener("input", render);
-  render();
   globalThis.onPlayerState = () => {
     last = undefined;
+    if (document.body.dataset.current === "opening") seek.value = 0;
     render();
   };
+  globalThis.onPlayerState();
   setInterval(() => {
-    if (!playing || ["limited", "auth"].includes(document.body.dataset.current)) return;
+    const stopped = ["limited", "auth", "opening", "buffering"];
+    if (!playing || stopped.includes(document.body.dataset.current)) return;
     seek.value = +seek.value >= +seek.max ? 0 : +seek.value + 1;
     render();
   }, 1000);
