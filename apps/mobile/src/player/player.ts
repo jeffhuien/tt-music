@@ -63,6 +63,11 @@ const NOTICE_TIME = 5000;
 const SAVE_INTERVAL = 5;
 /** 开始播放前，至少下载好后面这么多秒 */
 const BUFFER_AHEAD = 20;
+/**
+ * 离已打开部分的末尾不到这么多秒，就要重新打开。末尾是按比例估算的，实际可能更早，所以要留余量。
+ * 必须小于 BUFFER_AHEAD，否则刚打开又要重新打开
+ */
+const REOPEN_BEFORE = 10;
 /** 播放器的位置一次变化超过这么多秒，就是跳转，不是正常播放 */
 const JUMP = 2;
 /** 网速快时稍等一下就能全部下完，之后不用再切换文件 */
@@ -154,7 +159,7 @@ type Source = {
   headers?: Record<string, string>;
   /**
    * 播放器打开文件时，文件已经下载的比例。播放器只会读到打开时的末尾，
-   * 播到那里，或要跳到更后面时，得重新打开。为 0 表示还没有打开。
+   * 快播到那里，或要跳到更后面时，得重新打开。为 0 表示还没有打开。
    */
   opened: number;
   /** 打开了，但还没有加载好 */
@@ -312,6 +317,13 @@ function onStatus(status: AudioStatus) {
   if (settled && status.playing !== state.playing) update({ playing: status.playing });
   // 没下完时播放器估算的总时长不准
   updateProgress(status.currentTime, source.opened < 1 ? undefined : status.duration);
+
+  // FLAC 等格式的文件头写着整首的时长，播过已打开的部分后不会报播放结束，而是没有声音、进度照走。
+  // 所以不能等 didJustFinish：全部下完了，或快到末尾时，就重新打开
+  const outdated = source.download?.loaded === 1 || !canReach(source, status.currentTime);
+  if (source.opened < 1 && outdated && status.playing && state.playing) {
+    void open(status.currentTime);
+  }
 }
 
 function onFinish() {
@@ -581,8 +593,7 @@ export function retry() {
 
 /** 不用重新打开文件，就能跳到第 position 秒 */
 function canReach({ opened }: Source, position: number) {
-  // 留一点余量，避免跳过去马上又播到末尾
-  return opened === 1 || (position + 1) / progress.duration < opened;
+  return opened === 1 || (position + REOPEN_BEFORE) / progress.duration < opened;
 }
 
 export function seek(position: number) {
