@@ -4,6 +4,12 @@ import type { AudioFile } from "./resolve";
 
 // 网页版不缓存，由浏览器直接播放地址；手机端见 audio-cache.native.ts
 
+/**
+ * 缓存里的音频。settled 表示音质已经确认过：音源明确没有更高的，不用再问。
+ * 没确认过的（上次超时、限流而换源），音质可能还能更高。
+ */
+export type CachedFile = AudioFile & { settled: boolean };
+
 /** 正在下载的音频 */
 export type Download = {
   uri: string;
@@ -17,18 +23,20 @@ export type Download = {
 export async function findCached(
   _ref: ResourceRef,
   _wanted: string,
-): Promise<AudioFile | undefined> {
+): Promise<CachedFile | undefined> {
   return undefined;
 }
 
 export async function startDownload(
   _ref: ResourceRef,
   _wanted: string,
-  { uri, headers }: AudioFile,
+  { uri, headers }: CachedFile,
   _signal: AbortSignal,
 ): Promise<Download> {
   return { uri, headers, loaded: 1, ready: async () => {} };
 }
+
+export async function settleCached(_ref: ResourceRef, _wanted: string) {}
 
 export async function removeCached(_ref: ResourceRef, _wanted: string) {}
 
