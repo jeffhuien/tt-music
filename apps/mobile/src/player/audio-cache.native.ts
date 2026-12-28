@@ -1,7 +1,9 @@
 import type { ResourceRef } from "@repo/core";
+import { isRunningInExpoGo } from "expo";
 import { CryptoDigestAlgorithm, digestStringAsync } from "expo-crypto";
 import { Directory, File, Paths } from "expo-file-system";
 import { openDatabaseSync, type SQLiteDatabase } from "expo-sqlite";
+import { Platform } from "react-native";
 
 import type { Download } from "./audio-cache";
 import type { AudioFile } from "./resolve";
@@ -14,6 +16,12 @@ import type { AudioFile } from "./resolve";
 const MAX_SIZE = 1024 ** 3;
 /** 比这还小的多半不是音频，而是服务器返回的报错内容 */
 const MIN_SIZE = 50 * 1024;
+
+/**
+ * 播放器能不能边下边播：读到已下载的末尾时，等后面的数据，不当作播完。
+ * expo-audio 本来不能，由 patches/ 里的补丁加上，只有安卓。Expo Go 里没有补丁，要等全部下完。
+ */
+const CAN_STREAM = Platform.OS === "android" && !isRunningInExpoGo();
 
 type Row = { key: string; file: string; quality: string; size: number };
 
@@ -68,7 +76,7 @@ export async function findCached(ref: ResourceRef, wanted: string): Promise<Audi
 }
 
 /**
- * 下载音频，收到数据后返回，这时就可以开始播放，不用另外再请求一次。
+ * 下载音频，收到数据后返回。播放器直接播放正在下载的文件，不用另外再请求一次。
  * 全部下完才记录到数据库；中途取消或失败就删掉，下次重新请求。
  */
 export async function startDownload(
@@ -87,6 +95,8 @@ export async function startDownload(
 
   let started = false;
   let loaded = 0;
+  /** 文件的总大小，服务器没说时是 -1 */
+  let total = -1;
   let failure: Error | undefined;
   const waiting = new Set<() => void>();
   const wake = () => {
@@ -111,8 +121,8 @@ export async function startDownload(
       idempotent: true,
       onProgress({ bytesWritten, totalBytes }) {
         started ||= bytesWritten > 0;
-        // 服务器没说总大小时，只能等全部下完。iOS 下完才有文件，之前也不能播放
-        if (totalBytes > 0 && file.exists) loaded = Math.min(bytesWritten / totalBytes, 0.99);
+        total = totalBytes;
+        if (total > 0) loaded = Math.min(bytesWritten / total, 0.99);
         wake();
       },
     });
@@ -136,12 +146,14 @@ export async function startDownload(
   });
 
   await until(() => started);
+  // 播放器要知道总大小，才分得清是播完了还是没下完。服务器没说时，只能等全部下完
+  const streaming = CAN_STREAM && total > 0;
   return {
-    uri: file.uri,
+    uri: streaming ? `${file.uri}?size=${total}` : file.uri,
     get loaded() {
       return loaded;
     },
-    reach: (ratio) => until(() => loaded >= ratio),
+    ready: () => until(() => streaming || loaded === 1),
   };
 }
 
@@ -173,9 +185,9 @@ export async function cacheSize() {
   return row?.total ?? 0;
 }
 
-/** 清空缓存。keepUri 是正在播放的文件，留着不删 */
+/** 清空缓存。keepUri 是正在播放的文件，留着不删。它后面可能带着 ?size= */
 export async function clearCache(keepUri?: string) {
   const rows = await open().getAllAsync<Row>("SELECT * FROM audio");
-  const removable = rows.filter((row) => new File(directory, row.file).uri !== keepUri);
+  const removable = rows.filter((row) => !keepUri?.startsWith(new File(directory, row.file).uri));
   await Promise.all(removable.map(remove));
 }
