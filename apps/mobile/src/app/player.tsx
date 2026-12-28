@@ -31,6 +31,7 @@ import { Blank } from "@/components/blank";
 import { Icon } from "@/components/icon";
 import { PlayerBackdrop } from "@/components/player/backdrop";
 import { CoverLyrics, LyricsView } from "@/components/player/lyrics";
+import { QualitySheet } from "@/components/player/quality-sheet";
 import { QueueSheet } from "@/components/player/queue-sheet";
 import { SeekBar } from "@/components/player/seek-bar";
 import { DragZone, useDragClose } from "@/components/player/use-drag-close";
@@ -45,13 +46,14 @@ import { useColors } from "@/theme/use-colors";
 
 export default function PlayerScreen() {
   const router = useRouter();
-  const { track, notice } = usePlayer();
-  const lyrics = useLyrics(track);
+  const { track, notice, loading } = usePlayer();
+  const lyrics = useLyrics(track, loading);
   const colors = useCoverColors(track?.metadata?.artworkUrl);
   const appTheme = useUniwind().theme;
   // 背景由封面决定，字和图标的深浅跟着背景走，不跟 App 主题；没有封面颜色时用 App 主题
   const theme = colors ? (colors.darkBackground ? "dark" : "light") : appTheme;
   const [queueOpen, setQueueOpen] = useState(false);
+  const [qualityOpen, setQualityOpen] = useState(false);
   const hasLyrics = lyrics.status === "timed" || lyrics.status === "plain";
   const pager = useRef<ScrollViewInstance>(null);
   const [pageWidth, setPageWidth] = useState(0);
@@ -196,7 +198,7 @@ export default function PlayerScreen() {
                 <PageDots page={page} />
               </View>
               {notice ? <NoticeBar notice={notice} /> : null}
-              <SeekBar />
+              <SeekBar onOpenQuality={() => setQualityOpen(true)} />
               <Controls onOpenQueue={() => setQueueOpen(true)} />
             </>
           ) : (
@@ -205,6 +207,7 @@ export default function PlayerScreen() {
         </ScopedTheme>
         {/* 弹层不跟着封面变深浅，留在 ScopedTheme 外面 */}
         {queueOpen ? <QueueSheet onClose={() => setQueueOpen(false)} /> : null}
+        {qualityOpen ? <QualitySheet onClose={() => setQualityOpen(false)} /> : null}
         {addTo.sheets}
       </Screen>
     </Animated.View>

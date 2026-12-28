@@ -56,6 +56,9 @@ export default function SettingsScreen() {
           ))}
         </View>
         <Text className="px-gutter pt-1 text-sub text-muted-foreground">
+          {QUALITIES.some(({ value }) => value === wanted)
+            ? null
+            : `当前是在播放页选的${qualityLabel(wanted)}。`}
           歌曲没有这一档时，自动使用更低的音质。
         </Text>
 

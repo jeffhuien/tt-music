@@ -2,7 +2,7 @@ import type { ContentEntity, MusicFault, Provider } from "@repo/core";
 
 import { callPlugin } from "@/music/call-plugin";
 
-import { qualityCandidates, trackQualities } from "./quality";
+import { qualityCandidates } from "./quality";
 
 /** 一首歌的音频地址 */
 export type AudioFile = {
@@ -33,7 +33,7 @@ export async function resolveTrack(
   signal: AbortSignal,
 ): Promise<AudioFile> {
   const { tracks } = provider.impl;
-  for (const quality of qualityCandidates(trackQualities(track, provider), wanted)) {
+  for (const quality of qualityCandidates(track, provider, wanted)) {
     // 只有当前这档不行才试下一档
     // oxlint-disable-next-line no-await-in-loop
     const result = await callPlugin(signal, (op) => tracks!.resolve!(track.ref, quality, op));

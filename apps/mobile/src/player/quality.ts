@@ -26,10 +26,22 @@ export function trackQualities({ metadata }: ContentEntity, provider: Provider) 
   return own?.length ? provider.qualities.filter((q) => own.includes(q)) : provider.qualities;
 }
 
+/** 不认识的音质多半是平台新出的高档位，当作最高 */
+const rank = (quality: string) => {
+  const index = order.indexOf(quality);
+  return index === -1 ? order.length : index;
+};
+
+export const isHigher = (a: string, b: string) => rank(a) > rank(b);
+
 /** 依次尝试的音质：先是不超过 wanted 的最高一档，然后逐档降低 */
-export function qualityCandidates(available: string[], wanted: string) {
-  const limit = order.indexOf(wanted);
-  const candidates = available.filter((q) => q === wanted || order.indexOf(q) < limit);
+export function qualityCandidates(track: ContentEntity, provider: Provider, wanted: string) {
+  const available = trackQualities(track, provider);
+  // 高低以音源自己的顺序为准，各家不一样；音源没有 wanted 这一档时才用上面的顺序比
+  const limit = provider.qualities.indexOf(wanted);
+  const candidates = available.filter((q) =>
+    limit === -1 ? isHigher(wanted, q) : provider.qualities.indexOf(q) <= limit,
+  );
   // 都比想要的高时，用最低的一档
   return candidates.length > 0 ? candidates.toReversed() : available.slice(0, 1);
 }
