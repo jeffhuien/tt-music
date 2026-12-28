@@ -126,7 +126,10 @@
       </div>
       <p class="empty-lyrics sub" data-state="lyrics-empty" data-go="default">暂无歌词</p>
       <!-- 封面页：封面下固定两行歌词。有时间轴显示当前行和下一行，纯文本显示前两行，没有歌词显示「暂无歌词」，高度不变 -->
-      <div class="page-cover" data-state="default limited auth quality queue nolyric">
+      <div
+        class="page-cover"
+        data-state="default limited auth quality queue nolyric opening downloading buffering"
+      >
         <button class="cover-btn" data-go="lyrics" aria-label="查看歌词">
           <img class="cover" src="assets/covers/01.svg" alt="专辑封面" loading="lazy" />
         </button>
@@ -135,7 +138,7 @@
           <p class="sub">林屿</p>
         </div>
         <div class="cover-lyrics" aria-label="歌词" data-go="lyrics">
-          <div data-state="default limited auth quality queue">
+          <div data-state="default limited auth quality queue opening downloading buffering">
             <p class="on" id="cl-now"></p>
             <p id="cl-next"></p>
           </div>
@@ -201,6 +204,7 @@
             <path d="M3 20V4" />
           </svg></button
         ><button class="play" data-play aria-label="暂停">
+          <i class="spinner" data-state="opening buffering"></i>
           <svg
             class="icon solid big i-pause"
             data-lucide="pause"
