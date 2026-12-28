@@ -1,3 +1,17 @@
+diff --git a/android/src/main/java/expo/modules/audio/AudioModule.kt b/android/src/main/java/expo/modules/audio/AudioModule.kt
+index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..65d55056f21ca00daec787431de6fa616faa1702 100644
+--- a/android/src/main/java/expo/modules/audio/AudioModule.kt
++++ b/android/src/main/java/expo/modules/audio/AudioModule.kt
+@@ -1137,6 +1137,9 @@ class AudioModule : Module() {
+     } else {
+       when (uri.scheme) {
+         "http", "https" -> httpDataSourceFactory(source.headers)
++        // file:///path?size=123 is a file that is still being downloaded and will have this size.
++        "file" -> uri.getQueryParameter("size")?.let { GrowingFileDataSource.Factory(it.toLong()) }
++          ?: DefaultDataSource.Factory(context)
+         else -> DefaultDataSource.Factory(context)
+       }
+     }
 diff --git a/android/src/main/java/expo/modules/audio/AudioPlayer.kt b/android/src/main/java/expo/modules/audio/AudioPlayer.kt
 index fb2d0b57fb8718df04e5c073b70837b2658f2c16..d646bb6696b023bd036bcfcc4e71d8463e74662e 100644
 --- a/android/src/main/java/expo/modules/audio/AudioPlayer.kt
@@ -30,6 +44,81 @@ index fb2d0b57fb8718df04e5c073b70837b2658f2c16..d646bb6696b023bd036bcfcc4e71d846
    override val isLive: Boolean
      get() = ref.isCurrentMediaItemLive
  
+diff --git a/android/src/main/java/expo/modules/audio/GrowingFileDataSource.kt b/android/src/main/java/expo/modules/audio/GrowingFileDataSource.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..da99760278994ae67614c379e9844ee74ba8ade5
+--- /dev/null
++++ b/android/src/main/java/expo/modules/audio/GrowingFileDataSource.kt
+@@ -0,0 +1,69 @@
++package expo.modules.audio
++
++import android.net.Uri
++import androidx.media3.common.C
++import androidx.media3.common.util.UnstableApi
++import androidx.media3.datasource.BaseDataSource
++import androidx.media3.datasource.DataSource
++import androidx.media3.datasource.DataSpec
++import java.io.File
++import java.io.FileNotFoundException
++import java.io.InterruptedIOException
++import java.io.RandomAccessFile
++
++private const val POLL_INTERVAL_MS = 50L
++
++/**
++ * Reads a file that is still being downloaded. [size] is its final size. Where the default data source
++ * would report the end of the file, this one waits until more has been written.
++ */
++@UnstableApi
++class GrowingFileDataSource(private val size: Long) : BaseDataSource(false) {
++  private var spec: DataSpec? = null
++  private var reader: RandomAccessFile? = null
++  private var remaining = 0L
++
++  override fun open(dataSpec: DataSpec): Long {
++    transferInitializing(dataSpec)
++    spec = dataSpec
++    reader = RandomAccessFile(File(dataSpec.uri.path!!), "r").apply { seek(dataSpec.position) }
++    remaining = if (dataSpec.length == C.LENGTH_UNSET.toLong()) (size - dataSpec.position).coerceAtLeast(0) else dataSpec.length
++    transferStarted(dataSpec)
++    return remaining
++  }
++
++  override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
++    if (length == 0) return 0
++    if (remaining <= 0L) return C.RESULT_END_OF_INPUT
++    while (true) {
++      val count = reader!!.read(buffer, offset, minOf(length.toLong(), remaining).toInt())
++      if (count > 0) {
++        remaining -= count
++        bytesTransferred(count)
++        return count
++      }
++      // The file is deleted when the download fails. The player does not retry this exception, and
++      // only reports it once everything that has been read is played.
++      if (!File(uri!!.path!!).exists()) throw FileNotFoundException("The download was stopped")
++      try {
++        Thread.sleep(POLL_INTERVAL_MS)
++      } catch (_: InterruptedException) {
++        // The player interrupts the thread when it no longer needs the data, e.g. to seek.
++        throw InterruptedIOException()
++      }
++    }
++  }
++
++  override fun getUri(): Uri? = spec?.uri
++
++  override fun close() {
++    val opened = reader ?: return
++    reader = null
++    opened.close()
++    transferEnded()
++  }
++
++  class Factory(private val size: Long) : DataSource.Factory {
++    override fun createDataSource(): DataSource = GrowingFileDataSource(size)
++  }
++}
 diff --git a/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt b/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
 index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..4f1b9ec3ecfbfdec69d6bcd9d308ba97eb3ec5d2 100644
 --- a/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
