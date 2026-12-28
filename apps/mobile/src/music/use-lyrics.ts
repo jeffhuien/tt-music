@@ -102,18 +102,24 @@ export function subscribeLyrics(listener: () => void) {
   };
 }
 
-export function useLyrics(track: ContentEntity | undefined): Lyrics {
+/**
+ * 打开播放页时用。waiting 表示正在取这首歌的音频，这时先不请求：
+ * 插件内部是串行执行的，歌词排在前面会让播放晚几百毫秒到几秒。取到音频后播放器会请求。
+ */
+export function useLyrics(track: ContentEntity | undefined, waiting: boolean): Lyrics {
   const key = track && keyOf(track);
-  const load = useEffectEvent(() => {
-    if (!track) return;
-    // 上次没有取到，重新打开播放页时再试一次
+  // 上次没有取到，重新打开播放页时再试一次
+  const retryFailed = useEffectEvent(() => {
     if (lyricsOf(track).status === "none") clearLyrics();
-    loadLyrics(track);
+  });
+  const load = useEffectEvent(() => {
+    if (track && !waiting) loadLyrics(track);
   });
 
+  useEffect(() => retryFailed(), []);
   // key 变了就是换歌，要重新请求
   // oxlint-disable-next-line react/exhaustive-effect-dependencies
-  useEffect(() => load(), [key]);
+  useEffect(() => load(), [key, waiting]);
 
   return useSyncExternalStore(
     subscribeLyrics,
