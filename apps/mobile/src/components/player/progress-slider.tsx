@@ -1,15 +1,24 @@
 import { useRef, useState } from "react";
 import { type GestureResponderEvent, View } from "react-native";
+import Animated, { useReducedMotion } from "react-native-reanimated";
 
 import { cn } from "@/lib/cn";
 import { formatDuration } from "@/lib/format-duration";
-import { seek, useProgress } from "@/player/player";
+import { seek, usePlayer, useProgress } from "@/player/player";
 
 /** 秒转成 m:ss */
 export const formatSeconds = (seconds: number) => formatDuration(seconds * 1000);
 
 /** 读屏软件每次快进、快退的秒数 */
 const STEP = 10;
+
+const breathe = {
+  animationName: { from: { opacity: 0 }, to: { opacity: 0.3 } },
+  animationDuration: "0.9s",
+  animationTimingFunction: "ease-in-out",
+  animationIterationCount: "infinite",
+  animationDirection: "alternate",
+} as const;
 
 type ProgressSliderProps = {
   /** 设置可以按住拖动的范围，和细线在其中的位置 */
@@ -24,7 +33,9 @@ type ProgressSliderProps = {
  * 系统自带的滑块圆点太大，也不能改，所以自己画。
  */
 export function ProgressSlider({ className, dragging, onDrag }: ProgressSliderProps) {
-  const { position, duration } = useProgress();
+  const { position, duration, loaded } = useProgress();
+  const { playing, loading } = usePlayer();
+  const reduced = useReducedMotion();
   const [width, setWidth] = useState(0);
   /** 进度条左端在屏幕上的位置。手指会移出进度条，不能一直用相对位置 */
   const left = useRef(0);
@@ -68,6 +79,14 @@ export function ProgressSlider({ className, dragging, onDrag }: ProgressSliderPr
         pointerEvents="none"
         className={cn("justify-center rounded-full bg-foreground/15", active ? "h-1" : "h-0.5")}
       >
+        {/* 从下往上：已下载、等待数据时的呼吸、已播放 */}
+        <View
+          className="absolute inset-y-0 left-0 rounded-full bg-foreground/30"
+          style={{ width: `${loaded * 100}%` }}
+        />
+        {loading && playing && !reduced ? (
+          <Animated.View className="absolute inset-0 rounded-full bg-foreground" style={breathe} />
+        ) : null}
         <View className="h-full rounded-full bg-primary" style={{ width: `${percent}%` }} />
         <View
           className={cn(

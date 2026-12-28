@@ -52,8 +52,13 @@ type State = {
   mode: PlayMode;
 };
 
-/** 单位都是秒 */
-type Progress = { position: number; duration: number };
+type Progress = {
+  /** 单位都是秒 */
+  position: number;
+  duration: number;
+  /** 当前歌曲已下载的比例，在本机的是 1，还没有找到音频时是 0 */
+  loaded: number;
+};
 
 const QUALITY_KEY = "quality";
 /** 连续这么多首播不了就停下，避免把整个队列都跳过去 */
@@ -89,6 +94,7 @@ let state: State = saved
 let progress: Progress = {
   position: saved?.position ?? 0,
   duration: knownDuration(saved?.queue[saved.index]),
+  loaded: 0,
 };
 const listeners = new Set<() => void>();
 
@@ -115,7 +121,11 @@ function update(changes: Partial<State>) {
 }
 
 function updateProgress(position: number, duration?: number) {
-  progress = { position, duration: duration || knownDuration(currentTrack()) };
+  progress = {
+    position,
+    duration: duration || knownDuration(currentTrack()),
+    loaded: source ? (source.download?.loaded ?? 1) : 0,
+  };
   // 播放中隔几秒存一次；跳转、切歌时变化大，马上就存
   if (Math.abs(position - savedPosition) >= SAVE_INTERVAL) rememberPosition();
   for (const listener of listeners) listener();
@@ -219,6 +229,7 @@ async function load({ position = 0, announce }: LoadOptions = {}) {
       const { uri, headers } = download;
       source = { providerKey, download, uri, headers, opened: 0, opening: false, shown: false };
       update({ quality });
+      watchDownload(signal);
       if (switchedTo) {
         const own = findProvider(track.ref)?.name ?? "原音源";
         notify(`${own}无法播放，已换到${switchedTo}`);
@@ -233,6 +244,15 @@ async function load({ position = 0, announce }: LoadOptions = {}) {
   } catch (error) {
     if (!signal.aborted) fail(error);
   }
+}
+
+/** 刷新已下载的比例，直到下完或切歌。暂停、等待数据时播放器不报状态，所以要自己定时看 */
+function watchDownload(signal: AbortSignal) {
+  const timer = setInterval(() => {
+    if (signal.aborted || !source || progress.loaded === 1) return clearInterval(timer);
+    if (source.download?.loaded !== progress.loaded)
+      updateProgress(progress.position, progress.duration);
+  }, 500);
 }
 
 type OpenOptions = {
