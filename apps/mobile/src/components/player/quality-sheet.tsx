@@ -9,15 +9,18 @@ import { qualityLabel, trackQualities } from "@/player/quality";
 
 /** 选音质。同时会改掉默认音质，之后的歌也用这一档 */
 export function QualitySheet({ onClose }: { onClose: () => void }) {
-  const { track, quality: current } = usePlayer();
+  const { track, quality: playing, wanted } = usePlayer();
   const provider = track && findProvider(track.ref);
   const sizes = track?.metadata?.qualitySizeLabels;
+  const qualities = provider ? trackQualities(track, provider) : [];
+  // 和设置页一样勾选想要的音质；这首歌没有这一档时，勾选实际播放的
+  const selected = qualities.includes(wanted) ? wanted : playing;
 
   return (
     <Sheet title="音质" onClose={onClose}>
       <ScrollView role="radiogroup" aria-label="音质">
-        {(provider ? trackQualities(track, provider) : []).map((quality) => {
-          const checked = quality === current;
+        {qualities.map((quality) => {
+          const checked = quality === selected;
           return (
             <Pressable
               key={quality}

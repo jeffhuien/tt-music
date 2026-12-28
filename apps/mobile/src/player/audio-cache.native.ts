@@ -5,8 +5,7 @@ import { Directory, File, Paths } from "expo-file-system";
 import { openDatabaseSync, type SQLiteDatabase } from "expo-sqlite";
 import { Platform } from "react-native";
 
-import type { Download } from "./audio-cache";
-import type { AudioFile } from "./resolve";
+import type { CachedFile, Download } from "./audio-cache";
 
 // 听过的歌存在本机，再次播放时不走网络。
 // 音频文件放在系统的缓存目录里，SQLite 只记录有哪些文件。空间不足时系统可能会清掉文件，
@@ -23,7 +22,7 @@ const MIN_SIZE = 50 * 1024;
  */
 const CAN_STREAM = Platform.OS === "android" && !isRunningInExpoGo();
 
-type Row = { key: string; file: string; quality: string; size: number };
+type Row = { key: string; file: string; quality: string; size: number; settled: number };
 
 const directory = new Directory(Paths.cache, "audio");
 let database: SQLiteDatabase | undefined;
@@ -42,6 +41,14 @@ function open() {
       used_at INTEGER NOT NULL
     );
   `);
+  // 1.0.7 及以前的缓存没有这一列，音质都算没确认过
+  const version = db.getFirstSync<{ user_version: number }>("PRAGMA user_version");
+  if (version?.user_version === 0) {
+    db.execSync(`
+      ALTER TABLE audio ADD COLUMN settled INTEGER NOT NULL DEFAULT 0;
+      PRAGMA user_version = 1;
+    `);
+  }
   directory.create({ intermediates: true, idempotent: true });
   // 清掉没有记录的文件，比如下载到一半时 App 被关掉留下的
   const known = new Set(db.getAllSync<Row>("SELECT file FROM audio").map((row) => row.file));
@@ -60,7 +67,10 @@ const cacheKey = ({ pluginId, providerId, kind, id }: ResourceRef, wanted: strin
     JSON.stringify([pluginId, providerId, kind, id, wanted]),
   );
 
-export async function findCached(ref: ResourceRef, wanted: string): Promise<AudioFile | undefined> {
+export async function findCached(
+  ref: ResourceRef,
+  wanted: string,
+): Promise<CachedFile | undefined> {
   const db = open();
   const key = await cacheKey(ref, wanted);
   const row = await db.getFirstAsync<Row>("SELECT * FROM audio WHERE key = ?", key);
@@ -72,7 +82,7 @@ export async function findCached(ref: ResourceRef, wanted: string): Promise<Audi
     return undefined;
   }
   await db.runAsync("UPDATE audio SET used_at = ? WHERE key = ?", Date.now(), key);
-  return { uri: file.uri, quality: row.quality };
+  return { uri: file.uri, quality: row.quality, settled: row.settled === 1 };
 }
 
 /**
@@ -82,7 +92,7 @@ export async function findCached(ref: ResourceRef, wanted: string): Promise<Audi
 export async function startDownload(
   ref: ResourceRef,
   wanted: string,
-  { uri, headers, quality }: AudioFile,
+  { uri, headers, quality, settled }: CachedFile,
   signal: AbortSignal,
 ): Promise<Download> {
   const db = open();
@@ -129,8 +139,8 @@ export async function startDownload(
     const { size } = file;
     if (size < MIN_SIZE) throw new Error("下载到的不是音频");
     await db.runAsync(
-      "INSERT OR REPLACE INTO audio (key, file, quality, size, used_at) VALUES (?, ?, ?, ?, ?)",
-      [key, name, quality, size, Date.now()],
+      "INSERT OR REPLACE INTO audio (key, file, quality, size, used_at, settled) VALUES (?, ?, ?, ?, ?, ?)",
+      [key, name, quality, size, Date.now(), settled ? 1 : 0],
     );
     started = true;
     loaded = 1;
@@ -155,6 +165,12 @@ export async function startDownload(
     },
     ready: () => until(() => streaming || loaded === 1),
   };
+}
+
+/** 确认过音源没有更高的音质，以后直接用缓存 */
+export async function settleCached(ref: ResourceRef, wanted: string) {
+  const key = await cacheKey(ref, wanted);
+  await open().runAsync("UPDATE audio SET settled = 1 WHERE key = ?", key);
 }
 
 /** 缓存的文件播放不了时删掉 */

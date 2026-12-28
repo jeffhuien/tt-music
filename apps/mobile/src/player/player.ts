@@ -11,6 +11,7 @@ import {
 import { useSyncExternalStore } from "react";
 import { Platform } from "react-native";
 
+import { showToast } from "@/components/toast";
 import { getStorage } from "@/lib/local-storage";
 import { findProvider } from "@/music/providers";
 import {
@@ -23,7 +24,7 @@ import {
 import { entityKey } from "@/music/use-pages";
 
 import { clearCache, type Download, findCached, removeCached } from "./audio-cache";
-import { fetchTrack } from "./fetch-track";
+import { fetchBetter, type Fetched, fetchTrack } from "./fetch-track";
 import { modeAfter, type PlayMode, readMode, saveMode, ShuffleOrder } from "./play-mode";
 import { DEFAULT_QUALITY, qualityLabel } from "./quality";
 import { PlayError } from "./resolve";
@@ -147,6 +148,8 @@ let source: Source | undefined;
 /** 当前歌曲已经失败过的音源，不再尝试 */
 let tried = new Set<string>();
 let skips = 0;
+/** 用户给当前歌曲选了音质，还没播出来：缓存的音质低时要重新确认，播不了要提示 */
+let picked = false;
 const shuffled = new ShuffleOrder();
 if (saved) shuffled.reset(saved.queue.map(entityKey), entityKey(saved.queue[saved.index]));
 
@@ -179,15 +182,8 @@ function getAudio() {
   return audio;
 }
 
-type LoadOptions = {
-  /** 从第几秒开始 */
-  position?: number;
-  /** 实际音质比想要的低时提示 */
-  announce?: boolean;
-};
-
-/** 加载队列里的当前歌曲，先找本机缓存，没有再向音源请求 */
-async function load({ position = 0, announce }: LoadOptions = {}) {
+/** 加载队列里的当前歌曲，从第 position 秒开始。先找本机缓存，没有再向音源请求 */
+async function load(position = 0) {
   const track = currentTrack();
   if (!track) return;
   session.abort();
@@ -201,17 +197,16 @@ async function load({ position = 0, announce }: LoadOptions = {}) {
     const wanted = wantedQuality();
     const cached = await findCached(track.ref, wanted).catch(warn);
     if (signal.aborted) return;
-    if (cached) {
-      source = { uri: cached.uri, opened: false, opening: false, shown: false };
-      update({ quality: cached.quality });
-    } else {
-      const { download, quality, providerKey, switchedTo } = await fetchTrack(
-        track,
-        wanted,
-        tried,
-        signal,
-      );
-      if (signal.aborted) return;
+    let fetched: Fetched | undefined;
+    if (!cached) {
+      fetched = await fetchTrack(track, wanted, tried, signal);
+    } else if (cached.quality !== wanted && (picked || !cached.settled)) {
+      // 可能只是上次没取到，不能一直停在低的
+      fetched = await fetchBetter(track, wanted, cached.quality, tried, signal);
+    }
+    if (signal.aborted) return;
+    if (fetched) {
+      const { download, quality, providerKey, switchedTo } = fetched;
       const { uri, headers } = download;
       source = { providerKey, download, uri, headers, opened: false, opening: false, shown: false };
       update({ quality });
@@ -219,9 +214,16 @@ async function load({ position = 0, announce }: LoadOptions = {}) {
       if (switchedTo) {
         const own = findProvider(track.ref)?.name ?? "原音源";
         notify(`${own}无法播放，已换到${switchedTo}`);
-      } else if (announce && quality !== wanted) {
-        notify(`${qualityLabel(wanted)}暂时不能播放，已改用${qualityLabel(quality)}`);
       }
+    } else if (cached) {
+      source = { uri: cached.uri, opened: false, opening: false, shown: false };
+      update({ quality: cached.quality });
+    }
+    // 用 Toast：在设置页切换时也要看得到
+    if (picked && state.quality && state.quality !== wanted) {
+      showToast({
+        text: `${qualityLabel(wanted)}暂时不能播放，已改用${qualityLabel(state.quality)}`,
+      });
     }
     // 放在取到音频之后：插件内部是串行执行的，不能让歌词挡在前面
     loadLyrics(track);
@@ -293,6 +295,7 @@ function onStatus(status: AudioStatus) {
       showOnLockScreen();
     }
     skips = 0;
+    picked = false;
   }
   if (state.loading) update({ loading: false });
 
@@ -354,14 +357,14 @@ export function neighborTracks({ queue, index, mode }: Pick<State, "queue" | "in
 async function onPlaybackError() {
   const track = currentTrack();
   if (!source || !track) return;
-  const { providerKey } = source;
+  const { providerKey, download } = source;
   source = undefined;
-  // 文件损坏，不能留在缓存里
-  await removeCached(track.ref, wantedQuality()).catch(warn);
+  // 文件损坏，不能留在缓存里。没下完的还没入库，这时缓存里的是之前的低音质，留着
+  if ((download?.loaded ?? 1) === 1) await removeCached(track.ref, wantedQuality()).catch(warn);
   // 等待期间可能已经切歌
   if (track !== currentTrack() || source) return;
   if (providerKey) tried.add(providerKey);
-  void load({ position: progress.position });
+  void load(progress.position);
 }
 
 function fail(error: unknown) {
@@ -399,6 +402,7 @@ function notify(text: string) {
 
 function goTo(index: number) {
   tried = new Set();
+  picked = false;
   update({ index, notice: undefined });
   clearLyrics();
   void load();
@@ -552,7 +556,7 @@ export function switchMode() {
 export function retry() {
   tried = new Set();
   update({ playing: true, notice: undefined });
-  void load({ position: progress.position });
+  void load(progress.position);
 }
 
 /** 跳到第 position 秒。还没有打开时先记下来，打开后从这里开始 */
@@ -566,11 +570,12 @@ export function setQuality(quality: string) {
   getStorage().setItem(QUALITY_KEY, quality);
   update({ wanted: quality });
   if (quality === state.quality) return;
+  picked = true;
   tried = new Set();
   update({ notice: undefined });
   // 还没有开始播放，等点了播放再加载
   if (!source && !state.loading) return update({ quality });
-  void load({ position: progress.position, announce: true });
+  void load(progress.position);
 }
 
 /** 清空缓存。正在播放的那首留着，不然播放会中断 */
