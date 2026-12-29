@@ -24,16 +24,8 @@ export type AppUpdate = {
   minVersionCode?: number;
 };
 
-type Saved = {
-  checkedAt: number;
-  /** 上次检查到的版本，一天内重开 App 不用再请求 */
-  latest?: AppUpdate;
-  /** 点过取消的版本，不再自动弹出 */
-  dismissed?: number;
-};
-
+/** 存的是上次关闭更新弹层的日期 */
 const STORAGE_KEY = "app-update";
-const CHECK_INTERVAL = 24 * 60 * 60 * 1000;
 const TIMEOUT = 10_000;
 
 const config = Constants.expoConfig;
@@ -56,36 +48,18 @@ type State = {
 };
 
 const none: State = { prompting: false };
-let saved = updateSupported ? read() : { checkedAt: 0 };
-let state: State = { available: newer(saved.latest), prompting: false };
+let state = none;
 const listeners = new Set<() => void>();
-
-function read(): Saved {
-  try {
-    const value = JSON.parse(getStorage().getItem(STORAGE_KEY) ?? "{}") as Partial<Saved>;
-    return {
-      checkedAt: Number(value.checkedAt) || 0,
-      latest: value.latest && parseUpdate(value.latest),
-      dismissed: value.dismissed,
-    };
-  } catch {
-    return { checkedAt: 0 };
-  }
-}
-
-function save(next: Partial<Saved>) {
-  saved = { ...saved, ...next };
-  getStorage().setItem(STORAGE_KEY, JSON.stringify(saved));
-}
 
 function setState(next: Partial<State>) {
   state = { ...state, ...next };
   for (const listener of listeners) listener();
 }
 
-function newer(update: AppUpdate | undefined) {
-  return update && update.versionCode > currentCode ? update : undefined;
-}
+const newer = (update: AppUpdate) => (update.versionCode > currentCode ? update : undefined);
+
+/** 手机时区的日期，过了零点就变 */
+const today = () => new Date().toDateString();
 
 /** 内容不对就抛出错误，不要拿残缺的信息去下载 */
 function parseUpdate(value: unknown): AppUpdate {
@@ -136,9 +110,7 @@ export async function checkUpdate(): Promise<AppUpdate | undefined> {
     } catch {
       throw new Error("服务器返回的版本信息不正确");
     }
-    const latest = parseUpdate(json);
-    save({ checkedAt: Date.now(), latest });
-    const available = newer(latest);
+    const available = newer(parseUpdate(json));
     setState({ available });
     return available;
   } finally {
@@ -146,29 +118,30 @@ export async function checkUpdate(): Promise<AppUpdate | undefined> {
   }
 }
 
-/** 启动后调用：每天最多请求一次，失败不打扰用户 */
+/** 每次启动后调用。当天关闭过弹层就不再弹出，失败不打扰用户 */
 export async function autoCheckUpdate() {
   if (!updateSupported) return;
-  const elapsed = Date.now() - saved.checkedAt;
-  // 小于 0 说明手机时间往回调过
-  if (elapsed < 0 || elapsed >= CHECK_INTERVAL) {
-    await checkUpdate().catch((error: unknown) => console.warn("检查更新失败", error));
+  let available: AppUpdate | undefined;
+  try {
+    available = await checkUpdate();
+  } catch (error) {
+    console.warn("检查更新失败", error);
+    return;
   }
-  const { available } = state;
   if (!available) {
     // 已经是最新版，之前下载的安装包用不上了
     removeApks();
     return;
   }
   const outdated = currentCode < (available.minVersionCode ?? 0);
-  if (outdated || available.versionCode !== saved.dismissed) promptUpdate();
+  if (outdated || getStorage().getItem(STORAGE_KEY) !== today()) promptUpdate();
 }
 
 export const promptUpdate = () => setState({ prompting: true });
 
-/** 关闭更新弹层，这个版本不再自动弹出 */
+/** 关闭更新弹层，当天不再自动弹出，第二天启动时再提示 */
 export function dismissUpdate() {
-  save({ dismissed: state.available?.versionCode });
+  getStorage().setItem(STORAGE_KEY, today());
   setState({ prompting: false });
 }
 
