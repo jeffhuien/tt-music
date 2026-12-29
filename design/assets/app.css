@@ -282,7 +282,7 @@ button:disabled {
   padding-left: 4px;
 }
 
-/* ---------- 音源切换：首页、搜索、导入共用 ---------- */
+/* ---------- 音源切换：搜索、导入共用 ---------- */
 .sources {
   flex: none;
   display: flex;
@@ -1224,6 +1224,46 @@ button:disabled {
 .changelog code {
   font-family: ui-monospace, "Roboto Mono", Consolas, monospace;
 }
+.source-grid,
+.quality-grid {
+  display: grid;
+  padding: 4px var(--gutter) 16px;
+}
+.source-grid {
+  grid-template-columns: repeat(4, 1fr);
+  justify-items: center;
+}
+.source-grid button {
+  margin: 8px 0;
+  padding: 6px;
+  border: 2px solid transparent;
+  border-radius: 16px;
+}
+.source-grid img {
+  display: block;
+}
+.quality-grid {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.quality-grid button {
+  height: 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: var(--muted);
+}
+.source-grid [aria-checked="true"],
+.quality-grid [aria-checked="true"] {
+  border-color: var(--primary);
+}
+.quality-grid [aria-checked="true"] .name {
+  color: var(--primary);
+  font-weight: 600;
+}
 .toast {
   position: absolute;
   z-index: 6;
@@ -1234,8 +1274,9 @@ button:disabled {
   max-width: calc(100% - 40px);
   padding: 10px 16px;
   border-radius: var(--radius);
-  background: var(--primary);
-  color: var(--primary-foreground);
+  border: 1px solid var(--input);
+  background: var(--raised);
+  color: var(--foreground);
   font-size: 14px;
   line-height: 20px;
 }
