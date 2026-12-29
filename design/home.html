@@ -11,7 +11,7 @@
   <body data-default="default">
     <div class="phone">
       <div class="status" aria-hidden="true"><span>9:41</span><i></i></div>
-      <div data-state="default loading error downloading buffering">
+      <div data-state="default source loading error downloading buffering">
         <div class="searchrow">
           <a class="searchbox" href="search.html?state=initial"
             ><svg class="icon sm" data-lucide="search" viewBox="0 0 24 24" aria-hidden="true">
@@ -19,18 +19,18 @@
               <circle cx="11" cy="11" r="8" /></svg
             >搜索歌曲、歌单</a
           >
-        </div>
-        <div class="sources" role="tablist" aria-label="音源">
-          <button role="tab" aria-selected="true">QQ音乐</button
-          ><button role="tab" aria-selected="false">网易云音乐</button
-          ><button role="tab" aria-selected="false">酷狗音乐</button
-          ><button role="tab" aria-selected="false">酷我音乐</button
-          ><button role="tab" aria-selected="false">咪咕音乐</button
-          ><button role="tab" aria-selected="false">汽水音乐</button>
+          <button class="iconbtn" data-go="source" aria-label="音源：酷狗音乐，点击切换">
+            <img
+              src="../apps/mobile/assets/images/platforms/kg.png"
+              width="28"
+              height="28"
+              alt=""
+            />
+          </button>
         </div>
       </div>
       <main class="scroll">
-        <div data-state="default downloading buffering">
+        <div data-state="default source downloading buffering">
           <h2 class="heading">排行榜</h2>
           <div class="charts">
             <a href="playlist.html?state=chart" aria-label="热歌榜"
@@ -122,7 +122,7 @@
         </div>
       </main>
       <footer class="dock">
-        <div data-state="default loading error downloading buffering">
+        <div data-state="default source loading error downloading buffering">
           <div class="mini">
             <a class="row" href="player.html" aria-label="打开播放页"
               ><img class="cover" src="assets/covers/01.svg" alt="" loading="lazy" /><span
@@ -191,6 +191,61 @@
         </nav>
         <div class="safe"></div>
       </footer>
+      <div class="overlay" data-state="source">
+        <section class="sheet" role="dialog" aria-modal="true" aria-label="切换音源">
+          <header>
+            <h2>切换音源</h2>
+            <button class="iconbtn" aria-label="关闭" data-go="default">
+              <svg class="icon" data-lucide="x" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M18 6 6 18" />
+                <path d="m6 6 12 12" />
+              </svg>
+            </button>
+          </header>
+          <div class="source-grid" role="radiogroup" aria-label="音源">
+            <button role="radio" aria-checked="false" aria-label="QQ音乐">
+              <img
+                src="../apps/mobile/assets/images/platforms/tx.png"
+                width="40"
+                height="40"
+                alt=""
+              />
+            </button>
+            <button role="radio" aria-checked="false" aria-label="网易云音乐">
+              <img
+                src="../apps/mobile/assets/images/platforms/wy.png"
+                width="40"
+                height="40"
+                alt=""
+              />
+            </button>
+            <button role="radio" aria-checked="true" aria-label="酷狗音乐">
+              <img
+                src="../apps/mobile/assets/images/platforms/kg.png"
+                width="40"
+                height="40"
+                alt=""
+              />
+            </button>
+            <button role="radio" aria-checked="false" aria-label="酷我音乐">
+              <img
+                src="../apps/mobile/assets/images/platforms/kw.png"
+                width="40"
+                height="40"
+                alt=""
+              />
+            </button>
+            <button role="radio" aria-checked="false" aria-label="咪咕音乐">
+              <img
+                src="../apps/mobile/assets/images/platforms/mg.png"
+                width="40"
+                height="40"
+                alt=""
+              />
+            </button>
+          </div>
+        </section>
+      </div>
     </div>
   </body>
 </html>

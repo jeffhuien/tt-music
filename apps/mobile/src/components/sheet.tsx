@@ -44,9 +44,12 @@ const CLOSE_MS = 200;
 
 const CloseContext = createContext<() => void>(() => {});
 
-/** 确认弹层里的「取消」按钮：先播关闭动画，播完再调用 onClose */
+/** 给弹层里的内容用：先播关闭动画，播完再调用 onClose */
+export const useCloseSheet = () => use(CloseContext);
+
+/** 确认弹层里的「取消」按钮 */
 export function SheetCancel() {
-  return <Button title="取消" className="flex-1" onPress={use(CloseContext)} />;
+  return <Button title="取消" className="flex-1" onPress={useCloseSheet()} />;
 }
 
 /**

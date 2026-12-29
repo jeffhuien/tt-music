@@ -20,7 +20,7 @@ type SourceTabsProps<T extends Source> = {
   onSelect: (provider: T) => void;
 };
 
-/** 音源切换，首页、搜索、导入歌单共用 */
+/** 音源切换，搜索、导入歌单共用。首页用 home/source-switch.tsx */
 export function SourceTabs<T extends Source>({
   providers,
   selected,

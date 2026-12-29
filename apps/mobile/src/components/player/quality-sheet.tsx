@@ -1,48 +1,68 @@
-import Check from "lucide-react-native/icons/check";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
-import { Icon } from "@/components/icon";
-import { Sheet } from "@/components/sheet";
+import { Sheet, useCloseSheet } from "@/components/sheet";
+import { cn } from "@/lib/cn";
 import { findProvider } from "@/music/providers";
 import { setQuality, usePlayer } from "@/player/player";
 import { qualityLabel, trackQualities } from "@/player/quality";
 
 /** 选音质。同时会改掉默认音质，之后的歌也用这一档 */
 export function QualitySheet({ onClose }: { onClose: () => void }) {
+  return (
+    <Sheet title="音质" onClose={onClose}>
+      <QualityGrid />
+    </Sheet>
+  );
+}
+
+/** 一行三个，档位多时也不用滚动 */
+function QualityGrid() {
+  const close = useCloseSheet();
   const { track, quality: playing, wanted } = usePlayer();
   const provider = track && findProvider(track.ref);
   const sizes = track?.metadata?.qualitySizeLabels;
   const qualities = provider ? trackQualities(track, provider) : [];
-  // 和设置页一样勾选想要的音质；这首歌没有这一档时，勾选实际播放的
+  // 和设置页一样选中想要的音质；这首歌没有这一档时，选中实际播放的
   const selected = qualities.includes(wanted) ? wanted : playing;
 
   return (
-    <Sheet title="音质" onClose={onClose}>
-      <ScrollView role="radiogroup" aria-label="音质">
-        {qualities.map((quality) => {
-          const checked = quality === selected;
-          return (
+    <ScrollView
+      role="radiogroup"
+      aria-label="音质"
+      className="shrink grow-0"
+      contentContainerClassName="flex-row flex-wrap px-4 pt-1 pb-4"
+    >
+      {qualities.map((quality) => {
+        const checked = quality === selected;
+        return (
+          <View key={quality} className="w-1/3 p-1">
             <Pressable
-              key={quality}
               role="radio"
               aria-checked={checked}
-              className="row min-h-16 gap-3 px-gutter py-2 active:opacity-55"
+              className={cn(
+                "h-15 center rounded-control border bg-muted active:opacity-55",
+                checked ? "border-primary" : "border-transparent",
+              )}
               onPress={() => {
-                onClose();
                 setQuality(quality);
+                close();
               }}
             >
-              <View className="flex-1">
-                <Text className="text-body text-foreground">{qualityLabel(quality)}</Text>
-                <Text className="text-sub text-muted-foreground">
-                  {[quality, sizes?.[quality]].filter(Boolean).join(" · ")}
-                </Text>
-              </View>
-              {checked ? <Icon as={Check} className="text-primary" /> : null}
+              <Text
+                className={cn(
+                  "text-[15px] leading-6 text-foreground",
+                  checked && "font-semibold text-primary",
+                )}
+              >
+                {qualityLabel(quality)}
+              </Text>
+              <Text className="text-label text-muted-foreground">
+                {sizes?.[quality] ?? quality}
+              </Text>
             </Pressable>
-          );
-        })}
-      </ScrollView>
-    </Sheet>
+          </View>
+        );
+      })}
+    </ScrollView>
   );
 }
