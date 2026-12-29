@@ -1,6 +1,7 @@
 import { TextDecoder } from "@exodus/bytes/encoding.js";
+import { Buffer } from "buffer";
 
-import type { Importer, PluginManifest, Provider, ProviderImpl } from "../types.ts";
+import type { IconRef, Importer, PluginManifest, Provider, ProviderImpl } from "../types.ts";
 import { asyncGeneratorHelpers, NOT_A_PLUGIN } from "./compile.ts";
 import { createContext, type PluginAction, type PluginContext } from "./context.ts";
 import type { PluginHost, UpdateRequest, UpdateResult } from "./host.ts";
@@ -37,7 +38,7 @@ export async function loadPlugin(
   requestUpdate: (pluginId: string, request: UpdateRequest) => Promise<UpdateResult>,
   onLog: (pluginId: string, entry: PluginLogEntry) => void,
 ): Promise<LoadedPlugin> {
-  const { manifest, activate } = evaluate(code, host);
+  const { manifest, activate, resources } = evaluate(code, host);
   const record: PluginLogger = (entry) => onLog(manifest.id, entry);
   const { ctx, providers, actions, importers, appReady, dispose } = createContext(
     manifest,
@@ -55,22 +56,25 @@ export async function loadPlugin(
 
   return {
     manifest,
-    providers: (manifest.provides?.providers ?? []).flatMap(({ id, name, qualities = [] }) => {
-      const registered = providers.get(id);
-      const impl = registered && traceProvider(id, registered, record);
-      return impl
-        ? [
-            {
-              pluginId: manifest.id,
-              id,
-              name,
-              qualities,
-              impl,
-              hotSearch: hotSearchOf(id, impl, actions),
-            },
-          ]
-        : [];
-    }),
+    providers: (manifest.provides?.providers ?? []).flatMap(
+      ({ id, name, icon, qualities = [] }) => {
+        const registered = providers.get(id);
+        const impl = registered && traceProvider(id, registered, record);
+        return impl
+          ? [
+              {
+                pluginId: manifest.id,
+                id,
+                name,
+                icon: iconOf(icon, resources),
+                qualities,
+                impl,
+                hotSearch: hotSearchOf(id, impl, actions),
+              },
+            ]
+          : [];
+      },
+    ),
     importers: (manifest.provides?.importers ?? []).flatMap(({ id, title, ...declaration }) => {
       const impl = importers.get(id);
       return impl
@@ -91,6 +95,16 @@ export async function loadPlugin(
   };
 }
 
+/** 宿主图标只返回名字，由界面找对应的图片；插件自带的转成 data 地址，没写 mime 的是 SVG 源码 */
+function iconOf(icon: IconRef | undefined, resources: PluginResources) {
+  if (icon?.kind !== "asset") return icon?.name;
+  const file = resources[icon.resource];
+  if (!file) return undefined;
+  const { type, value, mime = "image/svg+xml" } = file;
+  const base64 = type === "base64" ? value : Buffer.from(value).toString("base64");
+  return `data:${mime};base64,${base64}`;
+}
+
 /** 热门搜索词。标准接口是 tracks.hotSearch，也有插件只提供 search.hot 动作 */
 function hotSearchOf(
   id: string,
@@ -107,9 +121,15 @@ function hotSearchOf(
   };
 }
 
+type PluginResources = Record<
+  string,
+  { type: "text" | "base64"; value: string; mime?: string } | undefined
+>;
+
 type PluginExports = {
   manifest?: Partial<PluginManifest>;
   activate?: (ctx: PluginContext) => Promise<unknown>;
+  resources?: PluginResources;
 };
 
 function evaluate(code: string, host: PluginHost) {
@@ -134,13 +154,13 @@ function evaluate(code: string, host: PluginHost) {
     throw new Error(NOT_A_PLUGIN, { cause: error });
   }
 
-  const { manifest, activate } = scope.exports;
+  const { manifest, activate, resources = {} } = scope.exports;
   if (!isManifest(manifest) || typeof activate !== "function") throw new Error(NOT_A_PLUGIN);
   const { hostApi, logicRuntime } = manifest.engines;
   if (!/^\D*3(\.|$)/.test(hostApi) || logicRuntime !== "ceru-js@1") {
     throw new Error(`插件需要的宿主版本不受支持（${hostApi}，${logicRuntime}）`);
   }
-  return { manifest, activate };
+  return { manifest, activate, resources };
 }
 
 function isManifest(value: Partial<PluginManifest> | undefined): value is PluginManifest {

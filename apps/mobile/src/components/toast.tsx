@@ -106,7 +106,7 @@ function Bubble({ id, text, icon }: ToastState) {
       <Animated.View
         // 文字长短不同时，宽度平滑变化
         layout={LinearTransition.duration(160)}
-        className="overflow-hidden rounded-control bg-raised px-5 py-2.5"
+        className="overflow-hidden rounded-control border border-input bg-raised px-5 py-2.5"
       >
         {/* 整个气泡出现、消失时，文字跟着一起动，不单独滑入滑出 */}
         <LayoutAnimationConfig skipEntering skipExiting>

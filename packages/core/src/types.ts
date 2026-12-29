@@ -205,12 +205,17 @@ export interface Provider {
   pluginId: string;
   id: string;
   name: string;
+  /** 宿主图标名（如 platform.kg），或插件自带图片的 data 地址 */
+  icon?: string;
   /** 支持的音质，从低到高 */
   qualities: string[];
   impl: ProviderImpl;
   /** 热门搜索词。有的平台不提供，返回空数组 */
   hotSearch?: (op: OperationContext) => Promise<string[]>;
 }
+
+/** 图标：用宿主自带的，或插件 resources 里的 */
+export type IconRef = { kind: "host"; name: string } | { kind: "asset"; resource: string };
 
 export interface PluginManifest {
   manifestVersion: 3;
@@ -223,7 +228,7 @@ export interface PluginManifest {
   config?: JsonObject;
   engines: { hostApi: string; logicRuntime: string };
   provides?: {
-    providers?: { id: string; name: string; qualities?: string[] }[];
+    providers?: { id: string; name: string; icon?: IconRef; qualities?: string[] }[];
     importers?: ImporterDeclaration[];
   };
   uses?: {
