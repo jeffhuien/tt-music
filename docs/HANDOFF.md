@@ -238,7 +238,7 @@ apps/mobile/scripts/release-android.sh test
 
 ### 发布安卓正式版
 
-1. 增大 `apps/mobile/app.json` 里的 `version` 和 `versionCode`。
+1. 增大 `apps/mobile/app.json` 里的 `version` 和 `versionCode`，规则见下面「版本号」。
 2. 生成更新日志：`apps/mobile/scripts/changelog.py`，看一遍输出，删掉用户不关心的条目（见下面「更新日志」）。
 3. 把版本号和更新日志放在同一个提交里，标题写「版本号升到 x.y.z，安卓 versionCode 为 n」。
 4. 合并到 `dev`，再到 `main`。用 merge commit，不要 squash，否则日志里的提交号会对不上。
@@ -249,6 +249,16 @@ apps/mobile/scripts/release-android.sh test
 发布前脚本会核对包名、版本号和签名；先传 APK，确认能从外网完整下载后才更新 `latest.json`。上传约 5 分钟，中断后重新运行会接着传。直连服务器丢包严重，所以脚本让 SSH 走 Windows 上的本机代理（默认 `127.0.0.1:7890`，用环境变量 `SSH_PROXY` 改，设为空就直连）。
 
 国内直连 Cloudflare 很慢，几十 MB 要好几分钟。以后可以把 APK 放到国内的对象存储：自己上传后，运行 `APK_URL=https://完整地址 apps/mobile/scripts/release-android.sh publish`，脚本核对内容后只更新 `latest.json`。1.0.3 不认识这个地址，仍会去原来的位置下载，所以要保证 `/root/tt-music/release/app/` 里也有同名的包。
+
+#### 版本号
+
+`version` 由 PM 和负责人在发版前定，按这次的改动选一种：
+
+- 只修 bug：最后一位加 1，如 1.1.0 → 1.1.1。
+- 有新功能：中间一位加 1，最后一位归零，如 1.1.1 → 1.2.0。
+- 大改版，或不兼容旧数据：第一位加 1，后面归零，如 1.2.0 → 2.0.0。
+
+`versionCode` 每次加 1，和 `version` 怎么变无关。
 
 #### 更新日志
 
