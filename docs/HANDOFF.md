@@ -210,12 +210,25 @@ pnpm exec oxfmt <改动的文件>        # 不要不带参数运行，会格式�
 | ---- | ---------------------------------- | ------------------------------------------------ |
 | 包名 | `com.ttmusic.app`                  | `com.ttmusic.app.test`（`app.config.ts` 里改的） |
 | 签名 | `tt-music-release.jks`             | `apps/mobile/signing/test.jks`                   |
-| 打包 | 本地，`rn-android` 这个 WSL 发行版 | Expo 云端，`eas build -p android -e test`        |
+| 打包 | 本地，`rn-android` 这个 WSL 发行版 | 同左；Expo 云端作备用                            |
 | 更新 | 应用内更新                         | 不检查更新                                       |
 
-- 云端打包需要项目的 Expo 账号和本机的 `credentials.json`。
+打测试包，输出到 `apps/mobile/dist/tt-music-<版本号>.apk`：
+
+```bash
+apps/mobile/scripts/release-android.sh test
+```
+
+- 只打包当前分支已提交的代码。以前拉的分支里没有这个命令，要先合并 `dev`。
+- 需要 `apps/mobile/signing/` 里的 `test.jks` 和 `test.password`。在别的目录里打包时，用环境变量指过去：`SIGNING_DIR=~/tt-music/apps/mobile/signing`。
+- 在 `rn-android` 的 `~/tt-music-test` 里从头构建，和正式包的 `~/tt-music-release` 分开。大约要 45 分钟，内存会基本占满，不要同时打别的包。
+- 打完自动核对包名、版本号和签名，对不上就报错。
+- 备用的云端打包：`cd apps/mobile && eas build -p android -e test`。需要项目的 Expo 账号、本机的 `credentials.json` 和 `signing/`；每月免费次数有限，用完要等下个月。
+
+其他要点：
+
 - **测试版本号自动生成，不要为了打测试包手动改 `app.json`**；`app.json` 的版本号只在发版时改。格式是 `dev.v<正式版本号>-<MMDD>-<HHmm>`，如 `dev.v1.0.9-1231-1254`，时间是最新一次提交的北京时间，所以同一个提交打出来的版本号都一样。先提交再打包，否则版本号对应的是上一次提交。
-- 测试版本号在 `app.config.ts` 里算，需要 git 记录，读不到就报错。云端也会算一次，所以不要用 `EAS_NO_VCS=1`，也不要在 `.easignore` 里排除 `.git`。用 `expo start` 开发时，设置页显示的也是测试版本号。
+- 测试版本号在 `app.config.ts` 里算，需要 git 记录，读不到就报错。云端打包时云端也会算一次，所以不要用 `EAS_NO_VCS=1`，也不要在 `.easignore` 里排除 `.git`。用 `expo start` 开发时，设置页显示的也是测试版本号。
 - 测试包的 `versionCode` 和 `app.json` 一样，不同分支的测试包可以互相覆盖安装。
 - 正式签名和密码在 `rn-android` 的 `~/.android-keystores/`，**不在 git 里**。丢了就再也不能给已安装的用户发更新，一定要另外备份。
 - 1.0.1 和更早的包都是测试签名，用的却是正式包名，要先卸载才能装正式包。
