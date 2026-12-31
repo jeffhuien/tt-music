@@ -120,7 +120,7 @@ index 0000000000000000000000000000000000000000..da99760278994ae67614c379e9844ee7
 +  }
 +}
 diff --git a/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt b/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
-index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..4f1b9ec3ecfbfdec69d6bcd9d308ba97eb3ec5d2 100644
+index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..5a621994da6435692d43722b3ff0373fa0314219 100644
 --- a/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
 +++ b/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
 @@ -291,16 +291,13 @@ class AudioControlsService : MediaSessionService() {
@@ -165,7 +165,7 @@ index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..4f1b9ec3ecfbfdec69d6bcd9d308ba97
        val forwardSeconds = seekIntervalMs(currentOptions?.seekForwardIntervalSeconds) / 1000.0
        mediaButtons.add(
          CommandButton.Builder(skipForwardIcon(forwardSeconds))
-@@ -419,8 +407,29 @@ class AudioControlsService : MediaSessionService() {
+@@ -419,8 +407,32 @@ class AudioControlsService : MediaSessionService() {
          seekTo((currentPosition - backwardMs).coerceAtLeast(0))
        }
  
@@ -184,6 +184,9 @@ index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..4f1b9ec3ecfbfdec69d6bcd9d308ba97
 +        val canGoNext = playable.supportsNextTrack && options?.showNextTrack == true
 +        val canGoPrevious = playable.supportsPreviousTrack && options?.showPreviousTrack == true
          val commands = super.getAvailableCommands().buildUpon()
++          // Without this command the session publishes no queue. Its only item has no title, and
++          // Android delays Bluetooth metadata by up to 2 seconds while the titles do not match.
++          .remove(Player.COMMAND_GET_TIMELINE)
 +          .remove(Player.COMMAND_SEEK_TO_NEXT)
 +          .remove(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
 +          .remove(Player.COMMAND_SEEK_TO_PREVIOUS)

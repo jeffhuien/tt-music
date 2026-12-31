@@ -70,6 +70,8 @@ design             HTML 设计稿
   - 第一行之前、纯文本歌词、没有歌词、获取失败时，照常显示歌名和歌手；只发原文，不发翻译；`offsetMs` 和歌词页用同一个函数算。
   - 歌词存在 `music/use-lyrics.ts` 的模块级状态里，播放页和播放器共用一份，不打开播放页也会请求。播放器在取到音频之后才请求，播放页在加载期间也不请求，不让歌词挡在播放前面。
   - 换行、换歌时用 `updateLockScreenMetadata`，只改信息；不能改用 `setActiveForLockScreen`，它会断开并重建媒体会话。
+  - 换行跟着播放进度走，每 0.2 秒一次（`player.ts` 的 `STATUS_INTERVAL`），由原生定时，在后台也不停。不要改成 JS 定时器，退到后台会停。
+  - 不向系统发布播放队列（`expo-audio` 的补丁）：安卓蓝牙发现队列里的歌名和当前歌名不一致时，最多等 2 秒才通知车机，歌词就会晚、会丢行。
 
 **应用内更新（`src/update`、`components/update-sheet.tsx`）**
 
@@ -104,7 +106,8 @@ design             HTML 设计稿
 - 主要在 MuMu 模拟器上用 Expo Go 测过，包括换源、缓存、队列和播放模式的各种情况。
 - 小米真机（安卓 17）的打包版确认过：安装、播放、状态栏颜色、锁屏进度条。
 - **没测过**：iOS 运行、网页版运行、缓存满 1 GB 后的清理、锁屏连续播放 5 分钟以上、蓝牙耳机切歌、在锁屏上拖动进度。
-- **蓝牙歌词和车机都没有在打包版、真车机上验证过**。Expo Go 里只用日志确认过发给系统的内容，用直接操作原生播放器的办法模拟过系统侧拖动。待验证：通知栏和锁屏逐行更新（包括在后台时）、通知栏拖到未下载的位置、蓝牙耳机按键、连续切歌时控件不消失且进度条不变灰、车机上的显示和方向盘切歌。
+- **蓝牙歌词**：在 MuMu（安卓 12）上用测试包确认过发给系统的内容：没有播放队列；歌词逐行更新，平均晚约 0.1 秒、最多约 0.2 秒，前台后台一样；通知栏拖动、切歌和媒体按键正常；连续切歌时控件不消失、进度条不变灰。
+- **没有在真车机上验证过**。待验证：车机上的显示和延迟、方向盘切歌、蓝牙耳机按键、通知栏拖到未下载的位置。
 - **仓库里没有自动化测试**，之前用的是临时脚本，没有保留。
 
 ## 5. 负责人明确定过的规则
@@ -288,10 +291,12 @@ SSH 主机 `vps1`，用 Windows 里的密钥。
 - **锁屏进度条变灰**：必须等音频加载好、时长已知后再调用 `setActiveForLockScreen`。所以每首歌都要重新调用：沿用旧会话的话，换文件时系统会先收到「时长未知」，之后才补上，正是当时变灰的情形。要改成不重建，得先用打包版在真机上确认。
 - **列表占内存**：新的长列表要加 `windowSize={LIST_WINDOW}`（`lib/list-window.ts`）。默认值会在上下各留 10 屏，首页因此多占 200 MB 左右。
 - **左滑**：用 `components/swipe-row.tsx`，不要换回手势库自带的 `ReanimatedSwipeable`，它每行都很重，歌曲列表滑几屏就多占约 100 MB。
-- **升级 `expo-audio`**：要重做 `patches/` 里的补丁；`package.json` 里的 `buildFromSource` 是让补丁生效的，不能删。补丁有两部分，互不相关：
+- **升级 `expo-audio`**：要重做 `patches/` 里的补丁；`package.json` 里的 `buildFromSource` 是让补丁生效的，不能删。补丁有三部分，互不相关：
   - 切歌按钮：让单曲播放器支持上一首、下一首。
   - 边下边播：新文件 `GrowingFileDataSource.kt`，和 `AudioModule.kt` 的 `createMediaItem` 里 `"file" ->` 开头的 3 行。升级时用 `pnpm patch expo-audio` 打开新版，把新文件原样复制过去，再把这 3 行加到同一个函数选择 `DataSource.Factory` 的地方，最后 `pnpm patch-commit`。它只用到 media3 的 `BaseDataSource`。
-  - 验证：Expo Go 里测不了，要打测试包。播一首没缓存的无损歌，应该不到 1 秒出声，此时进度条的已下载部分还没满，并能完整播完；再拖到没下载的位置，应该显示加载中，然后从那里接着播。补丁没生效时，会播一小段就没有声音或跳到下一首。
+  - 不发布播放队列：`AudioControlsService.kt` 的 `resolveSessionPlayer` 里，`getAvailableCommands` 去掉 `Player.COMMAND_GET_TIMELINE`，只有 1 行。media3 只在有这个命令时才发布队列。升级时加到同一个函数里；如果新版的 media3 改了规则，看它的 `MediaSessionLegacyStub.java` 里 `isQueueEnabled` 的条件。
+  - 验证不发布队列：打测试包，播放有逐行歌词的歌，运行 `adb shell dumpsys media_session`，看 `com.ttmusic.app.test` 那一段：`queueTitle` 那行应该是 `size=0`，`active item id` 是 `-1`，`description` 开头的歌名随歌词变化。
+  - 验证边下边播：Expo Go 里测不了，要打测试包。播一首没缓存的无损歌，应该不到 1 秒出声，此时进度条的已下载部分还没满，并能完整播完；再拖到没下载的位置，应该显示加载中，然后从那里接着播。补丁没生效时，会播一小段就没有声音或跳到下一首。
 - **Hermes 的循环变量**：运行时编译的代码里，`for (const x of ...)` 每轮共用同一个变量，闭包会拿到最后一个值。插件代码已由 `compile.ts` 处理，自己用 `new Function` 时要注意。
 - **页面切换动画**：统一配置在两个 `_layout.tsx` 里，新加页面不用额外写。
   - 二级页面：`src/app/_layout.tsx` 的 `Stack` 里 `animation: "ios_from_right"`，进入从右滑入、返回反向滑出；播放页单独设为从底部弹出。新页面放在 `src/app/` 下即可自动套用。
