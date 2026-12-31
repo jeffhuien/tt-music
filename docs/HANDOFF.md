@@ -70,6 +70,8 @@ design             HTML 设计稿
   - 第一行之前、纯文本歌词、没有歌词、获取失败时，照常显示歌名和歌手；只发原文，不发翻译；`offsetMs` 和歌词页用同一个函数算。
   - 歌词存在 `music/use-lyrics.ts` 的模块级状态里，播放页和播放器共用一份，不打开播放页也会请求。播放器在取到音频之后才请求，播放页在加载期间也不请求，不让歌词挡在播放前面。
   - 换行、换歌时用 `updateLockScreenMetadata`，只改信息；不能改用 `setActiveForLockScreen`，它会断开并重建媒体会话。
+  - 换行跟着播放进度走，每 0.2 秒一次（`player.ts` 的 `STATUS_INTERVAL`），由原生定时，在后台也不停。不要改成 JS 定时器，退到后台会停。
+  - 不向系统发布播放队列（`expo-audio` 的补丁）：安卓蓝牙发现队列里的歌名和当前歌名不一致时，最多等 2 秒才通知车机，歌词就会晚、会丢行。
 
 **应用内更新（`src/update`、`components/update-sheet.tsx`）**
 
@@ -104,7 +106,8 @@ design             HTML 设计稿
 - 主要在 MuMu 模拟器上用 Expo Go 测过，包括换源、缓存、队列和播放模式的各种情况。
 - 小米真机（安卓 17）的打包版确认过：安装、播放、状态栏颜色、锁屏进度条。
 - **没测过**：iOS 运行、网页版运行、缓存满 1 GB 后的清理、锁屏连续播放 5 分钟以上、蓝牙耳机切歌、在锁屏上拖动进度。
-- **蓝牙歌词和车机都没有在打包版、真车机上验证过**。Expo Go 里只用日志确认过发给系统的内容，用直接操作原生播放器的办法模拟过系统侧拖动。待验证：通知栏和锁屏逐行更新（包括在后台时）、通知栏拖到未下载的位置、蓝牙耳机按键、连续切歌时控件不消失且进度条不变灰、车机上的显示和方向盘切歌。
+- **蓝牙歌词**：在 MuMu（安卓 12）上用测试包确认过发给系统的内容：没有播放队列；歌词逐行更新，平均晚约 0.1 秒、最多约 0.2 秒，前台后台一样；通知栏拖动、切歌和媒体按键正常；连续切歌时控件不消失、进度条不变灰。
+- **没有在真车机上验证过**。待验证：车机上的显示和延迟、方向盘切歌、蓝牙耳机按键、通知栏拖到未下载的位置。
 - **仓库里没有自动化测试**，之前用的是临时脚本，没有保留。
 
 ## 5. 负责人明确定过的规则
@@ -210,16 +213,32 @@ pnpm exec oxfmt <改动的文件>        # 不要不带参数运行，会格式�
 | ---- | ---------------------------------- | ------------------------------------------------ |
 | 包名 | `com.ttmusic.app`                  | `com.ttmusic.app.test`（`app.config.ts` 里改的） |
 | 签名 | `tt-music-release.jks`             | `apps/mobile/signing/test.jks`                   |
-| 打包 | 本地，`rn-android` 这个 WSL 发行版 | Expo 云端，`eas build -p android -e test`        |
+| 打包 | 本地，`rn-android` 这个 WSL 发行版 | 同左；Expo 云端作备用                            |
 | 更新 | 应用内更新                         | 不检查更新                                       |
 
-- 云端打包需要项目的 Expo 账号和本机的 `credentials.json`。
+打测试包，输出到 `apps/mobile/dist/tt-music-<版本号>.apk`：
+
+```bash
+apps/mobile/scripts/release-android.sh test
+```
+
+- 只打包当前分支已提交的代码。以前拉的分支里没有这个命令，要先合并 `dev`。
+- 需要 `apps/mobile/signing/` 里的 `test.jks` 和 `test.password`。在别的目录里打包时，用环境变量指过去：`SIGNING_DIR=~/tt-music/apps/mobile/signing`。
+- 在 `rn-android` 的 `~/tt-music-test` 里从头构建，和正式包的 `~/tt-music-release` 分开。大约要 45 分钟，内存会基本占满，不要同时打别的包。
+- 打完自动核对包名、版本号和签名，对不上就报错。
+- 备用的云端打包：`cd apps/mobile && eas build -p android -e test`。需要项目的 Expo 账号、本机的 `credentials.json` 和 `signing/`；每月免费次数有限，用完要等下个月。
+
+其他要点：
+
+- **测试版本号自动生成，不要为了打测试包手动改 `app.json`**；`app.json` 的版本号只在发版时改。格式是 `dev.v<正式版本号>-<MMDD>-<HHmm>`，如 `dev.v1.0.9-1231-1254`，时间是最新一次提交的北京时间，所以同一个提交打出来的版本号都一样。先提交再打包，否则版本号对应的是上一次提交。
+- 测试版本号在 `app.config.ts` 里算，需要 git 记录，读不到就报错。云端打包时云端也会算一次，所以不要用 `EAS_NO_VCS=1`，也不要在 `.easignore` 里排除 `.git`。用 `expo start` 开发时，设置页显示的也是测试版本号。
+- 测试包的 `versionCode` 和 `app.json` 一样，不同分支的测试包可以互相覆盖安装。
 - 正式签名和密码在 `rn-android` 的 `~/.android-keystores/`，**不在 git 里**。丢了就再也不能给已安装的用户发更新，一定要另外备份。
 - 1.0.1 和更早的包都是测试签名，用的却是正式包名，要先卸载才能装正式包。
 
 ### 发布安卓正式版
 
-1. 增大 `apps/mobile/app.json` 里的 `version` 和 `versionCode`。
+1. 增大 `apps/mobile/app.json` 里的 `version` 和 `versionCode`，规则见下面「版本号」。
 2. 生成更新日志：`apps/mobile/scripts/changelog.py`，看一遍输出，删掉用户不关心的条目（见下面「更新日志」）。
 3. 把版本号和更新日志放在同一个提交里，标题写「版本号升到 x.y.z，安卓 versionCode 为 n」。
 4. 合并到 `dev`，再到 `main`。用 merge commit，不要 squash，否则日志里的提交号会对不上。
@@ -230,6 +249,16 @@ pnpm exec oxfmt <改动的文件>        # 不要不带参数运行，会格式�
 发布前脚本会核对包名、版本号和签名；先传 APK，确认能从外网完整下载后才更新 `latest.json`。上传约 5 分钟，中断后重新运行会接着传。直连服务器丢包严重，所以脚本让 SSH 走 Windows 上的本机代理（默认 `127.0.0.1:7890`，用环境变量 `SSH_PROXY` 改，设为空就直连）。
 
 国内直连 Cloudflare 很慢，几十 MB 要好几分钟。以后可以把 APK 放到国内的对象存储：自己上传后，运行 `APK_URL=https://完整地址 apps/mobile/scripts/release-android.sh publish`，脚本核对内容后只更新 `latest.json`。1.0.3 不认识这个地址，仍会去原来的位置下载，所以要保证 `/root/tt-music/release/app/` 里也有同名的包。
+
+#### 版本号
+
+`version` 由 PM 和负责人在发版前定，按这次的改动选一种：
+
+- 只修 bug：最后一位加 1，如 1.1.0 → 1.1.1。
+- 有新功能：中间一位加 1，最后一位归零，如 1.1.1 → 1.2.0。
+- 大改版，或不兼容旧数据：第一位加 1，后面归零，如 1.2.0 → 2.0.0。
+
+`versionCode` 每次加 1，和 `version` 怎么变无关。
 
 #### 更新日志
 
@@ -272,10 +301,12 @@ SSH 主机 `vps1`，用 Windows 里的密钥。
 - **锁屏进度条变灰**：必须等音频加载好、时长已知后再调用 `setActiveForLockScreen`。所以每首歌都要重新调用：沿用旧会话的话，换文件时系统会先收到「时长未知」，之后才补上，正是当时变灰的情形。要改成不重建，得先用打包版在真机上确认。
 - **列表占内存**：新的长列表要加 `windowSize={LIST_WINDOW}`（`lib/list-window.ts`）。默认值会在上下各留 10 屏，首页因此多占 200 MB 左右。
 - **左滑**：用 `components/swipe-row.tsx`，不要换回手势库自带的 `ReanimatedSwipeable`，它每行都很重，歌曲列表滑几屏就多占约 100 MB。
-- **升级 `expo-audio`**：要重做 `patches/` 里的补丁；`package.json` 里的 `buildFromSource` 是让补丁生效的，不能删。补丁有两部分，互不相关：
+- **升级 `expo-audio`**：要重做 `patches/` 里的补丁；`package.json` 里的 `buildFromSource` 是让补丁生效的，不能删。补丁有三部分，互不相关：
   - 切歌按钮：让单曲播放器支持上一首、下一首。
   - 边下边播：新文件 `GrowingFileDataSource.kt`，和 `AudioModule.kt` 的 `createMediaItem` 里 `"file" ->` 开头的 3 行。升级时用 `pnpm patch expo-audio` 打开新版，把新文件原样复制过去，再把这 3 行加到同一个函数选择 `DataSource.Factory` 的地方，最后 `pnpm patch-commit`。它只用到 media3 的 `BaseDataSource`。
-  - 验证：Expo Go 里测不了，要打测试包。播一首没缓存的无损歌，应该不到 1 秒出声，此时进度条的已下载部分还没满，并能完整播完；再拖到没下载的位置，应该显示加载中，然后从那里接着播。补丁没生效时，会播一小段就没有声音或跳到下一首。
+  - 不发布播放队列：`AudioControlsService.kt` 的 `resolveSessionPlayer` 里，`getAvailableCommands` 去掉 `Player.COMMAND_GET_TIMELINE`，只有 1 行。media3 只在有这个命令时才发布队列。升级时加到同一个函数里；如果新版的 media3 改了规则，看它的 `MediaSessionLegacyStub.java` 里 `isQueueEnabled` 的条件。
+  - 验证不发布队列：打测试包，播放有逐行歌词的歌，运行 `adb shell dumpsys media_session`，看 `com.ttmusic.app.test` 那一段：`queueTitle` 那行应该是 `size=0`，`active item id` 是 `-1`，`description` 开头的歌名随歌词变化。
+  - 验证边下边播：Expo Go 里测不了，要打测试包。播一首没缓存的无损歌，应该不到 1 秒出声，此时进度条的已下载部分还没满，并能完整播完；再拖到没下载的位置，应该显示加载中，然后从那里接着播。补丁没生效时，会播一小段就没有声音或跳到下一首。
 - **Hermes 的循环变量**：运行时编译的代码里，`for (const x of ...)` 每轮共用同一个变量，闭包会拿到最后一个值。插件代码已由 `compile.ts` 处理，自己用 `new Function` 时要注意。
 - **页面切换动画**：统一配置在两个 `_layout.tsx` 里，新加页面不用额外写。
   - 二级页面：`src/app/_layout.tsx` 的 `Stack` 里 `animation: "ios_from_right"`，进入从右滑入、返回反向滑出；播放页单独设为从底部弹出。新页面放在 `src/app/` 下即可自动套用。

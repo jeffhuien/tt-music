@@ -141,6 +141,7 @@ function readPublicKey(pem: string): [modulus: bigint, exponent: bigint] {
 /** gzip 或 zlib */
 const unzipSync = (input: Uint8Array) => Buffer.from(decompressSync(new Uint8Array(input)));
 
+/** 不能用 setTimeout 回调：App 在后台时定时器不走，会卡住插件之后的所有请求 */
 function inflate(
   input: Uint8Array,
   callback: (error: Error | null, result?: Buffer) => void,
@@ -149,8 +150,8 @@ function inflate(
   try {
     result = Buffer.from(unzlibSync(new Uint8Array(input)));
   } catch (error) {
-    setTimeout(callback, 0, error as Error);
+    queueMicrotask(() => callback(error as Error));
     return;
   }
-  setTimeout(callback, 0, null, result);
+  queueMicrotask(() => callback(null, result));
 }
