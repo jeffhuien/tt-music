@@ -67,6 +67,11 @@ const MAX_SKIPS = 3;
 const NOTICE_TIME = 5000;
 /** 播放中每隔这么多秒存一次进度 */
 const SAVE_INTERVAL = 5;
+/**
+ * 播放中每隔这么多毫秒收到一次进度，歌词最多晚这么久换行。
+ * 由原生定时，退到后台、锁屏时也不会停；JS 的定时器会停，不能用来换行
+ */
+const STATUS_INTERVAL = 200;
 
 const initial: State = {
   queue: [],
@@ -169,7 +174,7 @@ type Source = {
 
 function getAudio() {
   if (audio) return audio;
-  audio = createAudioPlayer(null);
+  audio = createAudioPlayer(null, { updateInterval: STATUS_INTERVAL });
   audio.addListener("playbackStatusUpdate", onStatus);
   // 锁屏、通知栏和耳机上的切歌键。expo-audio 本来没有，由 patches/ 里的补丁加上
   audio.addListener("remoteNextTrack", next);
@@ -301,7 +306,7 @@ function onStatus(status: AudioStatus) {
 
   if (status.didJustFinish) return onFinish();
   // 在锁屏上暂停、拔掉耳机、被电话打断。刚点过播放/暂停时，原生报的是上一次点击的结果，
-  // 不能拿来覆盖；之后每 0.5 秒的状态会把真实情况补回来
+  // 不能拿来覆盖；之后定时收到的状态会把真实情况补回来
   const settled = Date.now() - toggledAt > STATUS_LAG;
   if (settled && status.playing !== state.playing) update({ playing: status.playing });
   updateProgress(status.currentTime, status.duration);
@@ -601,7 +606,7 @@ export function usePlayer() {
   };
 }
 
-/** 播放进度，每半秒更新一次。和 usePlayer 分开，避免整个页面跟着刷新 */
+/** 播放进度，每 0.2 秒更新一次。和 usePlayer 分开，避免整个页面跟着刷新 */
 export function useProgress() {
   return useSyncExternalStore(
     subscribe,
