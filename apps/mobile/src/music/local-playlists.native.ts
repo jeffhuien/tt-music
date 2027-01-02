@@ -3,6 +3,7 @@ import { openDatabaseSync, type SQLiteDatabase } from "expo-sqlite";
 import { useSyncExternalStore } from "react";
 
 import type { LocalPlaylist, PlaylistSource } from "./local-playlists";
+import { entityKey } from "./use-pages";
 
 // 本地歌单存在 SQLite 里。每首歌存完整的 ContentEntity（含 ref），
 // 这样歌曲所属的平台停用后，仍能按原样交给播放器去换源。
@@ -118,12 +119,13 @@ export function readLocalPlaylist(id: number) {
   return { ...toPlaylist(row), tracks };
 }
 
-function insertTracks(db: SQLiteDatabase, id: number, tracks: ContentEntity[]) {
-  tracks.forEach((track, position) =>
+/** 从位置 start 开始依次写入 */
+function insertTracks(db: SQLiteDatabase, id: number, tracks: ContentEntity[], start = 0) {
+  tracks.forEach((track, i) =>
     db.runSync(
       "INSERT INTO tracks (playlist_id, position, data) VALUES (?, ?, ?)",
       id,
-      position,
+      start + i,
       JSON.stringify(track),
     ),
   );
@@ -157,36 +159,26 @@ export function addLocalPlaylist(
 }
 
 /**
- * 把一首歌加到歌单末尾，歌曲数加一。歌单里已经有同一首（按 ref 的平台、类型、id 判断）时不加，返回 false。
- * 歌单自带的封面不动；没有自带封面的歌单用第一首歌的，所以空歌单加歌后封面自动变成这首歌的
+ * 把歌曲按顺序加到歌单末尾。歌单里已经有同一首（按 ref 的平台、类型、id 判断）的不加，返回实际加了几首。
+ * 歌单自带的封面不动；没有自带封面的歌单用第一首歌的，所以空歌单加歌后封面自动变成第一首的
  */
-export function addLocalPlaylistTrack(id: number, track: ContentEntity) {
-  const db = open();
-  const { providerId, kind, id: trackId } = track.ref;
-  let added = false;
-  db.withTransactionSync(() => {
-    const exists = db.getFirstSync(
-      `SELECT 1 FROM tracks WHERE playlist_id = ?
-        AND json_extract(data, '$.ref.providerId') = ?
-        AND json_extract(data, '$.ref.kind') = ?
-        AND json_extract(data, '$.ref.id') = ?`,
-      id,
-      providerId,
-      kind,
-      trackId,
-    );
-    if (exists) return;
-    // 位置从 0 连续排列，所以新歌的位置就是现有歌曲数
-    db.runSync(
-      "INSERT INTO tracks (playlist_id, position, data) SELECT id, count, ? FROM playlists WHERE id = ?",
-      JSON.stringify(track),
-      id,
-    );
-    db.runSync("UPDATE playlists SET count = count + 1 WHERE id = ?", id);
-    added = true;
+export function addLocalPlaylistTracks(id: number, tracks: ContentEntity[]) {
+  const existing = readLocalPlaylist(id);
+  if (!existing) return 0;
+  const seen = new Set(existing.tracks.map(entityKey));
+  const fresh = tracks.filter((track) => {
+    const key = entityKey(track);
+    return !seen.has(key) && seen.add(key);
   });
-  if (added) changed();
-  return added;
+  if (fresh.length === 0) return 0;
+  const db = open();
+  db.withTransactionSync(() => {
+    // 位置从 0 连续排列，所以新歌从现有歌曲数开始排
+    insertTracks(db, id, fresh, existing.tracks.length);
+    db.runSync("UPDATE playlists SET count = count + ? WHERE id = ?", fresh.length, id);
+  });
+  changed();
+  return fresh.length;
 }
 
 /** 用新内容整个替换歌单的名称、封面和歌曲。id、导入来源和列表位置不变；一个事务，失败时保持原样 */
@@ -212,35 +204,41 @@ export function replaceLocalPlaylist(
 }
 
 /**
- * 删掉歌单里第 index 首歌（从 0 数），后面的歌往前补位；歌曲数同步变化。一个事务，失败时保持原样。
+ * 删掉歌单里指定位置的歌（从 0 数），后面的歌往前补位；歌曲数同步变化。一个事务，失败时保持原样。
  * 歌单自带的封面不动。老歌单导入时把第一首歌的封面也存成了 cover：删第一首时，
  * 如果 cover 正是它的封面，就清空，改用新的第一首
  */
-export function removeLocalPlaylistTrack(id: number, index: number) {
+export function removeLocalPlaylistTracks(id: number, indexes: number[]) {
   const db = open();
   db.withTransactionSync(() => {
     const first = db.getFirstSync<{ data: string; cover: string | null }>(
       "SELECT t.data, p.cover FROM playlists p JOIN tracks t ON t.playlist_id = p.id AND t.position = 0 WHERE p.id = ?",
       id,
     );
-    if (index === 0 && first?.cover) {
+    if (indexes.includes(0) && first?.cover) {
       const removed = JSON.parse(first.data) as ContentEntity;
       if (removed.metadata?.artworkUrl === first.cover) {
         db.runSync("UPDATE playlists SET cover = NULL WHERE id = ?", id);
       }
     }
-    db.runSync("DELETE FROM tracks WHERE playlist_id = ? AND position = ?", id, index);
-    // 位置是主键的一部分，直接减一可能临时重复：先改成负数，再改回来
-    db.runSync(
-      "UPDATE tracks SET position = -position WHERE playlist_id = ? AND position > ?",
+    const { changes } = db.runSync(
+      "DELETE FROM tracks WHERE playlist_id = ? AND position IN (SELECT value FROM json_each(?))",
       id,
-      index,
+      JSON.stringify(indexes),
     );
+    // 剩下的歌重新从 0 连续排列。位置是主键的一部分，直接改可能临时重复：先改成负数，再改成新位置
+    db.runSync("UPDATE tracks SET position = -position WHERE playlist_id = ?", id);
     db.runSync(
-      "UPDATE tracks SET position = -position - 1 WHERE playlist_id = ? AND position < 0",
+      `UPDATE tracks SET position = ranked.next
+        FROM (
+          SELECT position AS old, ROW_NUMBER() OVER (ORDER BY position DESC) - 1 AS next
+          FROM tracks WHERE playlist_id = ?
+        ) AS ranked
+        WHERE playlist_id = ? AND position = ranked.old`,
+      id,
       id,
     );
-    db.runSync("UPDATE playlists SET count = count - 1 WHERE id = ?", id);
+    db.runSync("UPDATE playlists SET count = count - ? WHERE id = ?", changes, id);
   });
   changed();
 }
