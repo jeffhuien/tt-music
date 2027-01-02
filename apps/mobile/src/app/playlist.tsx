@@ -5,7 +5,7 @@ import Play from "lucide-react-native/icons/play";
 import Plus from "lucide-react-native/icons/plus";
 import RefreshCw from "lucide-react-native/icons/refresh-cw";
 import Trash from "lucide-react-native/icons/trash";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useEffectEvent, useState } from "react";
 import { ActivityIndicator, BackHandler, FlatList, Pressable, Text, View } from "react-native";
 import Animated, { LinearTransition, SlideInDown } from "react-native-reanimated";
 
@@ -14,6 +14,7 @@ import { Blank } from "@/components/blank";
 import { Button } from "@/components/button";
 import { Cover } from "@/components/cover";
 import { Icon } from "@/components/icon";
+import { LikedCover } from "@/components/liked-cover";
 import { LoadMore } from "@/components/load-more";
 import { MiniPlayerDock } from "@/components/mini-player";
 import { NavBar } from "@/components/nav-bar";
@@ -27,6 +28,7 @@ import { TrackRow } from "@/components/track-row";
 import { useUpdatePlaylist } from "@/components/update-playlist";
 import { LIST_WINDOW } from "@/lib/list-window";
 import { cn } from "@/lib/cn";
+import { removeLiked, useLikedTracks } from "@/music/liked";
 import {
   addLocalPlaylist,
   deleteLocalPlaylist,
@@ -39,11 +41,17 @@ import { playAll, playTrack, usePlayer } from "@/player/player";
 import { useColors } from "@/theme/use-colors";
 
 /**
- * 在线歌单、排行榜和本地歌单共用。
- * 在线的参数 ref 是 JSON 字符串，解析后原样传给插件；本地的参数 local 是本地歌单 id
+ * 在线歌单、排行榜、本地歌单和「我喜欢」共用。
+ * 在线的参数 ref 是 JSON 字符串，解析后原样传给插件；本地的参数 local 是本地歌单 id；「我喜欢」只有参数 liked
  */
 export default function PlaylistScreen() {
-  const params = useLocalSearchParams<{ ref?: string; title?: string; local?: string }>();
+  const params = useLocalSearchParams<{
+    ref?: string;
+    title?: string;
+    local?: string;
+    liked?: string;
+  }>();
+  if (params.liked) return <LikedScreen />;
   if (params.local) return <LocalPlaylistScreen id={Number(params.local)} />;
 
   const ref = parseRef(params.ref);
@@ -81,15 +89,7 @@ function LocalPlaylistScreen({ id }: { id: number }) {
   const { track } = usePlayer();
   const selecting = selected !== undefined;
 
-  // 多选时按系统返回键，先退出多选，再按才离开
-  useEffect(() => {
-    if (!selecting) return;
-    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-      setSelected(undefined);
-      return true;
-    });
-    return () => subscription.remove();
-  }, [selecting]);
+  useExitOnBack(selecting, () => setSelected(undefined));
 
   /** 歌曲变了，原来选中的位置不再对应，所以同时退出多选 */
   function reload() {
@@ -189,28 +189,19 @@ function LocalPlaylistScreen({ id }: { id: number }) {
         <Blank title="打不开" text="这个歌单已经不存在。" />
       )}
       {playlist && selected ? (
-        // 多选时，底部的迷你播放栏换成批量操作
-        <Animated.View
-          entering={SlideInDown.duration(200)}
-          className="border-t border-border bg-background pb-safe"
+        <SelectActions
+          disabled={selected.length === 0}
+          // 按歌单里的顺序加，不按勾选的先后
+          onAdd={() => addTo.add(playlist.tracks.filter((_, i) => selected.includes(i)))}
         >
-          <View className="row gap-3 px-gutter py-3">
-            <Button
-              title="加入歌单"
-              disabled={selected.length === 0}
-              className={cn("flex-1", selected.length === 0 && "opacity-55")}
-              // 按歌单里的顺序加，不按勾选的先后
-              onPress={() => addTo.add(playlist.tracks.filter((_, i) => selected.includes(i)))}
-            />
-            <Button
-              danger
-              title="删除"
-              disabled={selected.length === 0}
-              className={cn("flex-1", selected.length === 0 && "opacity-55")}
-              onPress={() => setConfirmingRemove(true)}
-            />
-          </View>
-        </Animated.View>
+          <Button
+            danger
+            title="删除"
+            disabled={selected.length === 0}
+            className={cn("flex-1", selected.length === 0 && "opacity-55")}
+            onPress={() => setConfirmingRemove(true)}
+          />
+        </SelectActions>
       ) : (
         <MiniPlayerDock />
       )}
@@ -247,6 +238,155 @@ function LocalPlaylistScreen({ id }: { id: number }) {
       {update.sheets}
       {addTo.sheets}
     </Screen>
+  );
+}
+
+/** 「我喜欢」：固定的歌单，不能删除和更新。歌曲跟着爱心随时变化，所以多选时按歌曲记，不按位置 */
+function LikedScreen() {
+  const tracks = useLikedTracks();
+  // 多选时选中的歌的 key，没有值表示不在多选
+  const [selected, setSelected] = useState<string[]>();
+  const addTo = useAddToPlaylist(() => setSelected(undefined));
+  const { track } = usePlayer();
+  const selecting = selected !== undefined;
+
+  useExitOnBack(selecting, () => setSelected(undefined));
+
+  function startSelecting(key: string) {
+    closeSwipeRow();
+    setSelected([key]);
+  }
+
+  function toggle(key: string) {
+    setSelected((keys = []) =>
+      keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key],
+    );
+  }
+
+  /** 按列表里的顺序，不按勾选的先后 */
+  function selectedTracks() {
+    const keys = new Set(selected);
+    return tracks.filter((item) => keys.has(entityKey(item)));
+  }
+
+  function unlikeSelected() {
+    removeLiked(selectedTracks());
+    setSelected(undefined);
+    showToast({ text: "已取消喜欢" });
+  }
+
+  return (
+    <Screen className="pt-safe">
+      {selected ? (
+        <SelectBar
+          count={selected.length}
+          total={tracks.length}
+          onSelectAll={() => setSelected(tracks.map(entityKey))}
+          onClear={() => setSelected([])}
+          onDone={() => setSelected(undefined)}
+        />
+      ) : (
+        <NavBar title="歌单" />
+      )}
+      <View className="flex-1">
+        <Animated.FlatList
+          data={tracks}
+          keyExtractor={entityKey}
+          windowSize={LIST_WINDOW}
+          contentContainerClassName="grow pb-safe"
+          // 取消喜欢一首后，下面的歌平滑上移
+          itemLayoutAnimation={LinearTransition}
+          // 滚动时收回展开的行
+          onScrollBeginDrag={closeSwipeRow}
+          ListEmptyComponent={
+            <Blank
+              title="还没有喜欢的歌"
+              text={"播放时点歌名右边的爱心，\n或者在歌曲列表里向左滑。"}
+            />
+          }
+          ListHeaderComponent={
+            // 点顶部空白处也收回展开的行
+            <View onTouchStart={closeSwipeRow}>
+              <Head
+                liked
+                title="我喜欢"
+                lines={[`${tracks.length} 首`]}
+                // 没有歌时没有可播放的
+                onPlayAll={tracks.length > 0 ? () => playAll(tracks) : undefined}
+              />
+            </View>
+          }
+          renderItem={({ item }) => {
+            const key = entityKey(item);
+            return (
+              <TrackRow
+                hideLiked
+                track={item}
+                current={track !== undefined && entityKey(track) === key}
+                checked={selected?.includes(key)}
+                onPress={() => (selecting ? toggle(key) : playTrack(item))}
+                onLongPress={selecting ? undefined : () => startSelecting(key)}
+                onAddToPlaylist={() => addTo.add([item])}
+              />
+            );
+          }}
+        />
+      </View>
+      {selected ? (
+        <SelectActions disabled={selected.length === 0} onAdd={() => addTo.add(selectedTracks())}>
+          <Button
+            title="取消喜欢"
+            disabled={selected.length === 0}
+            className={cn("flex-1", selected.length === 0 && "opacity-55")}
+            onPress={unlikeSelected}
+          />
+        </SelectActions>
+      ) : (
+        <MiniPlayerDock />
+      )}
+      {addTo.sheets}
+    </Screen>
+  );
+}
+
+/** 多选时按系统返回键，先退出多选，再按才离开 */
+function useExitOnBack(selecting: boolean, exit: () => void) {
+  const onBack = useEffectEvent(exit);
+  useEffect(() => {
+    if (!selecting) return;
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      onBack();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [selecting]);
+}
+
+type SelectActionsProps = {
+  /** 一首都没选 */
+  disabled: boolean;
+  onAdd: () => void;
+  /** 「加入歌单」右边的按钮 */
+  children: ReactNode;
+};
+
+/** 多选时代替底部的迷你播放栏：批量操作 */
+function SelectActions({ disabled, onAdd, children }: SelectActionsProps) {
+  return (
+    <Animated.View
+      entering={SlideInDown.duration(200)}
+      className="border-t border-border bg-background pb-safe"
+    >
+      <View className="row gap-3 px-gutter py-3">
+        <Button
+          title="加入歌单"
+          disabled={disabled}
+          className={cn("flex-1", disabled && "opacity-55")}
+          onPress={onAdd}
+        />
+        {children}
+      </View>
+    </Animated.View>
   );
 }
 
@@ -405,6 +545,8 @@ function PlaylistTracks({ provider, playlistRef, title }: TracksProps) {
 type HeadProps = {
   title: string;
   cover?: string;
+  /** 「我喜欢」的封面是一颗爱心 */
+  liked?: boolean;
   lines: (string | undefined)[];
   description?: string;
   /** 正在加载全部分页 */
@@ -422,6 +564,7 @@ type HeadProps = {
 function Head({
   title,
   cover,
+  liked,
   lines,
   description,
   busy,
@@ -433,7 +576,11 @@ function Head({
   return (
     <View className="pb-2">
       <View className="row items-start gap-4 px-gutter pt-1">
-        <Cover url={cover} className="size-29 shrink-0" />
+        {liked ? (
+          <LikedCover className="size-29" iconClassName="size-13" />
+        ) : (
+          <Cover url={cover} className="size-29 shrink-0" />
+        )}
         <View className="flex-1">
           <Text numberOfLines={3} className="mb-1 text-heading text-foreground">
             {title}

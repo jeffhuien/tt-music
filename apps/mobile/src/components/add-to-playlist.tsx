@@ -3,6 +3,7 @@ import Plus from "lucide-react-native/icons/plus";
 import { useState } from "react";
 import { FlatList, Pressable, Text, View } from "react-native";
 
+import { addLiked, useLikedTracks } from "@/music/liked";
 import {
   addLocalPlaylist,
   addLocalPlaylistTracks,
@@ -13,13 +14,14 @@ import {
 import { Cover } from "./cover";
 import { CreatePlaylistForm } from "./create-playlist-sheet";
 import { Icon } from "./icon";
+import { LikedCover } from "./liked-cover";
 import { Sheet } from "./sheet";
 import { showToast } from "./toast";
 
 type Step = "pick" | "create";
 
 /**
- * 把一首或多首歌加入本地歌单：选歌单（或新建）→ 结果提示。
+ * 把一首或多首歌加入「我喜欢」或本地歌单：选歌单（或新建）→ 结果提示。
  * add 打开选歌单（歌曲行左滑、多选、播放页用），sheets 是要渲染的弹层；选好歌单后调用 onAdded。
  */
 export function useAddToPlaylist(onAdded?: () => void) {
@@ -27,14 +29,23 @@ export function useAddToPlaylist(onAdded?: () => void) {
 
   const close = () => setState(undefined);
 
-  function onPick({ id, name }: LocalPlaylist, tracks: ContentEntity[]) {
-    const added = addLocalPlaylistTracks(id, tracks);
-    const skipped = tracks.length - added;
+  /** added 是实际加了几首：全部加入时提示 done，一首都没加时提示 existed */
+  function finish(added: number, total: number, done: string, existed: string) {
     close();
     onAdded?.();
-    if (added === 0) showToast({ text: `已在 ${name} 里` });
+    const skipped = total - added;
+    if (added === 0) showToast({ text: existed });
     else if (skipped > 0) showToast({ text: `已加入 ${added} 首，${skipped} 首原来就有` });
-    else showToast({ text: `已加入 ${name}` });
+    else showToast({ text: done });
+  }
+
+  function onPickLiked(tracks: ContentEntity[]) {
+    finish(addLiked(tracks), tracks.length, "已加入我喜欢", "已在我喜欢里");
+  }
+
+  function onPick({ id, name }: LocalPlaylist, tracks: ContentEntity[]) {
+    const added = addLocalPlaylistTracks(id, tracks);
+    finish(added, tracks.length, `已加入 ${name}`, `已在 ${name} 里`);
   }
 
   function onCreate(name: string, tracks: ContentEntity[]) {
@@ -55,6 +66,7 @@ export function useAddToPlaylist(onAdded?: () => void) {
       {state.step === "pick" ? (
         <PickList
           onCreate={() => setState({ ...state, step: "create" })}
+          onPickLiked={() => onPickLiked(state.tracks)}
           onPick={(playlist) => onPick(playlist, state.tracks)}
         />
       ) : (
@@ -71,28 +83,43 @@ export function useAddToPlaylist(onAdded?: () => void) {
 
 type PickListProps = {
   onCreate: () => void;
+  onPickLiked: () => void;
   onPick: (playlist: LocalPlaylist) => void;
 };
 
-/** 所有本地歌单，最上面是「新建歌单」 */
-function PickList({ onCreate, onPick }: PickListProps) {
+/** 最上面是「新建歌单」，然后是「我喜欢」和所有本地歌单 */
+function PickList({ onCreate, onPickLiked, onPick }: PickListProps) {
   const playlists = useLocalPlaylists();
+  const likedCount = useLikedTracks().length;
 
   return (
     <FlatList
       data={playlists}
       keyExtractor={({ id }) => String(id)}
       ListHeaderComponent={
-        <Pressable
-          role="button"
-          className="row min-h-16 gap-3 px-gutter active:opacity-55"
-          onPress={onCreate}
-        >
-          <View className="size-12 center rounded-cover bg-muted">
-            <Icon as={Plus} className="text-primary" />
-          </View>
-          <Text className="text-body font-semibold text-primary">新建歌单</Text>
-        </Pressable>
+        <>
+          <Pressable
+            role="button"
+            className="row min-h-16 gap-3 px-gutter active:opacity-55"
+            onPress={onCreate}
+          >
+            <View className="size-12 center rounded-cover bg-muted">
+              <Icon as={Plus} className="text-primary" />
+            </View>
+            <Text className="text-body font-semibold text-primary">新建歌单</Text>
+          </Pressable>
+          <Pressable
+            role="button"
+            className="row h-16 gap-3 px-gutter active:opacity-55"
+            onPress={onPickLiked}
+          >
+            <LikedCover className="size-12" iconClassName="size-5.5" />
+            <View className="flex-1">
+              <Text className="text-body text-foreground">我喜欢</Text>
+              <Text className="text-sub text-muted-foreground">{likedCount} 首</Text>
+            </View>
+          </Pressable>
+        </>
       }
       renderItem={({ item }) => (
         <Pressable

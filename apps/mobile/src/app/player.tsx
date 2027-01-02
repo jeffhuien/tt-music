@@ -3,6 +3,7 @@ import { useIsFocused, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
 import CircleAlert from "lucide-react-native/icons/circle-alert";
+import Heart from "lucide-react-native/icons/heart";
 import ListMusic from "lucide-react-native/icons/list-music";
 import ListPlus from "lucide-react-native/icons/list-plus";
 import Pause from "lucide-react-native/icons/pause";
@@ -23,7 +24,12 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import Animated, { useSharedValue } from "react-native-reanimated";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
 import { ScopedTheme, useUniwind } from "uniwind";
 
 import { useAddToPlaylist } from "@/components/add-to-playlist";
@@ -38,6 +44,8 @@ import { SeekBar } from "@/components/player/seek-bar";
 import { DragZone, useDragClose } from "@/components/player/use-drag-close";
 import { Screen } from "@/components/screen";
 import { showToast } from "@/components/toast";
+import { toggleLiked } from "@/components/toggle-liked";
+import { useIsLiked } from "@/music/liked";
 import { type LyricStyle, readLyricStyle, saveLyricStyle } from "@/music/lyric-style";
 import { findProvider, providerKey } from "@/music/providers";
 import { addSearch } from "@/music/search-history";
@@ -159,31 +167,44 @@ export default function PlayerScreen() {
                           <Pressable role="button" aria-label="查看歌词" onPress={showLyrics}>
                             <CoverLyrics lyrics={lyrics} />
                           </Pressable>
-                          <View className="items-start pt-5">
-                            <TrackTitle
-                              track={track}
-                              numberOfLines={2}
-                              className="text-[20px] leading-[28px]"
-                            />
-                            <TrackArtists track={track} className="text-[15px] leading-[22px]" />
+                          {/* 往右多伸 12，爱心图标和进度条右端对齐 */}
+                          <View className="-mr-3 row gap-3">
+                            <View className="flex-1 items-start pt-5">
+                              <TrackTitle
+                                track={track}
+                                numberOfLines={2}
+                                className="text-[20px] leading-[28px]"
+                              />
+                              <TrackArtists track={track} className="text-[15px] leading-[22px]" />
+                            </View>
+                            <LikeButton track={track} className="mt-5" />
                           </View>
                         </View>
                       </DragZone>
                       <View style={{ width: pageWidth }}>
                         <DragZone drag={drag}>
-                          {/* 左右边距和歌词一样，对齐方式也跟着歌词 */}
+                          {/* 左边距和歌词一样，对齐方式也跟着歌词；居中时左边多留出爱心的宽度，才和歌词对得齐 */}
                           <View
                             className={cn(
-                              "px-11 pt-1",
-                              lyricStyle.align === "center" ? "items-center" : "items-start",
+                              "row gap-3 pr-2",
+                              lyricStyle.align === "center" ? "pl-17" : "pl-11",
                             )}
                           >
-                            <TrackTitle
-                              track={track}
-                              numberOfLines={1}
-                              className="text-[18px] leading-[25px]"
-                            />
-                            <TrackArtists track={track} className="text-sub" />
+                            <View
+                              className={cn(
+                                "flex-1 pt-2",
+                                lyricStyle.align === "center" ? "items-center" : "items-start",
+                              )}
+                            >
+                              <TrackTitle
+                                track={track}
+                                numberOfLines={1}
+                                className="text-[18px] leading-[25px]"
+                              />
+                              <TrackArtists track={track} className="text-sub" />
+                            </View>
+                            {/* 上面就是「加入歌单」，隔开一点免得误点 */}
+                            <LikeButton track={track} className="mt-2" />
                           </View>
                         </DragZone>
                         {hasLyrics ? (
@@ -348,6 +369,32 @@ function TrackArtists({ track, className }: TrackProps) {
           ))
         : track.subtitle}
     </Text>
+  );
+}
+
+/** 爱心：点一下喜欢，放大再弹回并填满；再点一次取消 */
+function LikeButton({ track, className }: TrackProps) {
+  const liked = useIsLiked(track);
+  const scale = useSharedValue(1);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+  return (
+    <Pressable
+      role="button"
+      aria-label={liked ? "取消喜欢" : "喜欢"}
+      className={cn("size-hit center active:opacity-55", className)}
+      onPress={() => {
+        if (!liked) {
+          scale.set(
+            withSequence(withTiming(1.3, { duration: 125 }), withTiming(1, { duration: 125 })),
+          );
+        }
+        toggleLiked(track);
+      }}
+    >
+      <Animated.View style={style}>
+        <Icon as={Heart} solid={liked} className={cn(liked && "text-primary")} />
+      </Animated.View>
+    </Pressable>
   );
 }
 

@@ -29,7 +29,12 @@ const shrinkAway = new Keyframe({
   to: { opacity: 0, transform: [{ scale: 0.88 }] },
 });
 
-type ToastContent = { text: string; icon?: LucideIcon };
+type ToastContent = {
+  text: string;
+  icon?: LucideIcon;
+  /** 图标用实心的 */
+  solid?: boolean;
+};
 type ToastState = ToastContent & { id: number };
 
 // 全局只有一个提示，在任何地方都能调用 showToast，切换页面时也不会消失
@@ -86,7 +91,7 @@ export function ToastHost() {
 }
 
 /** 换内容时：气泡弹一下，旧文字向上滑出，新文字从下方滑入 */
-function Bubble({ id, text, icon }: ToastState) {
+function Bubble({ id, text, icon, solid }: ToastState) {
   const scale = useSharedValue(1);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
 
@@ -116,7 +121,7 @@ function Bubble({ id, text, icon }: ToastState) {
             exiting={FadeOutUp.duration(140)}
             className="row gap-2"
           >
-            {icon ? <Icon as={icon} className="size-4.5 text-primary" /> : null}
+            {icon ? <Icon as={icon} solid={solid} className="size-4.5 text-primary" /> : null}
             <Text className="text-[14px] leading-5 text-foreground">{text}</Text>
           </Animated.View>
         </LayoutAnimationConfig>
