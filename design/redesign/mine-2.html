@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>我的，排法二 · 我喜欢改版稿</title>
+    <link rel="stylesheet" href="../assets/tokens.css" />
+    <link rel="stylesheet" href="../assets/app.css" />
+    <link rel="stylesheet" href="redesign.css" />
+    <script src="redesign.js" defer></script>
+    <script src="../assets/app.js" defer></script>
+  </head>
+  <body data-default="default">
+    <div class="phone">
+      <header class="page-title"><h1>我的</h1></header>
+      <main class="scroll">
+        <div class="duo">
+          <div class="big-liked">
+            <a href="liked.html"
+              ><svg class="solid" data-lucide="heart"></svg><span class="name">我喜欢</span
+              ><span>86 首</span></a
+            ><button class="iconbtn go" aria-label="播放我喜欢">
+              <svg class="solid" data-lucide="play"></svg>
+            </button>
+          </div>
+          <div class="mosaic">
+            <a class="section" href="../history.html"
+              ><h2>最近播放</h2>
+              <svg class="sm muted" data-lucide="chevron-right"></svg
+            ></a>
+            <div>
+              <button aria-label="播放 晚风经过第七站">
+                <img class="cover" src="../assets/covers/01.svg" alt="" /><span
+                  class="bars"
+                  role="img"
+                  aria-label="正在播放"
+                  ><i></i><i></i><i></i
+                ></span></button
+              ><button aria-label="播放 把夏天寄给你">
+                <img class="cover" src="../assets/covers/07.svg" alt="" /></button
+              ><button aria-label="播放 海边的信号灯">
+                <img class="cover" src="../assets/covers/08.svg" alt="" /></button
+              ><button aria-label="播放 不下雨的星期三">
+                <img class="cover" src="../assets/covers/03.svg" alt="" />
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="section">
+          <h2>我的歌单</h2>
+          <a class="textbtn" href="playlists.html"
+            >全部<svg class="sm" data-lucide="chevron-right"></svg
+          ></a>
+        </div>
+        <div class="pwall">
+          <div class="pcell">
+            <a href="../playlist.html?state=local"
+              ><img class="cover" src="../assets/covers/01.svg" alt="" /><span class="name clip"
+                >傍晚六点，吹着晚风回家</span
+              ><span class="sub clip">128 首</span></a
+            ><button class="iconbtn playbtn" aria-label="播放 傍晚六点，吹着晚风回家">
+              <svg class="solid" data-lucide="play"></svg>
+            </button>
+          </div>
+          <div class="pcell">
+            <a href="../playlist.html?state=local"
+              ><img class="cover" src="../assets/covers/05.svg" alt="" /><span class="name clip"
+                >深夜写字楼，适合戴耳机的 50 首</span
+              ><span class="sub clip">50 首</span></a
+            ><button class="iconbtn playbtn" aria-label="播放 深夜写字楼，适合戴耳机的 50 首">
+              <svg class="solid" data-lucide="play"></svg>
+            </button>
+          </div>
+          <div class="pcell">
+            <a href="../playlist.html?state=local"
+              ><img class="cover" src="../assets/covers/10.svg" alt="" /><span class="name clip"
+                >周末开车听</span
+              ><span class="sub clip">24 首</span></a
+            ><button class="iconbtn playbtn" aria-label="播放 周末开车听">
+              <svg class="solid" data-lucide="play"></svg>
+            </button>
+          </div>
+          <div class="pcell">
+            <a href="../playlist.html?state=local"
+              ><img class="cover" src="../assets/covers/09.svg" alt="" /><span class="name clip"
+                >睡前半小时</span
+              ><span class="sub clip">32 首</span></a
+            ><button class="iconbtn playbtn" aria-label="播放 睡前半小时">
+              <svg class="solid" data-lucide="play"></svg>
+            </button>
+          </div>
+          <div class="pcell">
+            <a href="../playlist.html?state=local"
+              ><img class="cover" src="../assets/covers/chart-1.svg" alt="" /><span
+                class="name clip"
+                >热歌榜</span
+              ><span class="sub clip">100 首</span></a
+            ><button class="iconbtn playbtn" aria-label="播放 热歌榜">
+              <svg class="solid" data-lucide="play"></svg>
+            </button>
+          </div>
+          <button class="pcell" data-go="add">
+            <span class="plus"><svg class="" data-lucide="plus"></svg></span
+            ><span class="name">新建或导入</span>
+          </button>
+        </div>
+        <div class="card links">
+          <button class="row" data-go="plugins">
+            <svg class="" data-lucide="puzzle"></svg
+            ><span class="main"
+              ><span class="name">插件</span><span class="sub clip">聆澜音源 · 6 个音源</span></span
+            ><svg class="sm muted" data-lucide="chevron-right"></svg></button
+          ><a class="row" href="../settings.html"
+            ><svg class="" data-lucide="settings"></svg
+            ><span class="main"
+              ><span class="name">设置</span
+              ><span class="sub">主题色、默认音质、缓存、更新</span></span
+            ><svg class="sm muted" data-lucide="chevron-right"></svg
+          ></a>
+        </div>
+      </main>
+      <footer class="dock" data-page="mine"></footer>
+      <div data-sheets="playlist plugin"></div>
+    </div>
+  </body>
+</html>
