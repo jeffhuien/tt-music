@@ -201,7 +201,7 @@ const BARS = [
 ];
 
 /** “正在播放”的三条竖线：播放时上下跳动，暂停时停在当前高度 */
-function Bars() {
+export function Bars() {
   const { playing } = usePlayer();
   return (
     <View className="h-3.5 w-4 flex-row items-end gap-0.5">

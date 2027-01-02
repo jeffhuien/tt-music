@@ -6,256 +6,57 @@
     <title>歌单 · tt-music 设计稿</title>
     <link rel="stylesheet" href="assets/tokens.css" />
     <link rel="stylesheet" href="assets/app.css" />
+    <script src="assets/parts.js" defer></script>
     <script src="assets/app.js" defer></script>
   </head>
   <body data-default="default">
     <div class="phone">
-      <div class="status" aria-hidden="true"><span>9:41</span><i></i></div>
       <header class="page-title">
-        <h1>歌单</h1>
-        <div>
-          <span data-state="default swipe update delete"
-            ><button class="textbtn" data-go="edit">编辑</button>
-            <button class="textbtn" data-go="create">
-              <svg class="icon sm" data-lucide="plus" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M5 12h14" />
-                <path d="M12 5v14" /></svg
-              >新建
-            </button>
-            <a class="textbtn" href="import.html"
-              ><svg class="icon sm" data-lucide="import" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 3v12" />
-                <path d="m8 11 4 4 4-4" />
-                <path
-                  d="M8 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-4"
-                /></svg
-              >导入</a
-            >
-          </span>
-          <span data-state="edit delete-many"
-            ><button class="textbtn" data-toggle-all>全选</button
-            ><button class="textbtn" data-go="default">完成</button></span
-          >
-        </div>
+        <h1 data-state="default swipe more add create update delete only">歌单</h1>
+        <h1 data-state="edit delete-many">已选 2 个</h1>
+        <button
+          class="iconbtn"
+          aria-label="新建或导入歌单"
+          data-go="add"
+          data-state="default swipe more add create update delete only"
+        >
+          <svg class="" data-lucide="plus"></svg></button
+        ><button class="textbtn" data-go="default" data-state="edit delete-many">完成</button>
       </header>
       <main class="scroll">
-        <div data-state="default swipe update delete edit delete-many">
-          <a class="row tall" href="playlist.html?state=local"
-            ><span class="pick" aria-checked="true" data-state="edit delete-many"
-              ><svg class="icon" data-lucide="check" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M20 6 9 17l-5-5" /></svg></span
-            ><img class="cover" src="assets/covers/01.svg" alt="" loading="lazy" /><span
-              class="main"
-              ><span class="name clip">傍晚六点，吹着晚风回家</span
-              ><span class="sub clip">128 首</span></span
-            ></a
-          >
-          <!-- 左滑露出按钮，并排：更新在左（只有链接导入的有），删除在最右。编辑模式下不能左滑 -->
-          <div class="swipe tall two">
-            <div class="swipe-actions">
-              <button class="swipe-action" data-state="swipe" data-go="update">
-                <svg class="icon" data-lucide="refresh-cw" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
-                  <path d="M21 3v5h-5" />
-                  <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
-                  <path d="M8 16H3v5" /></svg
-                >更新
-              </button>
-              <button class="swipe-action danger" data-state="swipe" data-go="delete">
-                <svg class="icon" data-lucide="trash" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M10 11v6" />
-                  <path d="M14 11v6" />
-                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
-                  <path d="M3 6h18" />
-                  <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg
-                >删除
-              </button>
-            </div>
-            <a class="row tall" href="playlist.html?state=local"
-              ><span class="pick" aria-checked="true" data-state="edit delete-many"
-                ><svg class="icon" data-lucide="check" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M20 6 9 17l-5-5" /></svg></span
-              ><img class="cover" src="assets/covers/05.svg" alt="" loading="lazy" /><span
-                class="main"
-                ><span class="name clip">深夜写字楼，适合戴耳机的 50 首</span
-                ><span class="sub clip">50 首</span></span
-              ></a
-            >
-          </div>
-          <a class="row tall" href="playlist.html?state=local"
-            ><span class="pick" aria-checked="false" data-state="edit delete-many"></span
-            ><img class="cover" src="assets/covers/10.svg" alt="" loading="lazy" /><span
-              class="main"
-              ><span class="name clip">华语民谣｜把日子唱慢</span
-              ><span class="sub clip">214 首</span></span
-            ></a
-          >
-          <a class="row tall" href="playlist.html?state=local"
-            ><span class="pick" aria-checked="false" data-state="edit delete-many"></span
-            ><img class="cover" src="assets/covers/09.svg" alt="" loading="lazy" /><span
-              class="main"
-              ><span class="name clip">睡前半小时</span><span class="sub clip">32 首</span></span
-            ></a
-          >
-          <a class="row tall" href="playlist.html?state=local"
-            ><span class="pick" aria-checked="false" data-state="edit delete-many"></span
-            ><img class="cover" src="assets/covers/chart-1.svg" alt="" loading="lazy" /><span
-              class="main"
-              ><span class="name clip">热歌榜</span><span class="sub clip">100 首</span></span
-            ></a
-          >
+        <!-- 固定在最上面，不能删除，多选时变淡、不能勾 -->
+        <div data-liked="86" data-state="default swipe more add create update delete only"></div>
+        <div data-liked="locked" data-hint="固定歌单，不能删除" data-state="edit delete-many"></div>
+        <div class="section" data-state="default swipe more add create update delete">
+          <span class="sub">7 个歌单</span><button class="textbtn" data-go="edit">多选</button>
         </div>
-        <div class="blank" data-state="empty">
-          <h2>还没有歌单</h2>
-          <p>
-            <span>粘贴其他平台的歌单链接导入，</span><span>或在首页、搜索里打开歌单后加入。</span>
-          </p>
-          <div style="display: flex; gap: 12px">
-            <button class="btn" data-go="create">新建歌单</button>
-            <a class="btn primary" href="import.html">导入歌单</a>
-          </div>
+        <div class="section" data-state="edit delete-many">
+          <span class="sub">点歌单勾选</span><button class="textbtn">全选</button>
+        </div>
+        <div data-playlists="manage" data-open="1" data-state="swipe"></div>
+        <div data-playlists="manage" data-state="default more add create update delete"></div>
+        <div data-playlists="manage" data-picks="1,4" data-state="edit delete-many"></div>
+        <div class="only" data-state="only">
+          <button class="row tall" data-go="create">
+            <span class="badge plain"><svg class="" data-lucide="plus"></svg></span
+            ><span class="main"
+              ><span class="name">新建歌单</span
+              ><span class="sub">取个名字，再把喜欢的歌加进来</span></span
+            ></button
+          ><button class="row tall">
+            <span class="badge plain"><svg class="" data-lucide="import"></svg></span
+            ><span class="main"
+              ><span class="name">导入歌单</span
+              ><span class="sub">粘贴其他平台的歌单链接</span></span
+            >
+          </button>
         </div>
       </main>
       <div class="editbar" data-state="edit delete-many">
-        <button class="btn danger" data-go="delete-many">删除（2）</button>
+        <button class="btn danger">删除（2）</button>
       </div>
-      <footer class="dock">
-        <div>
-          <div class="mini">
-            <a class="row" href="player.html" aria-label="打开播放页"
-              ><img class="cover" src="assets/covers/01.svg" alt="" loading="lazy" /><span
-                class="main"
-                ><span class="name clip">晚风经过第七站</span
-                ><span class="sub clip">林屿</span></span
-              ></a
-            ><button class="iconbtn" data-play aria-label="暂停">
-              <svg
-                class="icon solid i-pause"
-                data-lucide="pause"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-              >
-                <rect x="14" y="3" width="5" height="18" rx="1" />
-                <rect x="5" y="3" width="5" height="18" rx="1" /></svg
-              ><svg
-                class="icon solid i-play"
-                data-lucide="play"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-                hidden
-              >
-                <path
-                  d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"
-                />
-              </svg></button
-            ><button class="iconbtn" aria-label="下一首">
-              <svg
-                class="icon solid"
-                data-lucide="skip-forward"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-              >
-                <path d="M21 4v16" />
-                <path
-                  d="M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z"
-                />
-              </svg>
-            </button>
-          </div>
-        </div>
-        <nav class="tabs" aria-label="主导航">
-          <a href="home.html"
-            ><svg class="icon" data-lucide="house" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
-              <path
-                d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
-              /></svg
-            >首页</a
-          ><a href="playlists.html" aria-current="page"
-            ><svg class="icon" data-lucide="list-music" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M16 5H3" />
-              <path d="M11 12H3" />
-              <path d="M11 19H3" />
-              <path d="M21 16V5" />
-              <circle cx="18" cy="16" r="3" /></svg
-            >歌单</a
-          ><a href="mine.html"
-            ><svg class="icon" data-lucide="user" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-              <circle cx="12" cy="7" r="4" /></svg
-            >我的</a
-          >
-        </nav>
-        <div class="safe"></div>
-      </footer>
-      <!-- 新建歌单：贴底弹出，输入名称（最多 40 字，可与已有的重名），名称为空时不能创建；弹出时跟着键盘上移 -->
-      <div class="overlay" data-state="create">
-        <section class="sheet" role="dialog" aria-modal="true" aria-label="新建歌单">
-          <header>
-            <h2>新建歌单</h2>
-            <button class="iconbtn" aria-label="关闭" data-go="default">
-              <svg class="icon" data-lucide="x" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M18 6 6 18" />
-                <path d="m6 6 12 12" />
-              </svg>
-            </button>
-          </header>
-          <div class="field" style="padding: 8px var(--gutter) 16px">
-            <div class="control">
-              <input
-                id="name"
-                type="text"
-                maxlength="40"
-                aria-label="歌单名称"
-                placeholder="歌单名称"
-                data-enables="#create"
-              />
-            </div>
-            <button
-              id="create"
-              class="btn primary"
-              style="width: 100%; margin-top: 16px"
-              disabled
-              data-go="default"
-              data-toast="已创建"
-            >
-              创建
-            </button>
-          </div>
-        </section>
-      </div>
-      <div class="overlay" data-state="update">
-        <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="ut">
-          <h2 id="ut">更新这个歌单？</h2>
-          <p>会用原歌单的最新内容替换当前歌曲。</p>
-          <div>
-            <button class="btn" data-go="default">取消</button
-            ><button class="btn primary" data-go="default" data-toast="已更新，共 50 首">
-              更新
-            </button>
-          </div>
-        </div>
-      </div>
-      <div class="overlay" data-state="delete">
-        <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dt">
-          <h2 id="dt">删除这个歌单？</h2>
-          <p>“深夜写字楼，适合戴耳机的 50 首”将从本机删除，不影响原平台上的歌单。</p>
-          <div>
-            <button class="btn" data-go="default">取消</button
-            ><button class="btn danger" data-go="default">删除</button>
-          </div>
-        </div>
-      </div>
-      <div class="overlay" data-state="delete-many">
-        <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dm">
-          <h2 id="dm">删除 2 个歌单？</h2>
-          <p>选中的歌单将从本机删除，不影响原平台上的歌单。</p>
-          <div>
-            <button class="btn" data-go="edit">取消</button
-            ><button class="btn danger" data-go="default">删除</button>
-          </div>
-        </div>
-      </div>
+      <footer class="dock" data-page="playlists"></footer>
+      <div data-sheets="playlist"></div>
     </div>
   </body>
 </html>
