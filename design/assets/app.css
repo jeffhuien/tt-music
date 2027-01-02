@@ -839,7 +839,7 @@ button:disabled {
   flex: none;
   padding: 4px 44px 12px;
 }
-.phone[data-align="center"] :is(.song, .lyrics) {
+.phone[data-align="center"] :is(.song, .lyrics, .empty-lyrics) {
   text-align: center;
 }
 .song h1 {
@@ -1007,7 +1007,7 @@ button:disabled {
 .empty-lyrics {
   flex: 1;
   margin-top: 32px;
-  text-align: center;
+  padding: 0 44px;
 }
 /* 两页的圆点，在顶部栏中间，颜色和收起箭头一样 */
 .dots {

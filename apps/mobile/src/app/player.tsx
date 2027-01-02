@@ -1,7 +1,6 @@
 import type { ContentEntity } from "@repo/core";
-import { useRouter } from "expo-router";
+import { useIsFocused, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import ALargeSmall from "lucide-react-native/icons/a-large-small";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
 import CircleAlert from "lucide-react-native/icons/circle-alert";
 import ListMusic from "lucide-react-native/icons/list-music";
@@ -13,7 +12,8 @@ import Repeat1 from "lucide-react-native/icons/repeat-1";
 import Shuffle from "lucide-react-native/icons/shuffle";
 import SkipBack from "lucide-react-native/icons/skip-back";
 import SkipForward from "lucide-react-native/icons/skip-forward";
-import { useRef, useState } from "react";
+import SlidersHorizontal from "lucide-react-native/icons/sliders-horizontal";
+import { Fragment, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -30,6 +30,7 @@ import { useAddToPlaylist } from "@/components/add-to-playlist";
 import { Blank } from "@/components/blank";
 import { Icon } from "@/components/icon";
 import { PlayerBackdrop } from "@/components/player/backdrop";
+import { LyricStyleSheet } from "@/components/player/lyric-style-sheet";
 import { CoverLyrics, LyricsView } from "@/components/player/lyrics";
 import { QualitySheet } from "@/components/player/quality-sheet";
 import { QueueSheet } from "@/components/player/queue-sheet";
@@ -37,7 +38,9 @@ import { SeekBar } from "@/components/player/seek-bar";
 import { DragZone, useDragClose } from "@/components/player/use-drag-close";
 import { Screen } from "@/components/screen";
 import { showToast } from "@/components/toast";
-import { LYRIC_SIZES, readLyricSize, saveLyricSize, sizeAfter } from "@/music/lyric-size";
+import { type LyricStyle, readLyricStyle, saveLyricStyle } from "@/music/lyric-style";
+import { findProvider, providerKey } from "@/music/providers";
+import { addSearch } from "@/music/search-history";
 import { useCoverColors } from "@/music/use-cover-colors";
 import { useLyrics } from "@/music/use-lyrics";
 import { next, type Notice, previous, retry, switchMode, toggle, usePlayer } from "@/player/player";
@@ -46,6 +49,7 @@ import { useColors } from "@/theme/use-colors";
 
 export default function PlayerScreen() {
   const router = useRouter();
+  const focused = useIsFocused();
   const { track, notice, loading } = usePlayer();
   const lyrics = useLyrics(track, loading);
   const colors = useCoverColors(track?.metadata?.artworkUrl);
@@ -61,9 +65,10 @@ export default function PlayerScreen() {
   // 状态栏图标和收起箭头同色，看它们背后的颜色：封面页看封面顶部，歌词页看背景（和字色一样跟着背景走）
   const headerTheme = page === 0 && colors ? (colors.coverTopDark ? "dark" : "light") : theme;
   const addTo = useAddToPlaylist();
-  const [lyricSize, setLyricSize] = useState(readLyricSize);
+  const [lyricStyle, setLyricStyle] = useState(readLyricStyle);
+  const [lyricStyleOpen, setLyricStyleOpen] = useState(false);
   const { height } = useWindowDimensions();
-  // 封面撑到歌名上面：从页面顶部一直到封面页上方空白区的下沿
+  // 封面撑到两行歌词上面：从页面顶部一直到封面页上方空白区的下沿
   const [pagerTop, setPagerTop] = useState(0);
   const [coverEnd, setCoverEnd] = useState(0);
   // 直接从链接打开时没有上一页，回到首页。收起按钮和下滑关闭都走这里
@@ -71,12 +76,9 @@ export default function PlayerScreen() {
   const { style: dragStyle, drag } = useDragClose(close);
   const showCover = () => pager.current?.scrollTo({ x: 0 });
   const showLyrics = () => pager.current?.scrollTo({ x: pageWidth });
-  // 点一下换一档歌词字号：小 → 中 → 大 → 小，记住选择
-  const switchLyricSize = () => {
-    const size = sizeAfter(lyricSize);
-    setLyricSize(size);
-    saveLyricSize(size);
-    showToast({ text: `歌词字号：${LYRIC_SIZES[size].label}`, icon: ALargeSmall });
+  const changeLyricStyle = (style: LyricStyle) => {
+    setLyricStyle(style);
+    saveLyricStyle(style);
   };
 
   return (
@@ -91,7 +93,8 @@ export default function PlayerScreen() {
           width={pageWidth}
           height={height}
         />
-        <StatusBar style={headerTheme === "dark" ? "light" : "dark"} />
+        {/* 打开搜索等页面时本页还在下面，状态栏图标要还给上面的页面 */}
+        {focused ? <StatusBar style={headerTheme === "dark" ? "light" : "dark"} /> : null}
         <ScopedTheme theme={theme}>
           <DragZone drag={drag}>
             <View className="between min-h-13 px-2">
@@ -104,14 +107,19 @@ export default function PlayerScreen() {
                 <HeaderIcon icon={ChevronDown} theme={headerTheme} />
               </Pressable>
               {track ? (
-                <Pressable
-                  role="button"
-                  aria-label="加入歌单"
-                  className="size-hit center active:opacity-55"
-                  onPress={() => addTo.add([track])}
-                >
-                  <HeaderIcon icon={ListPlus} theme={headerTheme} />
-                </Pressable>
+                <>
+                  <ScopedTheme theme={headerTheme}>
+                    <PageDots page={page} />
+                  </ScopedTheme>
+                  <Pressable
+                    role="button"
+                    aria-label="加入歌单"
+                    className="size-hit center active:opacity-55"
+                    onPress={() => addTo.add([track])}
+                  >
+                    <HeaderIcon icon={ListPlus} theme={headerTheme} />
+                  </Pressable>
+                </>
               ) : null}
             </View>
           </DragZone>
@@ -148,43 +156,64 @@ export default function PlayerScreen() {
                               setCoverEnd(e.nativeEvent.layout.y + e.nativeEvent.layout.height)
                             }
                           />
-                          <View className="gap-1 pb-3">
-                            <TrackTitle track={track} numberOfLines={2} className="text-center" />
-                            <TrackArtists track={track} className="text-center" />
-                          </View>
                           <Pressable role="button" aria-label="查看歌词" onPress={showLyrics}>
                             <CoverLyrics lyrics={lyrics} />
                           </Pressable>
+                          <View className="items-start pt-5">
+                            <TrackTitle
+                              track={track}
+                              numberOfLines={2}
+                              className="text-[20px] leading-[28px]"
+                            />
+                            <TrackArtists track={track} className="text-[15px] leading-[22px]" />
+                          </View>
                         </View>
                       </DragZone>
                       <View style={{ width: pageWidth }}>
                         <DragZone drag={drag}>
-                          <View className="px-8 pt-1 pb-3">
-                            <TrackTitle track={track} numberOfLines={1} className="text-center" />
-                            <TrackArtists track={track} className="text-center" />
+                          {/* 左右边距和歌词一样，对齐方式也跟着歌词 */}
+                          <View
+                            className={cn(
+                              "px-11 pt-1",
+                              lyricStyle.align === "center" ? "items-center" : "items-start",
+                            )}
+                          >
+                            <TrackTitle
+                              track={track}
+                              numberOfLines={1}
+                              className="text-[18px] leading-[25px]"
+                            />
+                            <TrackArtists track={track} className="text-sub" />
                           </View>
                         </DragZone>
                         {hasLyrics ? (
                           <View className="flex-1">
-                            <LyricsView lyrics={lyrics} onPress={showCover} size={lyricSize} />
-                            {/* 只有有时间轴的歌词能调字号 */}
-                            {lyrics.status === "timed" ? (
-                              <Pressable
-                                role="button"
-                                aria-label={`歌词字号：${LYRIC_SIZES[lyricSize].label}`}
-                                className="absolute right-2 bottom-1 size-hit center active:opacity-55"
-                                onPress={switchLyricSize}
-                              >
-                                <Icon as={ALargeSmall} className="size-5 text-muted-foreground" />
-                              </Pressable>
-                            ) : null}
+                            <LyricsView
+                              lyrics={lyrics}
+                              onPress={showCover}
+                              lyricStyle={lyricStyle}
+                            />
+                            <Pressable
+                              role="button"
+                              aria-label="歌词调整"
+                              className="absolute right-2 bottom-1 size-hit center active:opacity-55"
+                              onPress={() => setLyricStyleOpen(true)}
+                            >
+                              <Icon
+                                as={SlidersHorizontal}
+                                className="size-5 text-muted-foreground"
+                              />
+                            </Pressable>
                           </View>
                         ) : (
                           // 没有歌词时这块空白区域也能点回封面页、往下拖关闭
                           <DragZone drag={drag}>
                             <View className="flex-1">
                               <Pressable className="flex-1 pt-8" onPress={showCover}>
-                                <Text className="text-center text-sub text-muted-foreground">
+                                <Text
+                                  className="px-11 text-sub text-muted-foreground"
+                                  style={{ textAlign: lyricStyle.align }}
+                                >
                                   {lyrics.status === "loading" ? "歌词加载中…" : "暂无歌词"}
                                 </Text>
                               </Pressable>
@@ -195,7 +224,6 @@ export default function PlayerScreen() {
                     </>
                   ) : null}
                 </ScrollView>
-                <PageDots page={page} />
               </View>
               {notice ? <NoticeBar notice={notice} /> : null}
               <SeekBar onOpenQuality={() => setQualityOpen(true)} />
@@ -208,6 +236,13 @@ export default function PlayerScreen() {
         {/* 弹层不跟着封面变深浅，留在 ScopedTheme 外面 */}
         {queueOpen ? <QueueSheet onClose={() => setQueueOpen(false)} /> : null}
         {qualityOpen ? <QualitySheet onClose={() => setQualityOpen(false)} /> : null}
+        {lyricStyleOpen ? (
+          <LyricStyleSheet
+            value={lyricStyle}
+            onChange={changeLyricStyle}
+            onClose={() => setLyricStyleOpen(false)}
+          />
+        ) : null}
         {addTo.sheets}
       </Screen>
     </Animated.View>
@@ -244,14 +279,17 @@ function HeaderIcon({ icon, theme }: { icon: typeof ChevronDown; theme: "light" 
   ));
 }
 
-/** 两个小圆点，当前页的拉长并用主题色 */
+/** 两个小圆点，当前页的拉长，颜色和顶部栏图标一样 */
 function PageDots({ page }: { page: number }) {
   return (
-    <View className="row justify-center gap-1.5 py-2">
+    <View className="row gap-1.5">
       {[0, 1].map((i) => (
         <Animated.View
           key={i}
-          className={cn("h-1.5 rounded-full", i === page ? "w-4 bg-primary" : "w-1.5 bg-track")}
+          className={cn(
+            "h-1.5 rounded-full",
+            i === page ? "w-4 bg-foreground" : "w-1.5 bg-foreground/40",
+          )}
           style={{ transitionProperty: ["width", "backgroundColor"], transitionDuration: 250 }}
         />
       ))}
@@ -261,22 +299,54 @@ function PageDots({ page }: { page: number }) {
 
 type TrackProps = { track: ContentEntity; className?: string };
 
+/** 点歌名、歌手：在这首歌所属的音源里搜，直接看结果，返回时回到播放页 */
+function useSearchFrom(track: ContentEntity) {
+  const router = useRouter();
+  return (query: string) => {
+    const provider = findProvider(track.ref);
+    addSearch(query);
+    router.push({
+      pathname: "/search",
+      params: { query, provider: provider && providerKey(provider) },
+    });
+  };
+}
+
+/** 歌名，点一下搜这首歌 */
 function TrackTitle({ track, numberOfLines, className }: TrackProps & { numberOfLines: number }) {
+  const search = useSearchFrom(track);
   return (
-    <Text
-      accessibilityRole="header"
-      numberOfLines={numberOfLines}
-      className={cn("text-[18px] leading-[25px] font-semibold text-foreground", className)}
+    <Pressable
+      role="button"
+      aria-label={`搜索歌曲：${track.title}`}
+      hitSlop={{ top: 12 }}
+      className="active:opacity-55"
+      onPress={() => search(track.title)}
     >
-      {track.title}
-    </Text>
+      <Text numberOfLines={numberOfLines} className={cn("font-bold text-foreground", className)}>
+        {track.title}
+      </Text>
+    </Pressable>
   );
 }
 
+/** 歌手，点一下搜这位歌手；有多位时各点各的 */
 function TrackArtists({ track, className }: TrackProps) {
+  const search = useSearchFrom(track);
+  const artists = track.metadata?.artists ?? [];
   return (
-    <Text numberOfLines={1} className={cn("text-sub text-muted-foreground", className)}>
-      {track.metadata?.artists.join("、") || track.subtitle}
+    // 上下内边距也能点，不用正好点在字上
+    <Text numberOfLines={1} className={cn("pt-1 pb-3 text-muted-foreground", className)}>
+      {artists.length
+        ? artists.map((artist, i) => (
+            <Fragment key={artist}>
+              {i ? "、" : null}
+              <Text role="link" onPress={() => search(artist)}>
+                {artist}
+              </Text>
+            </Fragment>
+          ))
+        : track.subtitle}
     </Text>
   );
 }
