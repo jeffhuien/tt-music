@@ -416,6 +416,7 @@ function goTo(index: number) {
 /**
  * 锁屏和通知栏上的播放控制。安卓上还要靠它才能在后台长时间播放。
  * 要在音频加载好之后调用：有的手机只读一次时长，那时还不知道的话，进度条会一直是灰的。
+ * 每首歌都会调用，安卓上由 patches/ 里的补丁沿用同一个媒体会话，切歌时控件不会消失。
  */
 function showOnLockScreen() {
   const track = currentTrack();
@@ -433,7 +434,7 @@ let sentInfo: string | undefined;
 
 /**
  * 换歌、歌词换行时，更新系统上显示的内容。
- * 只改信息，不能用 setActiveForLockScreen：它会断开并重建媒体会话，车机可能短暂失去控制。
+ * 这时音频可能还没加载好，所以只改信息，不用 setActiveForLockScreen。
  */
 function updateLockScreen() {
   const track = currentTrack();
