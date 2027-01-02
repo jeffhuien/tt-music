@@ -17,14 +17,49 @@
       .phone.player {
         --cover-top: #3d5a80;
         --cover-bottom: #1b2a3f;
-        /* 偏暗的背景：用深色主题里的字色，两种主题下一样 */
+      }
+      /* 偏暗的背景：用深色主题里的字色，两种主题下一样。底部弹层不跟着变 */
+      .phone.player > :not(.overlay) {
         --foreground: #f1f6f6;
         --muted-foreground: #aebfbd;
         --track: #354341;
+        color: var(--foreground);
+      }
+      /* 顶部栏看它后面的颜色：示例封面顶部偏亮，封面页用深色图标；歌词页后面是背景，用浅色 */
+      body:not([data-current^="lyrics"], [data-current="adjust"])
+        .phone.player
+        > :is(.status, .nav) {
+        --foreground: #0e1817;
+      }
+      /* 主题色也用深色主题里的那一套（同 tokens.css） */
+      [data-accent="teal"] .phone.player > :not(.overlay) {
+        --primary: #6dd2c9;
+        --primary-foreground: #011b19;
+      }
+      [data-accent="blue"] .phone.player > :not(.overlay) {
+        --primary: #91c1ff;
+        --primary-foreground: #091628;
+      }
+      [data-accent="violet"] .phone.player > :not(.overlay) {
+        --primary: #bfb1ff;
+        --primary-foreground: #171227;
+      }
+      [data-accent="rose"] .phone.player > :not(.overlay) {
+        --primary: #ff9cb7;
+        --primary-foreground: #250e15;
+      }
+      [data-accent="orange"] .phone.player > :not(.overlay) {
+        --primary: #ffa37f;
+        --primary-foreground: #250f07;
+      }
+      [data-accent="graphite"] .phone.player > :not(.overlay) {
+        --primary: #e2e5e9;
+        --primary-foreground: #141619;
       }
       .phone.player::before {
         height: 100%;
-        background: linear-gradient(var(--cover-top), var(--cover-bottom));
+        /* 到封面下沿（宽度的 1.15 倍，按 390 宽算）刚好变成下半色，和封面接得上 */
+        background: linear-gradient(var(--cover-top), var(--cover-bottom) 448px);
       }
       /*
        * 封面页：封面铺满宽度贴着页面顶部（高度最多是宽度的 1.15 倍），不再是圆角卡片；
@@ -32,7 +67,7 @@
        * 封面按钮只留作点击区域（点封面去歌词页）。
        */
       .phone.player .page-cover {
-        padding: 0 28px;
+        padding: 0 32px;
       }
       .phone.player .cover-btn {
         padding: 0;
@@ -83,16 +118,42 @@
       <header class="nav">
         <a class="iconbtn" href="home.html" aria-label="收起"
           ><svg class="icon" data-lucide="chevron-down" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="m6 9 6 6 6-6" /></svg></a
-        ><span></span><span></span>
+            <path d="m6 9 6 6 6-6" /></svg
+        ></a>
+        <div class="dots" role="tablist" aria-label="播放页">
+          <button
+            role="tab"
+            class="dot"
+            data-go="default"
+            aria-label="封面页"
+            aria-selected="true"
+          ></button
+          ><button
+            role="tab"
+            class="dot"
+            data-go="lyrics"
+            aria-label="歌词页"
+            aria-selected="false"
+          ></button>
+        </div>
+        <button class="iconbtn" aria-label="加入歌单">
+          <svg class="icon" data-lucide="list-plus" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M16 5H3" />
+            <path d="M11 12H3" />
+            <path d="M16 19H3" />
+            <path d="M18 9v6" />
+            <path d="M21 12h-6" />
+          </svg>
+        </button>
       </header>
       <!-- 播放页有两页：封面页（默认）和歌词页，左右滑动、点封面或点歌词切换（封面页点封面下的两行歌词去歌词页，歌词页点歌词区域回封面页）；进度条、控制栏两页共用。
            在播放页往下滑，页面跟手下移，松手时滑过约 1/4 屏或快速下划就关闭（和左上角收起一样），否则弹回；页面整体（背景、封面、歌词、控制栏）一起下移，上面空出来的地方露出打开播放页之前的页面（不露白底，打开时也是从底部滑上来、能看到下层页面）；歌词区域的上下滑动、左右切页、进度条的手势不受影响。 -->
-      <div class="song" data-state="lyrics lyrics-empty">
-        <h1 class="clip">晚风经过第七站</h1>
-        <p class="sub clip">林屿</p>
+      <!-- 歌名、歌手可以点：歌名搜这首歌，歌手搜这位歌手；多位歌手各点各的。搜索页返回时直接回到播放页 -->
+      <div class="song" data-state="lyrics lyrics-empty adjust">
+        <h1 class="clip"><a href="search.html?q=晚风经过第七站">晚风经过第七站</a></h1>
+        <p class="sub clip"><a href="search.html?state=artist&q=林屿">林屿</a></p>
       </div>
-      <div class="lyrics-box" data-state="lyrics">
+      <div class="lyrics-box" data-state="lyrics adjust">
         <div class="lyrics" tabindex="0" aria-label="歌词" data-go="default">
           <p data-t="0">末班地铁开过了河</p>
           <p data-t="12">车窗里坐着另一个我</p>
@@ -121,45 +182,63 @@
             />
           </svg>
         </button>
-        <!-- 歌词字号：点一下按 小 → 中 → 大 → 小 切换，弹出提示，记住选择；中是默认（24px），小 20px，大 28px -->
-        <button class="lyrics-size" id="lyric-size" aria-label="歌词字号：中">Aa</button>
+        <!-- 歌词调整：打开底部弹层，里面选字号和对齐。没有歌词时不显示 -->
+        <button class="lyrics-adjust" data-go="adjust" aria-label="歌词调整">
+          <svg
+            class="icon sm"
+            data-lucide="sliders-horizontal"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path d="M10 5H3" />
+            <path d="M12 19H3" />
+            <path d="M14 3v4" />
+            <path d="M16 17v4" />
+            <path d="M21 12h-9" />
+            <path d="M21 19h-5" />
+            <path d="M21 5h-7" />
+            <path d="M8 10v4" />
+            <path d="M8 12H3" />
+          </svg>
+        </button>
       </div>
       <p class="empty-lyrics sub" data-state="lyrics-empty" data-go="default">暂无歌词</p>
       <!-- 封面页：封面下固定两行歌词。有时间轴显示当前行和下一行，纯文本显示前两行，没有歌词显示「暂无歌词」，高度不变 -->
       <div
         class="page-cover"
-        data-state="default limited auth quality queue nolyric opening downloading buffering"
+        data-state="default limited auth quality queue nolyric opening downloading buffering long"
       >
         <button class="cover-btn" data-go="lyrics" aria-label="查看歌词">
           <img class="cover" src="assets/covers/01.svg" alt="专辑封面" loading="lazy" />
         </button>
-        <div class="meta">
-          <h1>晚风经过第七站</h1>
-          <p class="sub">林屿</p>
-        </div>
         <div class="cover-lyrics" aria-label="歌词" data-go="lyrics">
-          <div data-state="default limited auth quality queue opening downloading buffering">
+          <div data-state="default limited auth quality queue opening downloading buffering long">
             <p class="on" id="cl-now"></p>
             <p id="cl-next"></p>
           </div>
-          <p class="sub" data-state="nolyric">暂无歌词</p>
+          <p data-state="nolyric">暂无歌词</p>
         </div>
-      </div>
-      <div class="dots" role="tablist" aria-label="播放页">
-        <button
-          role="tab"
-          class="dot"
-          data-go="default"
-          aria-label="封面页"
-          aria-selected="true"
-        ></button
-        ><button
-          role="tab"
-          class="dot"
-          data-go="lyrics"
-          aria-label="歌词页"
-          aria-selected="false"
-        ></button>
+        <div
+          class="meta"
+          data-state="default limited auth quality queue nolyric opening downloading buffering"
+        >
+          <h1><a href="search.html?q=晚风经过第七站">晚风经过第七站</a></h1>
+          <p class="clip"><a href="search.html?state=artist&q=林屿">林屿</a></p>
+        </div>
+        <!-- 歌名最多两行；多位歌手用顿号分开，各点各的 -->
+        <div class="meta" data-state="long">
+          <h1>
+            <a href="search.html?q=把没寄出的信都念给山谷听"
+              >把没寄出的信都念给山谷听（二〇二六巡演终场特别版）</a
+            >
+          </h1>
+          <p class="clip">
+            <a href="search.html?state=artist&q=北野">北野</a>、<a
+              href="search.html?state=artist&q=苏木"
+              >苏木</a
+            >、<a href="search.html?state=artist&q=许听澜">许听澜</a>
+          </p>
+        </div>
       </div>
       <div class="notice" data-state="limited" role="status">
         <svg
@@ -187,10 +266,20 @@
       </div>
       <div class="progress">
         <input id="seek" type="range" min="0" max="248" value="86" aria-label="播放进度" />
-        <div><span id="now">1:26</span><span>4:08</span></div>
+        <div>
+          <span id="now">1:26</span
+          ><button class="quality" data-go="quality" aria-label="切换音质">高品质</button
+          ><span>4:08</span>
+        </div>
       </div>
       <div class="controls">
-        <button class="quality" data-go="quality" aria-label="切换音质">320k</button
+        <button class="iconbtn muted" aria-label="播放模式：列表循环">
+          <svg class="icon sm" data-lucide="repeat" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m17 2 4 4-4 4" />
+            <path d="M3 11v-1a4 4 0 0 1 4-4h14" />
+            <path d="m7 22-4-4 4-4" />
+            <path d="M21 13v1a4 4 0 0 1-4 4H3" />
+          </svg></button
         ><button class="iconbtn" aria-label="上一首">
           <svg
             class="icon solid big"
@@ -245,6 +334,35 @@
             <circle cx="18" cy="16" r="3" />
           </svg>
         </button>
+      </div>
+      <!-- 歌词调整：不压暗页面，点了立刻生效，直接看着上面的歌词调；点弹层外面、✕ 或返回键关闭，选择会记住 -->
+      <div class="overlay clear" data-state="adjust" data-back="lyrics">
+        <section class="sheet" role="dialog" aria-modal="true" aria-label="歌词调整">
+          <header>
+            <h2>歌词调整</h2>
+            <button class="iconbtn" aria-label="关闭" data-go="lyrics">
+              <svg class="icon" data-lucide="x" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M18 6 6 18" />
+                <path d="m6 6 12 12" />
+              </svg>
+            </button>
+          </header>
+          <div class="adjust-row">
+            <span>字号</span>
+            <div class="segment" role="tablist" aria-label="字号">
+              <button role="tab" data-size="small">小</button
+              ><button role="tab" data-size="medium">中</button
+              ><button role="tab" data-size="large">大</button>
+            </div>
+          </div>
+          <div class="adjust-row">
+            <span>对齐</span>
+            <div class="segment" role="tablist" aria-label="对齐">
+              <button role="tab" data-align="left">左对齐</button
+              ><button role="tab" data-align="center">居中</button>
+            </div>
+          </div>
+        </section>
       </div>
       <div class="overlay" data-state="quality">
         <section class="sheet" role="dialog" aria-modal="true" aria-label="音质">

@@ -29,7 +29,10 @@ function setState(name) {
   if (name === "progress") runImport();
   // 播放页：圆点跟着当前页，歌词页显示后要重新滚到当前行
   for (const d of $$(".dot"))
-    d.setAttribute("aria-selected", (d.dataset.go === "lyrics") === name.startsWith("lyrics"));
+    d.setAttribute(
+      "aria-selected",
+      (d.dataset.go === "lyrics") === (name.startsWith("lyrics") || name === "adjust"),
+    );
   globalThis.onPlayerState?.();
   const link = $("#link");
   if (link) {
@@ -65,7 +68,8 @@ document.addEventListener("click", (e) => {
     link.href = url.href;
     return;
   }
-  if (e.target.matches(".overlay")) return setState(document.body.dataset.default ?? "default");
+  if (e.target.matches(".overlay"))
+    return setState(e.target.dataset.back ?? document.body.dataset.default ?? "default");
   // 播放页里点歌词区域也能换页，那些区域不是按钮，用 data-go 标出来
   const b = e.target.closest("button, [data-go]");
   if (!b) return;
@@ -79,7 +83,7 @@ document.addEventListener("click", (e) => {
     for (const t of $$("[role=tab]", b.parentElement)) t.setAttribute("aria-selected", t === b);
   if (b.role === "radio") {
     for (const r of $$("[role=radio]", b.parentElement)) r.setAttribute("aria-checked", r === b);
-    if ($(".quality")) $(".quality").textContent = b.dataset.value;
+    if ($(".quality")) $(".quality").textContent = $(".name", b).textContent;
   }
   if (b.matches(".row[data-track]"))
     for (const r of $$(".row[data-track]", b.closest(".list")))
@@ -120,6 +124,12 @@ document.addEventListener("click", (e) => {
 for (const i of $$("[data-enables]")) {
   const sync = () => ($(i.dataset.enables).disabled = !i.value.trim());
   i.addEventListener("input", sync);
+}
+
+// 从播放页点歌名、歌手过来：带上搜索词，返回时回到播放页
+if (params.has("q") && $("#q")) {
+  $("#q").value = params.get("q");
+  $(".searchrow a.iconbtn").href = "player.html";
 }
 
 // ---------- 播放演示 ----------
@@ -203,24 +213,24 @@ if (seek) {
     timer = setTimeout(stopBrowsing, 1000);
     render();
   });
-  // 歌词字号：小 → 中 → 大 → 小，记住选择
-  const sizes = { small: "小", medium: "中", large: "大" };
-  const sizeBtn = $("#lyric-size");
-  const setSize = (size) => {
-    box.dataset.size = size;
-    sizeBtn.setAttribute("aria-label", `歌词字号：${sizes[size]}`);
-    localStorage.setItem("lyric-size", size);
-  };
-  setSize(
-    localStorage.getItem("lyric-size") in sizes ? localStorage.getItem("lyric-size") : "medium",
-  );
-  sizeBtn.addEventListener("click", () => {
-    const keys = Object.keys(sizes);
-    const next = keys[(keys.indexOf(box.dataset.size) + 1) % keys.length];
-    setSize(next);
-    toast(`歌词字号：${sizes[next]}`);
+  // 歌词调整：字号和对齐，点了立刻生效并记住；歌词保持对准当前行
+  const adjust = (key, value) => {
+    $(".phone").dataset[key] = value;
+    for (const b of $$(`.adjust-row [data-${key}]`))
+      b.setAttribute("aria-selected", b.dataset[key] === value);
     if (last) box.scrollTo({ top: scrollTop(last) });
-  });
+  };
+  for (const [key, initial] of [
+    ["size", "medium"],
+    ["align", "left"],
+  ]) {
+    adjust(key, params.get(key) ?? localStorage.getItem(`lyric-${key}`) ?? initial);
+    for (const b of $$(`.adjust-row [data-${key}]`))
+      b.addEventListener("click", () => {
+        adjust(key, b.dataset[key]);
+        localStorage.setItem(`lyric-${key}`, b.dataset[key]);
+      });
+  }
   seek.addEventListener("input", render);
   globalThis.onPlayerState = () => {
     last = undefined;
