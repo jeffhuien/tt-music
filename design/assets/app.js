@@ -22,11 +22,21 @@ addEventListener("message", (e) => {
   if (e.data?.accent) setAccent(e.data.accent);
 });
 
+// 播放页的爱心，封面页和歌词页一起变
+function setLiked(liked) {
+  for (const b of $$(".like-btn")) {
+    b.setAttribute("aria-pressed", liked);
+    b.setAttribute("aria-label", liked ? "取消喜欢" : "喜欢");
+    $(".icon", b).classList.toggle("solid", liked);
+  }
+}
+
 // 状态：data-state="a b" 的元素只在 a 或 b 状态显示
 function setState(name) {
   document.body.dataset.current = name;
   for (const el of $$("[data-state]")) el.hidden = !el.dataset.state.split(" ").includes(name);
   if (name === "progress") runImport();
+  if (name.endsWith("liked")) setLiked(true);
   // 播放页：圆点跟着当前页，歌词页显示后要重新滚到当前行
   for (const d of $$(".dot"))
     d.setAttribute(
@@ -88,8 +98,13 @@ document.addEventListener("click", (e) => {
   if (b.matches(".row[data-track]"))
     for (const r of $$(".row[data-track]", b.closest(".list")))
       r.setAttribute("aria-current", r === b);
-  // 左滑后点「删除」：这一行收起，不确认
-  if (b.matches("[data-remove]")) b.closest(".swipe").classList.add("removed");
+  // 左滑后点「删除」：直接删掉这一行，不确认
+  if (b.matches("[data-remove]")) b.closest(".srow").remove();
+  if (b.matches(".like-btn")) {
+    const liked = b.getAttribute("aria-pressed") !== "true";
+    setLiked(liked);
+    toast(liked ? "已加入我喜欢" : "已取消喜欢");
+  }
   if (b.dataset.accentValue) {
     setAccent(b.dataset.accentValue);
     // 在总览里点选时，同步到所有页面

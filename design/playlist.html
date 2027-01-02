@@ -6,13 +6,14 @@
     <title>歌单详情 · tt-music 设计稿</title>
     <link rel="stylesheet" href="assets/tokens.css" />
     <link rel="stylesheet" href="assets/app.css" />
+    <script src="assets/parts.js" defer></script>
     <script src="assets/app.js" defer></script>
   </head>
   <body data-default="default">
     <div class="phone">
       <div class="status" aria-hidden="true"><span>9:41</span><i></i></div>
       <header class="nav">
-        <span data-state="default added chart"
+        <span data-state="default added chart swipe-online"
           ><a class="iconbtn" href="home.html" aria-label="返回"
             ><svg class="icon" data-lucide="chevron-left" viewBox="0 0 24 24" aria-hidden="true">
               <path d="m15 18-6-6 6-6" /></svg></a></span
@@ -21,9 +22,13 @@
             ><svg class="icon" data-lucide="chevron-left" viewBox="0 0 24 24" aria-hidden="true">
               <path d="m15 18-6-6 6-6" /></svg></a
         ></span>
-        <h1 data-state="default added local delete imported update updating swipe empty">歌单</h1>
+        <h1
+          data-state="default added local delete imported update updating swipe swipe-online empty"
+        >
+          歌单
+        </h1>
         <h1 data-state="chart">排行榜</h1>
-        <span data-state="default added chart"></span
+        <span data-state="default added chart swipe-online"></span
         ><span data-state="local delete imported update updating swipe empty"
           ><button class="iconbtn" aria-label="删除歌单" data-go="delete">
             <svg class="icon" data-lucide="trash" viewBox="0 0 24 24" aria-hidden="true">
@@ -36,7 +41,7 @@
         ></span>
       </header>
       <main class="scroll">
-        <div data-state="default added local delete imported update updating swipe">
+        <div data-state="default added local delete imported update updating swipe swipe-online">
           <div class="head">
             <img class="cover" src="assets/covers/01.svg" alt="" loading="lazy" />
             <div>
@@ -70,7 +75,7 @@
         </div>
         <div
           class="actions"
-          data-state="default added chart local delete imported update updating swipe"
+          data-state="default added chart local delete imported update updating swipe swipe-online"
         >
           <a class="btn primary" href="player.html"
             ><svg class="icon solid sm" data-lucide="play" viewBox="0 0 24 24" aria-hidden="true">
@@ -80,7 +85,7 @@
             >播放全部</a
           ><button
             class="btn"
-            data-state="default chart"
+            data-state="default chart swipe-online"
             data-once="已加入"
             data-toast="已加入本地歌单"
           >
@@ -98,229 +103,16 @@
             >更新
           </button>
         </div>
+        <!-- data-open 是左滑展开的那一行。在线列表两个按钮，本地歌单多一个「删除」 -->
+        <div class="list" data-songs="online" data-state="default added chart"></div>
+        <div class="list" data-songs="online" data-open="1" data-state="swipe-online"></div>
         <div
           class="list"
-          data-state="default added chart local delete imported update updating swipe"
-        >
-          <button class="row" data-track aria-current="true">
-            <img class="cover" src="assets/covers/01.svg" alt="" loading="lazy" /><span class="main"
-              ><span class="name clip">晚风经过第七站</span
-              ><span class="sub clip"
-                ><svg
-                  class="cached"
-                  data-lucide="circle-check"
-                  viewBox="0 0 24 24"
-                  role="img"
-                  aria-label="已缓存"
-                >
-                  <circle cx="12" cy="12" r="10" />
-                  <path d="m9 12 2 2 4-4" /></svg
-                ><span class="tag top">母带</span>林屿 · 末班地铁</span
-              ></span
-            ><span class="end"
-              ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
-              ><span class="time">4:08</span></span
-            >
-          </button>
-          <!-- 歌曲行都可以向左滑动：本地歌单露出「加入歌单」和「删除」，并排、高度和行一致，删除在最右；其他列表只露出「加入歌单」；同一时间只展开一行，点「删除」直接删掉 -->
-          <div class="swipe two">
-            <div class="swipe-actions">
-              <button class="swipe-action" data-state="local delete imported update updating swipe">
-                <svg class="icon" data-lucide="list-plus" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M16 5H3" />
-                  <path d="M11 12H3" />
-                  <path d="M16 19H3" />
-                  <path d="M18 9v6" />
-                  <path d="M21 12h-6" /></svg
-                >加入歌单
-              </button>
-              <button
-                class="swipe-action danger"
-                data-state="local delete imported update updating swipe"
-                data-remove
-              >
-                <svg class="icon" data-lucide="trash" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M10 11v6" />
-                  <path d="M14 11v6" />
-                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
-                  <path d="M3 6h18" />
-                  <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg
-                >删除
-              </button>
-            </div>
-            <button class="row" data-track aria-current="false">
-              <img class="cover" src="assets/covers/07.svg" alt="" loading="lazy" /><span
-                class="main"
-                ><span class="name clip">把夏天寄给你</span
-                ><span class="sub clip"
-                  ><svg
-                    class="cached"
-                    data-lucide="circle-check"
-                    viewBox="0 0 24 24"
-                    role="img"
-                    aria-label="已缓存"
-                  >
-                    <circle cx="12" cy="12" r="10" />
-                    <path d="m9 12 2 2 4-4" /></svg
-                  ><span class="tag">无损</span>周末海岸 · 把夏天寄给你</span
-                ></span
-              ><span class="end"
-                ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
-                ><span class="time">3:42</span></span
-              >
-            </button>
-          </div>
-          <!-- 在线歌单、排行榜：歌曲行也能左滑，只露出「加入歌单」 -->
-          <div class="swipe" data-state="default added chart">
-            <div class="swipe-actions">
-              <button class="swipe-action">
-                <svg class="icon" data-lucide="list-plus" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M16 5H3" />
-                  <path d="M11 12H3" />
-                  <path d="M16 19H3" />
-                  <path d="M18 9v6" />
-                  <path d="M21 12h-6" /></svg
-                >加入歌单
-              </button>
-            </div>
-            <button class="row" data-track aria-current="false">
-              <img class="cover" src="assets/covers/08.svg" alt="" loading="lazy" /><span
-                class="main"
-                ><span class="name clip">海边的信号灯</span
-                ><span class="sub clip"><span class="tag top">Hi-Res</span>北野 · 回信</span></span
-              ><span class="end"
-                ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
-                ><span class="time">3:36</span></span
-              >
-            </button>
-          </div>
-          <button class="row" data-track aria-current="false">
-            <img class="cover" src="assets/covers/05.svg" alt="" loading="lazy" /><span class="main"
-              ><span class="name clip">凌晨四点的便利店</span
-              ><span class="sub clip"><span class="tag">无损</span>陈知遥 · 城市失眠录</span></span
-            ><span class="end"
-              ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
-              ><span class="time">4:31</span></span
-            >
-          </button>
-          <button class="row" data-track aria-current="false">
-            <img class="cover" src="assets/covers/02.svg" alt="" loading="lazy" /><span class="main"
-              ><span class="name clip">山谷回信</span
-              ><span class="sub clip"
-                ><svg
-                  class="cached"
-                  data-lucide="circle-check"
-                  viewBox="0 0 24 24"
-                  role="img"
-                  aria-label="已缓存"
-                >
-                  <circle cx="12" cy="12" r="10" />
-                  <path d="m9 12 2 2 4-4" /></svg
-                ><span class="tag top">全景声</span>北野、苏木 · 回信</span
-              ></span
-            ><span class="end"
-              ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
-              ><span class="time">5:02</span></span
-            >
-          </button>
-          <button class="row" data-track aria-current="false">
-            <img class="cover" src="assets/covers/03.svg" alt="" loading="lazy" /><span class="main"
-              ><span class="name clip">不下雨的星期三</span
-              ><span class="sub clip">许听澜 · 气象台</span></span
-            ><span class="end"
-              ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
-              ><span class="time">3:27</span></span
-            >
-          </button>
-          <button class="row" data-track aria-current="false">
-            <img class="cover" src="assets/covers/04.svg" alt="" loading="lazy" /><span class="main"
-              ><span class="name clip">旧相机</span
-              ><span class="sub clip"
-                ><svg
-                  class="cached"
-                  data-lucide="circle-check"
-                  viewBox="0 0 24 24"
-                  role="img"
-                  aria-label="已缓存"
-                >
-                  <circle cx="12" cy="12" r="10" />
-                  <path d="m9 12 2 2 4-4" /></svg
-                ><span class="tag">无损</span>何以舟 · 三十六张底片</span
-              ></span
-            ><span class="end"
-              ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
-              ><span class="time">3:55</span></span
-            >
-          </button>
-          <button class="row" data-track aria-current="false">
-            <img class="cover" src="assets/covers/06.svg" alt="" loading="lazy" /><span class="main"
-              ><span class="name clip">向海的房间</span
-              ><span class="sub clip"><span class="tag top">母带</span>林屿 · 末班地铁</span></span
-            ><span class="end"
-              ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
-              ><span class="time">4:16</span></span
-            >
-          </button>
-          <button class="row" data-track aria-current="false">
-            <img class="cover" src="assets/covers/09.svg" alt="" loading="lazy" /><span class="main"
-              ><span class="name clip">月亮背面</span
-              ><span class="sub clip"
-                ><svg
-                  class="cached"
-                  data-lucide="circle-check"
-                  viewBox="0 0 24 24"
-                  role="img"
-                  aria-label="已缓存"
-                >
-                  <circle cx="12" cy="12" r="10" />
-                  <path d="m9 12 2 2 4-4" /></svg
-                ><span class="tag top">Hi-Res</span>沈星野 · 轨道之外</span
-              ></span
-            ><span class="end"
-              ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
-              ><span class="time">4:44</span></span
-            >
-          </button>
-          <button class="row" data-track aria-current="false">
-            <img class="cover" src="assets/covers/08.svg" alt="" loading="lazy" /><span class="main"
-              ><span class="name clip">一百级台阶</span
-              ><span class="sub clip"><span class="tag">无损</span>陈知遥 · 城市失眠录</span></span
-            ><span class="end"
-              ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
-              ><span class="time">3:18</span></span
-            >
-          </button>
-          <button class="row" data-track aria-current="false">
-            <img class="cover" src="assets/covers/10.svg" alt="" loading="lazy" /><span class="main"
-              ><span class="name clip">慢一点，再慢一点</span
-              ><span class="sub clip"
-                ><svg
-                  class="cached"
-                  data-lucide="circle-check"
-                  viewBox="0 0 24 24"
-                  role="img"
-                  aria-label="已缓存"
-                >
-                  <circle cx="12" cy="12" r="10" />
-                  <path d="m9 12 2 2 4-4" /></svg
-                >周末海岸 · 慢一点</span
-              ></span
-            ><span class="end"
-              ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
-              ><span class="time">4:59</span></span
-            >
-          </button>
-          <button class="row" data-track aria-current="false">
-            <img class="cover" src="assets/covers/12.svg" alt="" loading="lazy" /><span class="main"
-              ><span class="name clip">蓝色信号灯</span
-              ><span class="sub clip"><span class="tag">无损</span>无人电台 · 调频 98.6</span></span
-            ><span class="end"
-              ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
-              ><span class="time">3:36</span></span
-            >
-          </button>
-        </div>
-        <p class="more sub" data-state="default added chart">正在加载更多…</p>
+          data-songs="local"
+          data-state="local delete imported update updating"
+        ></div>
+        <div class="list" data-songs="local" data-open="1" data-state="swipe"></div>
+        <p class="more sub" data-state="default added chart swipe-online">正在加载更多…</p>
         <!-- 新建的空歌单：没有「播放全部」和「更新」 -->
         <div class="blank" data-state="empty"><h2>还没有歌曲</h2></div>
       </main>

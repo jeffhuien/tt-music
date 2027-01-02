@@ -1,4 +1,4 @@
-// 只用于「我喜欢」改版稿：图标、示例数据，以及几个页面共用的列表、弹层和底部。不是业务实现。
+// 几个页面共用的示例数据、列表、弹层和底部，只用于设计稿演示，不是业务实现。
 // 图标是 Lucide，页面里写 <svg data-lucide="图标名"></svg> 即可
 const ICONS = {
   play: '<path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />',
@@ -49,7 +49,7 @@ const ICONS = {
     '<path d="M16 5H3" /><path d="M11 12H3" /><path d="M16 19H3" /><path d="M18 9v6" /><path d="M21 12h-6" />',
 };
 const icon = (name, cls = "") => `<svg class="${cls}" data-lucide="${name}"></svg>`;
-const cover = (id) => `<img class="cover" src="../assets/covers/${id}.svg" alt="" />`;
+const cover = (id) => `<img class="cover" src="assets/covers/${id}.svg" alt="" />`;
 const BARS = '<span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span>';
 
 // 示例数据，全部虚构。liked 表示已经在「我喜欢」里
@@ -179,7 +179,7 @@ const swipeButtons = (song, kind) => `
   <div class="acts">
     <button class="act like">${song.liked || kind === "liked" ? `${icon("heart-off")}取消喜欢` : `${icon("heart")}喜欢`}</button>
     <button class="act">${icon("list-plus")}加入歌单</button>
-    ${kind === "local" ? `<button class="act danger">${icon("trash")}删除</button>` : ""}
+    ${kind === "local" ? `<button class="act danger" data-remove>${icon("trash")}删除</button>` : ""}
   </div>`;
 
 /** kind：online 在线列表，local 本地歌单和播放历史（多一个删除），liked 我喜欢 */
@@ -237,20 +237,25 @@ for (const el of document.querySelectorAll("[data-liked]")) {
 }
 
 // ---------- 歌单行 ----------
-// <div data-playlists="manage">：manage 是「歌单」页的完整样式，brief 是「我的」里的简化样式
+// <div data-playlists="manage">：manage 是「歌单」页的完整样式，brief 是「我的」里的简化样式；open 是左滑展开的那一行
 for (const el of document.querySelectorAll("[data-playlists]")) {
-  const { playlists: kind, count = 99, picks } = el.dataset;
+  const { playlists: kind, count = 99, picks, open } = el.dataset;
   el.innerHTML = PLAYLISTS.slice(0, count)
     .map(({ name, count: n, cover: c, source }, i) => {
       const checked = picks?.split(",").includes(String(i));
       const from = source && kind === "manage" ? ` · ${icon("refresh-cw")}${source}` : "";
       return `
         <div class="plrow">
-          <a class="row ${kind === "manage" ? "tall" : ""}" href="../playlist.html?state=local">
+          <a class="row ${kind === "manage" ? "tall" : ""}" href="playlist.html?state=local">
             ${picks ? `<span class="pick" aria-checked="${checked}">${checked ? icon("check") : ""}</span>` : ""}
             ${cover(c)}
             <span class="main"><span class="name">${name}</span><span class="sub clip">${n} 首${from}</span></span>
           </a>
+          ${
+            open === String(i)
+              ? `<div class="acts"><button class="act" data-go="update">${icon("refresh-cw")}更新</button><button class="act danger" data-go="delete">${icon("trash")}删除</button></div>`
+              : ""
+          }
           ${
             picks
               ? ""
@@ -287,12 +292,13 @@ const confirmBox = (state, title, text, ok, cls, done) => `
       <div><button class="btn" data-go="default">取消</button><button class="btn ${cls}" data-go="default" data-toast="${done}">${ok}</button></div>
     </div>
   </div>`;
-const plugin = (sub, cls) => `
+const plugin = (sub, cls, error = "") => `
   <div class="plugin">
-    <a class="row" href="../plugin.html"><span class="badge" aria-hidden="true">聆</span>
+    <a class="row" href="plugin.html"><span class="badge" aria-hidden="true">聆</span>
       <span class="main"><span class="name clip">聆澜音源</span><span class="sub ${cls}">${sub}</span></span>${icon("chevron-right", "sm muted")}</a>
     <div class="enable"><span>启用</span><button class="switch" role="switch" aria-checked="true" aria-label="启用 聆澜音源"></button></div>
   </div>
+  ${error ? `<p class="error" role="alert">${icon("circle-alert", "sm")}${error}</p>` : ""}
   <div class="sheet-foot"><button class="btn" data-go="install">${icon("plus", "sm")}安装插件</button></div>`;
 
 const target = PLAYLISTS[1];
@@ -325,10 +331,23 @@ const SHEETS = {
       "删除",
       "danger",
       "已删除",
+    ) +
+    confirmBox(
+      "delete-many",
+      "删除 2 个歌单？",
+      "选中的歌单将从本机删除，不影响原平台上的歌单。",
+      "删除",
+      "danger",
+      "已删除",
     ),
   plugin:
     sheet("plugins", "插件", plugin("9.1.6 · 6 个音源", "")) +
     sheet("plugins-failed", "插件", plugin("插件文件丢失，请重新安装", "bad")) +
+    sheet(
+      "install-failed",
+      "插件",
+      plugin("9.1.6 · 6 个音源", "", "安装失败：这不是有效的插件文件"),
+    ) +
     sheet(
       "install",
       "安装插件",
@@ -343,16 +362,18 @@ for (const el of document.querySelectorAll("[data-sheets]"))
     .join("");
 
 // ---------- 状态栏和底部 ----------
-document
-  .querySelector(".phone")
-  ?.insertAdjacentHTML(
-    "afterbegin",
-    '<div class="status" aria-hidden="true"><span>9:41</span><i></i></div>',
-  );
+// 页面里已经写了的不重复加
+if (!document.querySelector(".status"))
+  document
+    .querySelector(".phone")
+    .insertAdjacentHTML(
+      "afterbegin",
+      '<div class="status" aria-hidden="true"><span>9:41</span><i></i></div>',
+    );
 
 const tab = (href, name, title, current) =>
   `<a href="${href}" ${current ? 'aria-current="page"' : ""}>${icon(name)}${title}</a>`;
-const dock = document.querySelector(".dock");
+const dock = document.querySelector(".dock:empty");
 if (dock) {
   // data-page 是当前标签，二级页面没有标签栏；data-mini 写明哪些状态有迷你播放栏，没有播放内容时不显示
   const { page, mini } = dock.dataset;
@@ -363,7 +384,7 @@ if (dock) {
       <button class="iconbtn" aria-label="暂停">${icon("pause", "solid")}</button>
       <button class="iconbtn" aria-label="下一首">${icon("skip-forward", "solid")}</button>
     </div></div>
-    ${page ? `<nav class="tabs" aria-label="主导航">${tab("../home.html", "house", "首页")}${tab("playlists.html", "list-music", "歌单", page === "playlists")}${tab("mine.html", "user", "我的", page === "mine")}</nav>` : ""}
+    ${page ? `<nav class="tabs" aria-label="主导航">${tab("home.html", "house", "首页")}${tab("playlists.html", "list-music", "歌单", page === "playlists")}${tab("mine.html", "user", "我的", page === "mine")}</nav>` : ""}
     <div class="safe"></div>`;
 }
 

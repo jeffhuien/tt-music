@@ -692,23 +692,9 @@ button:disabled {
   font-size: 20px;
   font-weight: 700;
 }
-.off .badge {
-  background: var(--muted);
-  color: var(--muted-foreground);
-}
 .badge.plain {
   background: var(--muted);
   color: var(--foreground);
-}
-.pluginrow {
-  display: flex;
-  align-items: center;
-  padding-right: var(--gutter);
-}
-.pluginrow .row {
-  flex: 1;
-  min-width: 0;
-  padding-right: 12px;
 }
 .radio .check {
   visibility: hidden;
@@ -1403,65 +1389,7 @@ button:disabled {
   outline-color: var(--c);
 }
 
-/* 向左滑动露出操作按钮的一行：按钮在下层，行盖在上面。swipe 状态下展示展开的样子。
-   按钮从左到右排开，高度和行一致，每个宽 56px；图标在上、文字在下；破坏性的「删除」放最右 */
-.swipe {
-  --n: 1;
-  --swipe-w: calc(56px * var(--n));
-  position: relative;
-  overflow: hidden;
-  background: var(--background);
-  max-height: 64px;
-  transition:
-    max-height 0.2s ease,
-    opacity 0.2s ease;
-}
-.swipe.two {
-  --n: 2;
-}
-.swipe.tall {
-  max-height: 80px;
-}
-.swipe.removed {
-  max-height: 0;
-  opacity: 0;
-}
-.swipe .row {
-  position: relative;
-  background: var(--background);
-  transition: transform 0.2s ease;
-}
-.swipe-actions {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  display: flex;
-}
-.swipe-action {
-  width: 56px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font-size: var(--text-label);
-  font-weight: 600;
-}
-.swipe-action.danger {
-  background: var(--destructive);
-  color: var(--background);
-}
-.swipe-action .icon {
-  width: 20px;
-  height: 20px;
-}
-body[data-current="swipe"] .swipe .row {
-  transform: translateX(calc(-1 * var(--swipe-w)));
-}
-/* 编辑模式：每行左侧的勾选框，底部的删除栏 */
+/* 多选：每行左侧的勾选框，底部的删除栏 */
 .pick {
   width: 22px;
   height: 22px;
@@ -1487,4 +1415,448 @@ body[data-current="swipe"] .swipe .row {
   padding: 12px var(--gutter);
   border-top: 1px solid var(--border);
   background: var(--background);
+}
+
+.sub.bad {
+  color: var(--destructive);
+}
+.page-title > div,
+.section > div {
+  display: flex;
+  align-items: center;
+}
+/* 分区标题，右边可以带文字按钮 */
+.section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--hit);
+  padding: 0 8px 0 var(--gutter);
+}
+.section h2 {
+  font-size: var(--text-heading);
+  font-weight: 700;
+}
+.section .textbtn {
+  gap: 2px;
+  font-size: 15px;
+  color: var(--muted-foreground);
+}
+.none {
+  padding: 0 var(--gutter) 8px;
+}
+
+/* ---------- 弹层 ---------- */
+.sheet header h2 {
+  flex: 1;
+  min-width: 0;
+}
+.sheet .field .btn {
+  width: 100%;
+  margin: 16px 0;
+}
+.sheet .row.danger,
+.sheet .row.danger .badge {
+  color: var(--destructive);
+}
+.sheet .error {
+  margin: 8px var(--gutter) 0;
+}
+.sheet-foot {
+  display: flex;
+  padding: 12px var(--gutter) 8px;
+}
+/* 插件：上面一行进详情，下面一行开关 */
+.enable {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--gutter) 0 80px;
+  font-size: 15px;
+}
+
+/* ---------- 我喜欢的入口，「我的」和「歌单」共用 ---------- */
+.heart {
+  display: grid;
+  place-items: center;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.liked-card {
+  display: flex;
+  align-items: center;
+  margin: 4px var(--gutter) 8px;
+  padding-right: 8px;
+  border-radius: 16px;
+  background: var(--muted);
+}
+.liked-card a {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0 14px 14px;
+}
+.liked-card .main > span {
+  display: block;
+}
+.liked-card .name {
+  font-size: var(--text-heading);
+  font-weight: 700;
+  line-height: 28px;
+}
+/* 爱心在前，后面露出最近喜欢的两首歌的封面 */
+.stack {
+  flex: none;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+}
+.stack .heart {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-cover);
+}
+.stack .heart .icon {
+  width: 30px;
+  height: 30px;
+}
+.stack .cover {
+  width: 44px;
+  height: 44px;
+  margin-left: -32px;
+  border-radius: 8px;
+  opacity: 0.55;
+}
+.stack .cover + .cover {
+  width: 54px;
+  height: 54px;
+  margin-left: -42px;
+  opacity: 0.85;
+}
+/* 主播放按钮：主题色实心圆，看起来 40，能点的范围 48 */
+.go {
+  position: relative;
+  color: var(--primary-foreground);
+}
+.go::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+.go .icon {
+  position: relative;
+  width: 16px;
+  height: 16px;
+}
+.liked-card.locked {
+  opacity: 0.45;
+}
+
+/* ---------- 我的 ---------- */
+.charts .tile {
+  flex: none;
+  width: 104px;
+}
+.tile {
+  min-width: 0;
+  text-align: left;
+}
+.tile > span {
+  display: block;
+}
+.tile .name {
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.tile .sub {
+  font-size: var(--text-label);
+  line-height: 17px;
+}
+.tile[aria-current="true"] .name {
+  color: var(--primary);
+  font-weight: 700;
+}
+.tile .art {
+  position: relative;
+}
+.tile .bars {
+  display: flex;
+  inset: 0;
+  width: auto;
+  height: auto;
+  padding: 38px;
+  border-radius: var(--radius-cover);
+}
+.glyph {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+}
+.glyph .icon {
+  width: 11px;
+  height: 11px;
+}
+/* 插件出错：图标上的红点和标题下的提醒条 */
+.dot-bad {
+  position: relative;
+}
+.dot-bad::after {
+  content: "";
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--destructive);
+}
+.alert {
+  width: calc(100% - 2 * var(--gutter));
+  min-height: var(--hit);
+  margin: 0 var(--gutter) 8px;
+  padding: 0 8px 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--destructive) 10%, transparent);
+  color: var(--destructive);
+  font-size: 15px;
+  text-align: left;
+}
+.alert span {
+  flex: 1;
+}
+.alert b {
+  margin-right: -6px;
+  font-weight: 600;
+}
+.welcome {
+  margin: 4px var(--gutter) 12px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--muted);
+}
+.welcome h2 {
+  font-size: var(--text-heading);
+  font-weight: 700;
+}
+.welcome p {
+  font-size: 15px;
+  color: var(--muted-foreground);
+}
+.welcome div {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+}
+.welcome .btn {
+  padding: 0 8px;
+}
+
+/* ---------- 歌单行 ---------- */
+.plrow {
+  display: flex;
+  align-items: center;
+  padding-right: 8px;
+}
+.plrow .row {
+  flex: 1;
+  min-width: 0;
+  padding-right: 4px;
+}
+.plrow .row.tall .name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 22px;
+}
+.plrow .row:not(.tall) .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 来源前面的小图标表示可以更新 */
+.plrow .sub .icon {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 3px;
+  vertical-align: -1px;
+}
+.playbtn {
+  position: relative;
+  color: var(--primary);
+}
+.playbtn::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.playbtn .icon {
+  width: 14px;
+  height: 14px;
+  position: relative;
+}
+.morebtn {
+  color: var(--muted-foreground);
+}
+.morebtn .icon {
+  width: 20px;
+  height: 20px;
+}
+.only {
+  padding-top: 8px;
+}
+.row.tall .badge {
+  width: 64px;
+  height: 64px;
+}
+
+/* ---------- 左滑：歌曲行、歌单行 ---------- */
+/* 每个按钮宽 56；有「删除」时，它前面空 8，三个按钮共 176。
+   歌曲行不动，按钮跟着手指从右边盖上来，所以还看得到是哪首歌 */
+.srow {
+  position: relative;
+  overflow: hidden;
+}
+.srow .art {
+  position: relative;
+  flex: none;
+}
+.srow .bars {
+  inset: 0;
+}
+.plrow {
+  position: relative;
+  overflow: hidden;
+}
+.acts {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: flex;
+  background: var(--background);
+}
+.act {
+  width: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: var(--text-label);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.act .icon {
+  width: 20px;
+  height: 20px;
+}
+/* 喜欢用浅底，和旁边的「加入歌单」分得开 */
+.act.like {
+  background: color-mix(in srgb, var(--primary) 14%, var(--background));
+  color: var(--primary);
+}
+.act.danger {
+  margin-left: 8px;
+  background: var(--destructive);
+  color: var(--background);
+}
+/* 已喜欢的歌：时长前面一颗小爱心，没喜欢的不占位置 */
+.liked-mark {
+  width: 12px;
+  height: 12px;
+  color: var(--primary);
+}
+.group.first {
+  padding-top: 8px;
+}
+
+/* ---------- 我喜欢详情 ---------- */
+.head .heart .icon {
+  width: 52px;
+  height: 52px;
+}
+.nav.select {
+  grid-template-columns: 96px 1fr 96px;
+}
+.nav.select > :last-child {
+  justify-self: end;
+}
+.nav.select > :first-child {
+  justify-self: start;
+}
+.editbar.pair {
+  gap: 12px;
+  padding-bottom: 34px;
+}
+
+/* ---------- 播放页的喜欢按钮 ---------- */
+/* 歌名和按钮之间空 12，按钮 48 见方，歌名的点击范围到不了按钮 */
+.with-like {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.with-like > div {
+  flex: 1;
+  min-width: 0;
+}
+.page-cover .with-like {
+  /* 图标右边和进度条右端对齐 */
+  margin-right: -12px;
+}
+.song.with-like {
+  /* 离上面的「加入歌单」至少 8 */
+  padding-top: 8px;
+  padding-right: 8px;
+}
+.like-btn[aria-pressed="true"] {
+  color: var(--primary);
+}
+.like-btn[aria-pressed="true"] .icon {
+  animation: like 0.25s ease-out;
+}
+@keyframes like {
+  50% {
+    transform: scale(1.3);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .like-btn .icon {
+    animation: none !important;
+  }
+}
+
+/* 提示里带一颗爱心，位置和 App 里的提示一样 */
+.phone.player > .toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.phone.player > .toast[hidden] {
+  display: none;
+}
+.phone.player > .toast .icon {
+  width: 18px;
+  height: 18px;
+  color: var(--primary);
 }
