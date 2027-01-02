@@ -1,28 +1,22 @@
 import { Link, useRouter } from "expo-router";
-import Check from "lucide-react-native/icons/check";
 import Import from "lucide-react-native/icons/import";
 import Plus from "lucide-react-native/icons/plus";
 import RefreshCw from "lucide-react-native/icons/refresh-cw";
 import Trash2 from "lucide-react-native/icons/trash-2";
 import { useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import Animated, {
-  FadeIn,
-  FadeInLeft,
-  FadeOutLeft,
-  LinearTransition,
-  SlideInDown,
-  SlideOutDown,
-} from "react-native-reanimated";
+import Animated, { LinearTransition, SlideInDown, SlideOutDown } from "react-native-reanimated";
 
 import { Blank } from "@/components/blank";
 import { Button } from "@/components/button";
+import { CheckCircle } from "@/components/check-circle";
 import { Cover } from "@/components/cover";
 import { CreatePlaylistSheet } from "@/components/create-playlist-sheet";
 import { Icon } from "@/components/icon";
 import { Screen } from "@/components/screen";
 import { Sheet, SheetCancel } from "@/components/sheet";
 import { closeSwipeRow, SwipeRow } from "@/components/swipe-row";
+import { TextButton } from "@/components/text-button";
 import { showToast } from "@/components/toast";
 import { useUpdatePlaylist } from "@/components/update-playlist";
 import { LIST_WINDOW } from "@/lib/list-window";
@@ -50,9 +44,10 @@ export default function PlaylistsScreen() {
 
   const allSelected = playlists.length > 0 && selected.length === playlists.length;
 
-  function startEditing() {
+  /** 点「编辑」进入时一个都不选；长按某个歌单进入时先选中它 */
+  function startEditing(ids: number[]) {
     closeSwipeRow();
-    setSelected([]);
+    setSelected(ids);
     setEditing(true);
   }
 
@@ -93,7 +88,7 @@ export default function PlaylistsScreen() {
             <>
               {playlists.length > 0 ? (
                 <>
-                  <TextButton label="编辑" onPress={startEditing} />
+                  <TextButton label="编辑" onPress={() => startEditing([])} />
                   <Pressable
                     role="button"
                     className="row min-h-hit gap-1.5 px-3 active:opacity-55"
@@ -184,6 +179,7 @@ export default function PlaylistsScreen() {
                       if (closeSwipeRow()) return;
                       router.push({ pathname: "/playlist", params: { local: String(item.id) } });
                     }}
+                    onLongPress={() => startEditing([item.id])}
                   />
                 </SwipeRow>
               )
@@ -230,22 +226,15 @@ export default function PlaylistsScreen() {
   );
 }
 
-function TextButton({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Pressable role="button" className="min-h-hit center px-3 active:opacity-55" onPress={onPress}>
-      <Text className="text-[15px] font-medium text-foreground">{label}</Text>
-    </Pressable>
-  );
-}
-
 type PlaylistRowProps = {
   playlist: LocalPlaylist;
   /** 只在编辑模式传：左侧显示勾选框 */
   checked?: boolean;
   onPress: () => void;
+  onLongPress?: () => void;
 };
 
-function PlaylistRow({ playlist, checked, onPress }: PlaylistRowProps) {
+function PlaylistRow({ playlist, checked, onPress, onLongPress }: PlaylistRowProps) {
   const editing = checked !== undefined;
   // 手指按下的横坐标：横向滑动过再松手不算点击，否则编辑模式下滑一下就会翻转勾选
   const pressX = useRef(0);
@@ -262,23 +251,9 @@ function PlaylistRow({ playlist, checked, onPress }: PlaylistRowProps) {
         if (Math.abs(e.nativeEvent.pageX - pressX.current) > 10) return;
         onPress();
       }}
+      onLongPress={onLongPress}
     >
-      {editing ? (
-        <Animated.View
-          entering={FadeInLeft.duration(180)}
-          exiting={FadeOutLeft.duration(120)}
-          className={cn(
-            "size-5.5 center rounded-full border-2",
-            checked ? "border-primary bg-primary" : "border-input",
-          )}
-        >
-          {checked ? (
-            <Animated.View entering={FadeIn.duration(120)}>
-              <Icon as={Check} strokeWidth={3} className="size-3.5 text-primary-foreground" />
-            </Animated.View>
-          ) : null}
-        </Animated.View>
-      ) : null}
+      {editing ? <CheckCircle checked={checked} /> : null}
       <Animated.View layout={LinearTransition.duration(180)}>
         <Cover url={playlist.cover} className="size-16 shrink-0" />
       </Animated.View>

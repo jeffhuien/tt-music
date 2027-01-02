@@ -72,7 +72,7 @@ export default function HistoryScreen() {
                   track={item.track}
                   current={track !== undefined && entityKey(track) === entityKey(item.track)}
                   onPress={() => playTrack(item.track)}
-                  onAddToPlaylist={() => addTo.add(item.track)}
+                  onAddToPlaylist={() => addTo.add([item.track])}
                   onRemove={() => removePlayed(item.track)}
                 />
               )
