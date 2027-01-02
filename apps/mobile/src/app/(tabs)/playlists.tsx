@@ -13,6 +13,7 @@ import { CheckCircle } from "@/components/check-circle";
 import { Cover } from "@/components/cover";
 import { CreatePlaylistSheet } from "@/components/create-playlist-sheet";
 import { Icon } from "@/components/icon";
+import { LikedCover } from "@/components/liked-cover";
 import { Screen } from "@/components/screen";
 import { Sheet, SheetCancel } from "@/components/sheet";
 import { closeSwipeRow, SwipeRow } from "@/components/swipe-row";
@@ -22,6 +23,7 @@ import { useUpdatePlaylist } from "@/components/update-playlist";
 import { LIST_WINDOW } from "@/lib/list-window";
 import { cn } from "@/lib/cn";
 import { useImporters } from "@/music/importers";
+import { useLikedTracks } from "@/music/liked";
 import {
   addLocalPlaylist,
   deleteLocalPlaylist,
@@ -111,6 +113,7 @@ export default function PlaylistsScreen() {
           )}
         </View>
       </View>
+      {playlists.length === 0 ? <LikedRow /> : null}
       {playlists.length === 0 ? (
         <Blank
           title="还没有歌单"
@@ -133,6 +136,7 @@ export default function PlaylistsScreen() {
         <View className="flex-1">
           <Animated.FlatList
             data={playlists}
+            ListHeaderComponent={<LikedRow disabled={editing} />}
             keyExtractor={(item) => String(item.id)}
             windowSize={LIST_WINDOW}
             // 删掉一个后，下面的歌单平滑上移
@@ -223,6 +227,30 @@ export default function PlaylistsScreen() {
       ) : null}
       {update.sheets}
     </Screen>
+  );
+}
+
+/** 「我喜欢」的入口，固定在最上面。编辑模式里变淡，不能选 */
+function LikedRow({ disabled }: { disabled?: boolean }) {
+  const router = useRouter();
+  const count = useLikedTracks().length;
+  return (
+    <Pressable
+      role="button"
+      aria-label="我喜欢"
+      disabled={disabled}
+      className={cn("row min-h-20 gap-3 px-gutter active:opacity-55", disabled && "opacity-45")}
+      onPress={() => {
+        if (closeSwipeRow()) return;
+        router.push({ pathname: "/playlist", params: { liked: "1" } });
+      }}
+    >
+      <LikedCover className="size-16" iconClassName="size-7.5" />
+      <View className="flex-1">
+        <Text className="text-body text-foreground">我喜欢</Text>
+        <Text className="text-sub text-muted-foreground">{count} 首</Text>
+      </View>
+    </Pressable>
   );
 }
 

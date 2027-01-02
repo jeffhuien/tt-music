@@ -1,5 +1,7 @@
 import type { ContentEntity } from "@repo/core";
 import Check from "lucide-react-native/icons/check";
+import Heart from "lucide-react-native/icons/heart";
+import HeartOff from "lucide-react-native/icons/heart-off";
 import ListPlus from "lucide-react-native/icons/list-plus";
 import Trash2 from "lucide-react-native/icons/trash-2";
 import { useEffect, useRef } from "react";
@@ -16,6 +18,7 @@ import Animated, {
 
 import { cn } from "@/lib/cn";
 import { formatDuration } from "@/lib/format-duration";
+import { useIsLiked } from "@/music/liked";
 import { useCached } from "@/player/audio-cache";
 import { usePlayer } from "@/player/player";
 import { qualityTag } from "@/player/quality";
@@ -24,6 +27,7 @@ import { CheckCircle } from "./check-circle";
 import { Cover } from "./cover";
 import { Icon } from "./icon";
 import { closeSwipeRow, SwipeRow } from "./swipe-row";
+import { toggleLiked } from "./toggle-liked";
 
 type TrackRowProps = {
   track: ContentEntity;
@@ -32,9 +36,11 @@ type TrackRowProps = {
   /** 第二行显示平台名，用于聚合音源 */
   showSource?: boolean;
   onPress: () => void;
-  /** 有这个，行才能左滑，露出「加入歌单」 */
+  /** 「我喜欢」里每首都喜欢，不用再标小爱心 */
+  hideLiked?: boolean;
+  /** 有这个，行才能左滑，露出「喜欢」和「加入歌单」 */
   onAddToPlaylist?: () => void;
-  /** 有这个，左滑时再多一个「删除」（本地歌单里的歌） */
+  /** 有这个，左滑时再多一个「删除」（本地歌单、播放历史里的歌） */
   onRemove?: () => void;
   /** 只在多选时传：左侧显示勾选框，不能左滑 */
   checked?: boolean;
@@ -46,6 +52,7 @@ export function TrackRow({
   track,
   current,
   showSource,
+  hideLiked,
   onPress,
   onAddToPlaylist,
   onRemove,
@@ -53,6 +60,7 @@ export function TrackRow({
   onLongPress,
 }: TrackRowProps) {
   const selecting = checked !== undefined;
+  const liked = useIsLiked(track);
   // 手指按下的横坐标：横向滑动过再松手不算点击，否则多选时滑一下就会翻转勾选
   const pressX = useRef(0);
   const { title, subtitle, metadata } = track;
@@ -109,11 +117,18 @@ export function TrackRow({
           ) : null}
         </View>
       </View>
-      {duration ? (
-        <Text className="text-label text-muted-foreground tabular-nums">
-          {formatDuration(duration)}
-        </Text>
-      ) : null}
+      <View className="row gap-1">
+        {liked && !hideLiked ? (
+          <View aria-label="已喜欢">
+            <Icon as={Heart} solid className="size-3 text-primary" />
+          </View>
+        ) : null}
+        {duration ? (
+          <Text className="text-label text-muted-foreground tabular-nums">
+            {formatDuration(duration)}
+          </Text>
+        ) : null}
+      </View>
     </Pressable>
   );
 
@@ -122,6 +137,15 @@ export function TrackRow({
   return (
     <SwipeRow
       actions={[
+        {
+          label: liked ? "取消喜欢" : "喜欢",
+          icon: liked ? HeartOff : Heart,
+          soft: true,
+          onPress: () => {
+            closeSwipeRow();
+            toggleLiked(track);
+          },
+        },
         {
           label: "加入歌单",
           icon: ListPlus,
