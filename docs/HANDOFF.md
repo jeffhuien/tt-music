@@ -69,7 +69,7 @@ design             HTML 设计稿
 - **蓝牙歌词**：车机只显示歌名和歌手，所以播放有时间轴歌词的歌时，把当前行放在「歌名」、把「歌名 - 歌手」放在「歌手」发给系统（`player.ts` 的 `lockScreenInfo`），手机的通知栏和锁屏也会这样显示。没有开关，一直开启。
   - 第一行之前、纯文本歌词、没有歌词、获取失败时，照常显示歌名和歌手；只发原文，不发翻译；`offsetMs` 和歌词页用同一个函数算。
   - 歌词存在 `music/use-lyrics.ts` 的模块级状态里，播放页和播放器共用一份，不打开播放页也会请求。播放器在取到音频之后才请求，播放页在加载期间也不请求，不让歌词挡在播放前面。
-  - 换行、换歌时用 `updateLockScreenMetadata`，只改信息；不能改用 `setActiveForLockScreen`，它会断开并重建媒体会话。
+  - 换行、换歌时用 `updateLockScreenMetadata`，只改信息；`setActiveForLockScreen` 只在每首歌加载好时调用一次。
   - 换行跟着播放进度走，每 0.2 秒一次（`player.ts` 的 `STATUS_INTERVAL`），由原生定时，在后台也不停。不要改成 JS 定时器，退到后台会停。
   - 不向系统发布播放队列（`expo-audio` 的补丁）：安卓蓝牙发现队列里的歌名和当前歌名不一致时，最多等 2 秒才通知车机，歌词就会晚、会丢行。
 
@@ -175,7 +175,6 @@ design             HTML 设计稿
 ## 7. 已知问题
 
 - 六个平台都没有响应时，最长约 18 秒才提示失败。
-- 每首歌加载好时仍会重建一次媒体会话，车机上可能闪一下。原因见第 9 节「锁屏进度条变灰」。
 - 插件的运行方式有一部分是对照一个插件文件反推的，换成别的作者的插件可能需要补接口。
 - 汽水音乐和 Apple Music 没有热搜，会用其他音源的代替。Apple Music 目前不可用。
 
@@ -298,13 +297,15 @@ SSH 主机 `vps1`，用 Windows 里的密钥。
 
 - **Expo Go 看不到的问题**：锁屏控制、通知栏、状态栏颜色、启动图只有打包版能验证。
 - **启动图**：只有底色，没有图标和动画，在 `app.json` 的 `expo-splash-screen` 里配置，浅色、深色要和 `global.css` 的 `--color-background` 一致。首页第一帧画好就收起，然后才开始加载插件（`src/app/_layout.tsx`）：加载插件会占住 JS 线程，提前开始会让骨架屏和收起启动图都晚约半秒（模拟器、开发模式下测得）。
-- **锁屏进度条变灰**：必须等音频加载好、时长已知后再调用 `setActiveForLockScreen`。所以每首歌都要重新调用：沿用旧会话的话，换文件时系统会先收到「时长未知」，之后才补上，正是当时变灰的情形。要改成不重建，得先用打包版在真机上确认。
+- **锁屏进度条变灰**：必须等音频加载好、时长已知后再调用 `setActiveForLockScreen`。每首歌加载好时都会调用一次，但安卓上只有第一次会建媒体会话，之后由补丁沿用，否则切歌时通知栏的媒体卡片会先消失再出现。换文件时时长会短暂未知，补丁在这期间沿用上一首的时长，进度条就不会变灰。
 - **列表占内存**：新的长列表要加 `windowSize={LIST_WINDOW}`（`lib/list-window.ts`）。默认值会在上下各留 10 屏，首页因此多占 200 MB 左右。
 - **左滑**：用 `components/swipe-row.tsx`，不要换回手势库自带的 `ReanimatedSwipeable`，它每行都很重，歌曲列表滑几屏就多占约 100 MB。
-- **升级 `expo-audio`**：要重做 `patches/` 里的补丁；`package.json` 里的 `buildFromSource` 是让补丁生效的，不能删。补丁有三部分，互不相关：
+- **升级 `expo-audio`**：要重做 `patches/` 里的补丁；`package.json` 里的 `buildFromSource` 是让补丁生效的，不能删。补丁有四部分，互不相关：
   - 切歌按钮：让单曲播放器支持上一首、下一首。
   - 边下边播：新文件 `GrowingFileDataSource.kt`，和 `AudioModule.kt` 的 `createMediaItem` 里 `"file" ->` 开头的 3 行。升级时用 `pnpm patch expo-audio` 打开新版，把新文件原样复制过去，再把这 3 行加到同一个函数选择 `DataSource.Factory` 的地方，最后 `pnpm patch-commit`。它只用到 media3 的 `BaseDataSource`。
   - 不发布播放队列：`AudioControlsService.kt` 的 `resolveSessionPlayer` 里，`getAvailableCommands` 去掉 `Player.COMMAND_GET_TIMELINE`，只有 1 行。media3 只在有这个命令时才发布队列。升级时加到同一个函数里；如果新版的 media3 改了规则，看它的 `MediaSessionLegacyStub.java` 里 `isQueueEnabled` 的条件。
+  - 切歌时沿用媒体会话：都在 `AudioControlsService.kt` 里。`setPlayableOptions` 开头，已有会话时只更新信息、不重建；`resolveSessionPlayer` 里，新歌时长未知时 `getDuration` 返回上一首的时长，`getAvailableCommands` 保留拖动进度的命令。
+  - 验证沿用媒体会话：打测试包，播放时下拉通知栏，连续切歌，媒体卡片应该一直在、进度条不变灰；切歌前后运行 `adb shell dumpsys media_session`，`com.ttmusic.app.test` 那一段的会话应该是同一个。
   - 验证不发布队列：打测试包，播放有逐行歌词的歌，运行 `adb shell dumpsys media_session`，看 `com.ttmusic.app.test` 那一段：`queueTitle` 那行应该是 `size=0`，`active item id` 是 `-1`，`description` 开头的歌名随歌词变化。
   - 验证边下边播：Expo Go 里测不了，要打测试包。播一首没缓存的无损歌，应该不到 1 秒出声，此时进度条的已下载部分还没满，并能完整播完；再拖到没下载的位置，应该显示加载中，然后从那里接着播。补丁没生效时，会播一小段就没有声音或跳到下一首。
 - **Hermes 的循环变量**：运行时编译的代码里，`for (const x of ...)` 每轮共用同一个变量，闭包会拿到最后一个值。插件代码已由 `compile.ts` 处理，自己用 `new Function` 时要注意。
