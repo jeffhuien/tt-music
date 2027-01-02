@@ -3,6 +3,7 @@ import { isRunningInExpoGo } from "expo";
 import { CryptoDigestAlgorithm, digestStringAsync } from "expo-crypto";
 import { Directory, File, Paths } from "expo-file-system";
 import { openDatabaseSync, type SQLiteDatabase } from "expo-sqlite";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Platform } from "react-native";
 
 import type { CachedFile, Download } from "./audio-cache";
@@ -66,6 +67,44 @@ const cacheKey = ({ pluginId, providerId, kind, id }: ResourceRef, wanted: strin
     CryptoDigestAlgorithm.SHA256,
     JSON.stringify([pluginId, providerId, kind, id, wanted]),
   );
+
+// 已缓存的 key 在内存里留一份，列表里的每首歌都要查。增删缓存时一起改，并通知页面
+let cachedKeys: Set<string> | undefined;
+const listeners = new Set<() => void>();
+
+function getCachedKeys() {
+  if (cachedKeys) return cachedKeys;
+  const rows = open().getAllSync<Row>("SELECT key, file FROM audio");
+  // 系统可能清掉了文件，只算还在的
+  const files = new Set(directory.list().map(({ name }) => name));
+  cachedKeys = new Set(rows.filter(({ file }) => files.has(file)).map(({ key }) => key));
+  return cachedKeys;
+}
+
+function notify() {
+  for (const listener of listeners) listener();
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export function useCached(ref: ResourceRef, wanted: string) {
+  const [key, setKey] = useState<string>();
+  useEffect(() => {
+    let active = true;
+    void cacheKey(ref, wanted).then((value) => {
+      if (active) setKey(value);
+    });
+    return () => {
+      active = false;
+    };
+  }, [ref, wanted]);
+  return useSyncExternalStore(subscribe, () => key !== undefined && getCachedKeys().has(key));
+}
 
 export async function findCached(
   ref: ResourceRef,
@@ -142,6 +181,8 @@ export async function startDownload(
       "INSERT OR REPLACE INTO audio (key, file, quality, size, used_at, settled) VALUES (?, ?, ?, ?, ?, ?)",
       [key, name, quality, size, Date.now(), settled ? 1 : 0],
     );
+    getCachedKeys().add(key);
+    notify();
     started = true;
     loaded = 1;
     wake();
@@ -182,6 +223,8 @@ export async function removeCached(ref: ResourceRef, wanted: string) {
 
 async function remove({ key, file }: Row) {
   await open().runAsync("DELETE FROM audio WHERE key = ?", key);
+  getCachedKeys().delete(key);
+  notify();
   const target = new File(directory, file);
   if (target.exists) target.delete();
 }

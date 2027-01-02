@@ -120,10 +120,18 @@ index 0000000000000000000000000000000000000000..da99760278994ae67614c379e9844ee7
 +  }
 +}
 diff --git a/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt b/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
-index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..5a621994da6435692d43722b3ff0373fa0314219 100644
+index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..89f1f1e90f2ae1c02babbded0bd1cdb7d96bcd1e 100644
 --- a/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
 +++ b/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
-@@ -291,16 +291,13 @@ class AudioControlsService : MediaSessionService() {
+@@ -15,6 +15,7 @@ import android.os.Bundle
+ import android.os.IBinder
+ import androidx.annotation.OptIn
+ import androidx.core.app.NotificationCompat
++import androidx.media3.common.C
+ import androidx.media3.common.ForwardingPlayer
+ import androidx.media3.common.Player
+ import androidx.media3.common.util.UnstableApi
+@@ -291,16 +292,13 @@ class AudioControlsService : MediaSessionService() {
  
      val playable = currentPlayable
  
@@ -147,7 +155,7 @@ index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..5a621994da6435692d43722b3ff0373f
        val backwardSeconds = seekIntervalMs(currentOptions?.seekBackwardIntervalSeconds) / 1000.0
        mediaButtons.add(
          CommandButton.Builder(skipBackIcon(backwardSeconds))
-@@ -333,16 +330,7 @@ class AudioControlsService : MediaSessionService() {
+@@ -333,16 +331,7 @@ class AudioControlsService : MediaSessionService() {
          .build()
      )
  
@@ -165,7 +173,24 @@ index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..5a621994da6435692d43722b3ff0373f
        val forwardSeconds = seekIntervalMs(currentOptions?.seekForwardIntervalSeconds) / 1000.0
        mediaButtons.add(
          CommandButton.Builder(skipForwardIcon(forwardSeconds))
-@@ -419,8 +407,32 @@ class AudioControlsService : MediaSessionService() {
+@@ -407,6 +396,16 @@ class AudioControlsService : MediaSessionService() {
+     val backwardMs = seekIntervalMs(options?.seekBackwardIntervalSeconds)
+ 
+     return object : ForwardingPlayer(player) {
++      private var lastDuration = C.TIME_UNSET
++
++      // The session is kept when the track changes. While the next one loads its duration is
++      // unknown, and the system would gray out the progress bar. Keep the previous duration until then.
++      override fun getDuration(): Long {
++        val duration = super.getDuration()
++        if (duration != C.TIME_UNSET) lastDuration = duration
++        return lastDuration
++      }
++
+       override fun getSeekForwardIncrement(): Long = forwardMs
+ 
+       override fun getSeekBackIncrement(): Long = backwardMs
+@@ -419,8 +418,34 @@ class AudioControlsService : MediaSessionService() {
          seekTo((currentPosition - backwardMs).coerceAtLeast(0))
        }
  
@@ -191,6 +216,8 @@ index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..5a621994da6435692d43722b3ff0373f
 +          .remove(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
 +          .remove(Player.COMMAND_SEEK_TO_PREVIOUS)
 +          .remove(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
++          // A track that is still loading is reported as not seekable, see getDuration.
++          .addIf(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM, super.getDuration() == C.TIME_UNSET)
 +          .addIf(Player.COMMAND_SEEK_TO_NEXT, canGoNext)
 +          .addIf(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM, canGoNext)
 +          .addIf(Player.COMMAND_SEEK_TO_PREVIOUS, canGoPrevious)
@@ -198,6 +225,20 @@ index 53c36f7e3c0a0bcb8b4de1f5e6d2d3e214d3fbf2..5a621994da6435692d43722b3ff0373f
          if (isLive) {
            commands.remove(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
          }
+@@ -525,7 +550,12 @@ class AudioControlsService : MediaSessionService() {
+     metadata: Metadata?,
+     options: AudioLockScreenOptions?
+   ) {
+-    if (playable == currentPlayable) {
++    if (playable == currentPlayable && mediaSession != null) {
++      // Called for every track. Releasing the session here would make the system remove the media
++      // controls and add them again. The options never change in this app, so it can be kept.
++      updateMetadataInternal(playable, metadata)
++      postOrStartForegroundNotification(startInForeground = false)
++    } else if (playable == currentPlayable) {
+       currentMetadata = metadata
+       currentOptions = options
+       updateArtwork(metadata, postUpdate = false)
 diff --git a/build/AudioModule.types.d.ts b/build/AudioModule.types.d.ts
 index 0d63c9b949cfae7a101902fc3bb70fcf46094f68..ab5f700df9b97a38b46ebf7339b3904c50804ca3 100644
 --- a/build/AudioModule.types.d.ts

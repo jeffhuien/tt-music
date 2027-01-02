@@ -5,7 +5,7 @@ import { FlatList, Pressable, Text, View } from "react-native";
 
 import {
   addLocalPlaylist,
-  addLocalPlaylistTrack,
+  addLocalPlaylistTracks,
   type LocalPlaylist,
   useLocalPlaylists,
 } from "@/music/local-playlists";
@@ -19,23 +19,29 @@ import { showToast } from "./toast";
 type Step = "pick" | "create";
 
 /**
- * 把一首歌加入本地歌单：选歌单（或新建）→ 结果提示。
- * add 打开选歌单（歌曲行左滑、播放页用），sheets 是要渲染的弹层。
+ * 把一首或多首歌加入本地歌单：选歌单（或新建）→ 结果提示。
+ * add 打开选歌单（歌曲行左滑、多选、播放页用），sheets 是要渲染的弹层；选好歌单后调用 onAdded。
  */
-export function useAddToPlaylist() {
-  const [state, setState] = useState<{ track: ContentEntity; step: Step }>();
+export function useAddToPlaylist(onAdded?: () => void) {
+  const [state, setState] = useState<{ tracks: ContentEntity[]; step: Step }>();
 
   const close = () => setState(undefined);
 
-  function onPick({ id, name }: LocalPlaylist, track: ContentEntity) {
+  function onPick({ id, name }: LocalPlaylist, tracks: ContentEntity[]) {
+    const added = addLocalPlaylistTracks(id, tracks);
+    const skipped = tracks.length - added;
     close();
-    showToast({ text: addLocalPlaylistTrack(id, track) ? `已加入 ${name}` : `已在 ${name} 里` });
+    onAdded?.();
+    if (added === 0) showToast({ text: `已在 ${name} 里` });
+    else if (skipped > 0) showToast({ text: `已加入 ${added} 首，${skipped} 首原来就有` });
+    else showToast({ text: `已加入 ${name}` });
   }
 
-  function onCreate(name: string, track: ContentEntity) {
-    // 新歌单没有自带封面，封面用这首歌的
-    addLocalPlaylist(name, undefined, [track]);
+  function onCreate(name: string, tracks: ContentEntity[]) {
+    // 新歌单没有自带封面，封面用第一首歌的
+    addLocalPlaylist(name, undefined, tracks);
     close();
+    onAdded?.();
     showToast({ text: `已加入 ${name}` });
   }
 
@@ -49,16 +55,16 @@ export function useAddToPlaylist() {
       {state.step === "pick" ? (
         <PickList
           onCreate={() => setState({ ...state, step: "create" })}
-          onPick={(playlist) => onPick(playlist, state.track)}
+          onPick={(playlist) => onPick(playlist, state.tracks)}
         />
       ) : (
-        <CreatePlaylistForm onCreate={(name) => onCreate(name, state.track)} />
+        <CreatePlaylistForm onCreate={(name) => onCreate(name, state.tracks)} />
       )}
     </Sheet>
   ) : null;
 
   return {
-    add: (track: ContentEntity) => setState({ track, step: "pick" }),
+    add: (tracks: ContentEntity[]) => setState({ tracks, step: "pick" }),
     sheets,
   };
 }

@@ -8,12 +8,14 @@ import { cn } from "@/lib/cn";
 
 type SearchBoxProps = {
   text: string;
+  /** 进入页面就弹出键盘；带着搜索词进来、直接看结果时不用 */
+  focusOnOpen: boolean;
   onChangeText: (text: string) => void;
   onSearch: (query: string) => void;
 };
 
 /** 搜索框。按键盘上的“搜索”才提交，边输入边搜会让插件积压请求 */
-export function SearchBox({ text, onChangeText, onSearch }: SearchBoxProps) {
+export function SearchBox({ text, focusOnOpen, onChangeText, onSearch }: SearchBoxProps) {
   const input = useRef<TextInputInstance>(null);
   const [focused, setFocused] = useState(false);
 
@@ -37,9 +39,8 @@ export function SearchBox({ text, onChangeText, onSearch }: SearchBoxProps) {
       <Icon as={Search} className="size-5 text-muted-foreground" />
       <TextInput
         ref={input}
-        // 进入搜索页就是为了输入
-        // oxlint-disable-next-line jsx-a11y/no-autofocus
-        autoFocus
+        // oxlint-disable-next-line jsx-a11y/no-autofocus -- 进入搜索页就是为了输入
+        autoFocus={focusOnOpen}
         aria-label="搜索"
         placeholder="搜索歌曲、歌单"
         placeholderTextColorClassName="accent-muted-foreground"

@@ -15,7 +15,7 @@
         <a class="iconbtn" href="home.html" aria-label="返回"
           ><svg class="icon" data-lucide="chevron-left" viewBox="0 0 24 24" aria-hidden="true">
             <path d="m15 18-6-6 6-6" /></svg></a
-        ><label class="searchbox" data-state="default playlists loading none error"
+        ><label class="searchbox" data-state="default playlists loading none error artist"
           ><svg class="icon sm" data-lucide="search" viewBox="0 0 24 24" aria-hidden="true">
             <path d="m21 21-4.34-4.34" />
             <circle cx="11" cy="11" r="8" /></svg
@@ -52,7 +52,7 @@
         ><button role="tab" aria-selected="false">咪咕音乐</button
         ><button role="tab" aria-selected="false">汽水音乐</button>
       </div>
-      <div data-state="default loading none error">
+      <div data-state="default loading none error artist">
         <div class="segment" role="tablist" aria-label="搜索类型">
           <button role="tab" aria-selected="true" data-go="default">歌曲</button
           ><button role="tab" aria-selected="false" data-go="playlists">歌单</button>
@@ -65,7 +65,8 @@
         </div>
       </div>
       <main class="scroll">
-        <div data-state="default">
+        <!-- 从播放页点歌手过来：用歌手名搜歌曲，在这首歌所属的音源里搜 -->
+        <div data-state="artist">
           <div class="list">
             <button class="row" data-track aria-current="true">
               <img class="cover" src="assets/covers/01.svg" alt="" loading="lazy" /><span
@@ -78,10 +79,96 @@
               >
             </button>
             <button class="row" data-track aria-current="false">
+              <img class="cover" src="assets/covers/06.svg" alt="" loading="lazy" /><span
+                class="main"
+                ><span class="name clip">向海的房间</span
+                ><span class="sub clip">林屿 · 末班地铁</span></span
+              ><span class="end"
+                ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
+                ><span class="time">4:16</span></span
+              >
+            </button>
+            <button class="row" data-track aria-current="false">
+              <img class="cover" src="assets/covers/11.svg" alt="" loading="lazy" /><span
+                class="main"
+                ><span class="name clip">把灯留给晚归的人</span
+                ><span class="sub clip">林屿 · 末班地铁</span></span
+              ><span class="end"
+                ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
+                ><span class="time">3:49</span></span
+              >
+            </button>
+            <button class="row" data-track aria-current="false">
+              <img class="cover" src="assets/covers/04.svg" alt="" loading="lazy" /><span
+                class="main"
+                ><span class="name clip">雨停在三点半</span
+                ><span class="sub clip">林屿、何以舟 · 三十六张底片</span></span
+              ><span class="end"
+                ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
+                ><span class="time">4:02</span></span
+              >
+            </button>
+            <button class="row" data-track aria-current="false">
+              <img class="cover" src="assets/covers/08.svg" alt="" loading="lazy" /><span
+                class="main"
+                ><span class="name clip">不必回头</span
+                ><span class="sub clip">林屿 · 第二封信</span></span
+              ><span class="end"
+                ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
+                ><span class="time">3:33</span></span
+              >
+            </button>
+            <button class="row" data-track aria-current="false">
+              <img class="cover" src="assets/covers/02.svg" alt="" loading="lazy" /><span
+                class="main"
+                ><span class="name clip">山的那一边是谁</span
+                ><span class="sub clip">林屿、北野 · 回信</span></span
+              ><span class="end"
+                ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
+                ><span class="time">4:47</span></span
+              >
+            </button>
+          </div>
+        </div>
+        <div data-state="default">
+          <div class="list">
+            <button class="row" data-track aria-current="true">
+              <img class="cover" src="assets/covers/01.svg" alt="" loading="lazy" /><span
+                class="main"
+                ><span class="name clip">晚风经过第七站</span
+                ><span class="sub clip"
+                  ><svg
+                    class="cached"
+                    data-lucide="circle-check"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="已缓存"
+                  >
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="m9 12 2 2 4-4" /></svg
+                  ><span class="tag top">母带</span>林屿 · 末班地铁</span
+                ></span
+              ><span class="end"
+                ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
+                ><span class="time">4:08</span></span
+              >
+            </button>
+            <button class="row" data-track aria-current="false">
               <img class="cover" src="assets/covers/10.svg" alt="" loading="lazy" /><span
                 class="main"
                 ><span class="name clip">晚风与海</span
-                ><span class="sub clip">周末海岸 · 慢一点</span></span
+                ><span class="sub clip"
+                  ><svg
+                    class="cached"
+                    data-lucide="circle-check"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="已缓存"
+                  >
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="m9 12 2 2 4-4" /></svg
+                  ><span class="tag">无损</span>周末海岸 · 慢一点</span
+                ></span
               ><span class="end"
                 ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
                 ><span class="time">3:51</span></span
@@ -91,7 +178,9 @@
               <img class="cover" src="assets/covers/09.svg" alt="" loading="lazy" /><span
                 class="main"
                 ><span class="name clip">晚风告诉我的事</span
-                ><span class="sub clip">沈星野、北野 · 轨道之外</span></span
+                ><span class="sub clip"
+                  ><span class="tag top">Hi-Res</span>沈星野、北野 · 轨道之外</span
+                ></span
               ><span class="end"
                 ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
                 ><span class="time">4:20</span></span
@@ -111,7 +200,9 @@
               <img class="cover" src="assets/covers/06.svg" alt="" loading="lazy" /><span
                 class="main"
                 ><span class="name clip">晚风（Live）</span
-                ><span class="sub clip">林屿 · 末班地铁巡演现场</span></span
+                ><span class="sub clip"
+                  ><span class="tag">无损</span>林屿 · 末班地铁巡演现场</span
+                ></span
               ><span class="end"
                 ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
                 ><span class="time">5:12</span></span
@@ -121,7 +212,9 @@
               <img class="cover" src="assets/covers/12.svg" alt="" loading="lazy" /><span
                 class="main"
                 ><span class="name clip">六月晚风</span
-                ><span class="sub clip">无人电台 · 调频 98.6</span></span
+                ><span class="sub clip"
+                  ><span class="tag">无损</span>无人电台 · 调频 98.6</span
+                ></span
               ><span class="end"
                 ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
                 ><span class="time">3:58</span></span
@@ -131,7 +224,9 @@
               <img class="cover" src="assets/covers/04.svg" alt="" loading="lazy" /><span
                 class="main"
                 ><span class="name clip">等晚风停</span
-                ><span class="sub clip">何以舟 · 三十六张底片</span></span
+                ><span class="sub clip"
+                  ><span class="tag">无损</span>何以舟 · 三十六张底片</span
+                ></span
               ><span class="end"
                 ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
                 ><span class="time">4:05</span></span
@@ -141,7 +236,7 @@
               <img class="cover" src="assets/covers/02.svg" alt="" loading="lazy" /><span
                 class="main"
                 ><span class="name clip">晚风来信</span
-                ><span class="sub clip">苏木 · 回信</span></span
+                ><span class="sub clip"><span class="tag">无损</span>苏木 · 回信</span></span
               ><span class="end"
                 ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
                 ><span class="time">4:47</span></span

@@ -142,8 +142,8 @@ export function SwipeRow({ actions, children }: SwipeRowProps) {
               ))}
             </View>
           ) : null}
-          {/* 行盖在按钮上面，要有底色，否则按钮会透出来 */}
-          <Animated.View className="bg-background" style={style}>
+          {/* 行盖在按钮上面，要有底色，否则按钮会透出来。没滑动时不加，免得挡住页面右上角的光晕 */}
+          <Animated.View className={cn(active && "bg-background")} style={style}>
             {children}
           </Animated.View>
         </View>

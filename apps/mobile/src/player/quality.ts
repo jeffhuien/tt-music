@@ -34,6 +34,16 @@ const rank = (quality: string) => {
 
 export const isHigher = (a: string, b: string) => rank(a) > rank(b);
 
+/**
+ * 列表里的音质标签：这首歌最高的一档，不代表能播到。top 表示比无损还高。
+ * 高品质及以下、歌曲没说明有哪些音质时没有标签
+ */
+export function qualityTag({ metadata }: ContentEntity) {
+  const best = metadata?.qualities?.reduce((a, b) => (isHigher(b, a) ? b : a), "320k");
+  if (!best || best === "320k") return undefined;
+  return { label: qualityLabel(best), top: isHigher(best, "flac") };
+}
+
 /** 依次尝试的音质：先是不超过 wanted 的最高一档，然后逐档降低 */
 export function qualityCandidates(track: ContentEntity, provider: Provider, wanted: string) {
   const available = trackQualities(track, provider);

@@ -50,12 +50,12 @@ export function replaceLocalPlaylist(
   throw unsupported();
 }
 
-/** 把一首歌加到歌单末尾；歌单里已经有这首时不加，返回 false */
-export function addLocalPlaylistTrack(_id: number, _track: ContentEntity): boolean {
+/** 把歌曲加到歌单末尾，歌单里已经有的不加；返回实际加了几首 */
+export function addLocalPlaylistTracks(_id: number, _tracks: ContentEntity[]): number {
   throw unsupported();
 }
 
-/** 删掉第 index 首歌（从 0 数） */
-export function removeLocalPlaylistTrack(_id: number, _index: number) {}
+/** 删掉指定位置的歌（从 0 数） */
+export function removeLocalPlaylistTracks(_id: number, _indexes: number[]) {}
 
 export function deleteLocalPlaylist(_id: number) {}

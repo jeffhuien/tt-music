@@ -1,7 +1,8 @@
 import type { ContentEntity } from "@repo/core";
+import Check from "lucide-react-native/icons/check";
 import ListPlus from "lucide-react-native/icons/list-plus";
 import Trash2 from "lucide-react-native/icons/trash-2";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Pressable, Text, View } from "react-native";
 import Animated, {
   cancelAnimation,
@@ -15,9 +16,13 @@ import Animated, {
 
 import { cn } from "@/lib/cn";
 import { formatDuration } from "@/lib/format-duration";
+import { useCached } from "@/player/audio-cache";
 import { usePlayer } from "@/player/player";
+import { qualityTag } from "@/player/quality";
 
+import { CheckCircle } from "./check-circle";
 import { Cover } from "./cover";
+import { Icon } from "./icon";
 import { closeSwipeRow, SwipeRow } from "./swipe-row";
 
 type TrackRowProps = {
@@ -31,9 +36,12 @@ type TrackRowProps = {
   onAddToPlaylist?: () => void;
   /** 有这个，左滑时再多一个「删除」（本地歌单里的歌） */
   onRemove?: () => void;
+  /** 只在多选时传：左侧显示勾选框，不能左滑 */
+  checked?: boolean;
+  onLongPress?: () => void;
 };
 
-/** 列表里的一首歌，高 64。有 onAddToPlaylist 时可以左滑 */
+/** 列表里的一首歌，高 64。有 onAddToPlaylist 且不在多选时可以左滑 */
 export function TrackRow({
   track,
   current,
@@ -41,7 +49,12 @@ export function TrackRow({
   onPress,
   onAddToPlaylist,
   onRemove,
+  checked,
+  onLongPress,
 }: TrackRowProps) {
+  const selecting = checked !== undefined;
+  // 手指按下的横坐标：横向滑动过再松手不算点击，否则多选时滑一下就会翻转勾选
+  const pressX = useRef(0);
   const { title, subtitle, metadata } = track;
   const artists = metadata?.artists.join("、") || subtitle;
   const duration = metadata?.durationMs ?? track.durationMs;
@@ -53,39 +66,58 @@ export function TrackRow({
 
   const row = (
     <Pressable
-      role="button"
+      role={selecting ? "checkbox" : "button"}
+      aria-checked={checked}
       aria-label={current ? `${title}，正在播放` : title}
       className="row h-16 gap-3 px-gutter active:opacity-55"
-      // 有展开的行时，点歌曲只用来收回，不播放
-      onPress={() => {
+      onPressIn={(e) => {
+        pressX.current = e.nativeEvent.pageX;
+      }}
+      onPress={(e) => {
+        if (Math.abs(e.nativeEvent.pageX - pressX.current) > 10) return;
+        // 有展开的行时，点歌曲只用来收回，不播放
         if (!closeSwipeRow()) onPress();
       }}
+      onLongPress={onLongPress}
     >
-      <Cover url={metadata?.artworkUrl} className="size-12 rounded-[6px]" />
+      {selecting ? <CheckCircle checked={checked} /> : null}
+      <View>
+        <Cover url={metadata?.artworkUrl} className="size-12 rounded-lg" />
+        {current ? (
+          <View className="fill center rounded-lg bg-scrim">
+            <Bars />
+          </View>
+        ) : null}
+      </View>
       <View className="flex-1">
         <Text
           numberOfLines={1}
-          className={cn("text-body", current ? "font-bold text-primary" : "text-foreground")}
+          className={cn(
+            "text-body",
+            current ? "font-bold text-primary" : "font-medium text-foreground",
+          )}
         >
           {title}
         </Text>
-        {text ? (
-          <Text numberOfLines={1} className="text-sub text-muted-foreground">
-            {text}
-          </Text>
-        ) : null}
+        <View className="row">
+          <CachedMark track={track} />
+          <QualityTag track={track} />
+          {text ? (
+            <Text numberOfLines={1} className="shrink text-sub text-muted-foreground">
+              {text}
+            </Text>
+          ) : null}
+        </View>
       </View>
-      {current ? (
-        <Bars />
-      ) : duration ? (
-        <Text className="text-sub text-muted-foreground tabular-nums">
+      {duration ? (
+        <Text className="text-label text-muted-foreground tabular-nums">
           {formatDuration(duration)}
         </Text>
       ) : null}
     </Pressable>
   );
 
-  if (!onAddToPlaylist) return row;
+  if (!onAddToPlaylist || selecting) return row;
 
   return (
     <SwipeRow
@@ -103,6 +135,35 @@ export function TrackRow({
     >
       {row}
     </SwipeRow>
+  );
+}
+
+/** 已缓存：绿色填充对勾 */
+function CachedMark({ track }: { track: ContentEntity }) {
+  const { wanted } = usePlayer();
+  if (!useCached(track.ref, wanted)) return null;
+  return (
+    <View aria-label="已缓存" className="mr-1.5 size-3.5 center rounded-full bg-success">
+      <Icon as={Check} strokeWidth={4} className="size-2.5 text-background" />
+    </View>
+  );
+}
+
+/** 这首歌最高的音质，无损是灰色，更高的是金色 */
+function QualityTag({ track }: { track: ContentEntity }) {
+  const tag = qualityTag(track);
+  if (!tag) return null;
+  return (
+    <View className={cn("mr-1.5 rounded px-1", tag.top ? "bg-gold-muted" : "bg-foreground/8")}>
+      <Text
+        className={cn(
+          "text-[10px] leading-[15px] font-semibold",
+          tag.top ? "text-gold" : "text-muted-foreground",
+        )}
+      >
+        {tag.label}
+      </Text>
+    </View>
   );
 }
 
@@ -144,5 +205,5 @@ function Bar({ from, duration, playing }: { from: number; duration: number; play
     return () => cancelAnimation(height);
   }, [playing, reduced, from, duration, height]);
 
-  return <Animated.View className="flex-1 bg-primary" style={style} />;
+  return <Animated.View className="flex-1 bg-white" style={style} />;
 }

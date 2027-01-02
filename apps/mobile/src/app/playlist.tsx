@@ -5,9 +5,9 @@ import Play from "lucide-react-native/icons/play";
 import Plus from "lucide-react-native/icons/plus";
 import RefreshCw from "lucide-react-native/icons/refresh-cw";
 import Trash from "lucide-react-native/icons/trash";
-import { useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, Text, View } from "react-native";
-import Animated, { LinearTransition } from "react-native-reanimated";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, BackHandler, FlatList, Pressable, Text, View } from "react-native";
+import Animated, { LinearTransition, SlideInDown } from "react-native-reanimated";
 
 import { useAddToPlaylist } from "@/components/add-to-playlist";
 import { Blank } from "@/components/blank";
@@ -21,6 +21,7 @@ import { Screen } from "@/components/screen";
 import { Sheet, SheetCancel } from "@/components/sheet";
 import { Skeleton } from "@/components/skeleton";
 import { closeSwipeRow } from "@/components/swipe-row";
+import { TextButton } from "@/components/text-button";
 import { showToast } from "@/components/toast";
 import { TrackRow } from "@/components/track-row";
 import { useUpdatePlaylist } from "@/components/update-playlist";
@@ -30,7 +31,7 @@ import {
   addLocalPlaylist,
   deleteLocalPlaylist,
   readLocalPlaylist,
-  removeLocalPlaylistTrack,
+  removeLocalPlaylistTracks,
 } from "@/music/local-playlists";
 import { findProvider } from "@/music/providers";
 import { entityKey, usePages } from "@/music/use-pages";
@@ -69,38 +70,79 @@ export default function PlaylistScreen() {
 
 function LocalPlaylistScreen({ id }: { id: number }) {
   const router = useRouter();
-  // 打开后只在「更新」成功时重新读取；删除后页面马上退出，不会闪出「不存在」
+  // 打开后只在歌曲变化时重新读取；删除后页面马上退出，不会闪出「不存在」
   const [playlist, setPlaylist] = useState(() => readLocalPlaylist(id));
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const update = useUpdatePlaylist(() => setPlaylist(readLocalPlaylist(id)));
-  const addTo = useAddToPlaylist();
+  // 多选时选中的歌的位置，没有值表示不在多选
+  const [selected, setSelected] = useState<number[]>();
+  const [confirmingRemove, setConfirmingRemove] = useState(false);
+  const update = useUpdatePlaylist(reload);
+  const addTo = useAddToPlaylist(() => setSelected(undefined));
   const { track } = usePlayer();
+  const selecting = selected !== undefined;
+
+  // 多选时按系统返回键，先退出多选，再按才离开
+  useEffect(() => {
+    if (!selecting) return;
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      setSelected(undefined);
+      return true;
+    });
+    return () => subscription.remove();
+  }, [selecting]);
+
+  /** 歌曲变了，原来选中的位置不再对应，所以同时退出多选 */
+  function reload() {
+    setPlaylist(readLocalPlaylist(id));
+    setSelected(undefined);
+  }
 
   function onDelete() {
     deleteLocalPlaylist(id);
     router.back();
   }
 
-  /** 删掉一首歌：不确认、不能撤销；不影响播放队列，正在播放的歌照常播完 */
-  function onRemoveTrack(index: number) {
-    removeLocalPlaylistTrack(id, index);
-    setPlaylist(readLocalPlaylist(id));
+  /** 删掉歌曲：不能撤销；不影响播放队列，正在播放的歌照常播完 */
+  function removeTracks(indexes: number[]) {
+    removeLocalPlaylistTracks(id, indexes);
+    reload();
+  }
+
+  function startSelecting(index: number) {
+    closeSwipeRow();
+    setSelected([index]);
+  }
+
+  function toggle(index: number) {
+    setSelected((indexes = []) =>
+      indexes.includes(index) ? indexes.filter((i) => i !== index) : [...indexes, index],
+    );
   }
 
   return (
     <Screen className="pt-safe">
-      <NavBar title="歌单">
-        {playlist ? (
-          <Pressable
-            role="button"
-            aria-label="删除歌单"
-            className="size-hit center active:opacity-55"
-            onPress={() => setConfirmingDelete(true)}
-          >
-            <Icon as={Trash} />
-          </Pressable>
-        ) : null}
-      </NavBar>
+      {playlist && selected ? (
+        <SelectBar
+          count={selected.length}
+          total={playlist.tracks.length}
+          onSelectAll={() => setSelected(playlist.tracks.map((_, index) => index))}
+          onClear={() => setSelected([])}
+          onDone={() => setSelected(undefined)}
+        />
+      ) : (
+        <NavBar title="歌单">
+          {playlist ? (
+            <Pressable
+              role="button"
+              aria-label="删除歌单"
+              className="size-hit center active:opacity-55"
+              onPress={() => setConfirmingDelete(true)}
+            >
+              <Icon as={Trash} />
+            </Pressable>
+          ) : null}
+        </NavBar>
+      )}
       {playlist ? (
         <View className="flex-1">
           <Animated.FlatList
@@ -134,9 +176,11 @@ function LocalPlaylistScreen({ id }: { id: number }) {
               <TrackRow
                 track={item}
                 current={track !== undefined && entityKey(track) === entityKey(item)}
-                onPress={() => playTrack(item)}
-                onAddToPlaylist={() => addTo.add(item)}
-                onRemove={() => onRemoveTrack(index)}
+                checked={selected?.includes(index)}
+                onPress={() => (selecting ? toggle(index) : playTrack(item))}
+                onLongPress={selecting ? undefined : () => startSelecting(index)}
+                onAddToPlaylist={() => addTo.add([item])}
+                onRemove={() => removeTracks([index])}
               />
             )}
           />
@@ -144,7 +188,32 @@ function LocalPlaylistScreen({ id }: { id: number }) {
       ) : (
         <Blank title="打不开" text="这个歌单已经不存在。" />
       )}
-      <MiniPlayerDock />
+      {playlist && selected ? (
+        // 多选时，底部的迷你播放栏换成批量操作
+        <Animated.View
+          entering={SlideInDown.duration(200)}
+          className="border-t border-border bg-background pb-safe"
+        >
+          <View className="row gap-3 px-gutter py-3">
+            <Button
+              title="加入歌单"
+              disabled={selected.length === 0}
+              className={cn("flex-1", selected.length === 0 && "opacity-55")}
+              // 按歌单里的顺序加，不按勾选的先后
+              onPress={() => addTo.add(playlist.tracks.filter((_, i) => selected.includes(i)))}
+            />
+            <Button
+              danger
+              title="删除"
+              disabled={selected.length === 0}
+              className={cn("flex-1", selected.length === 0 && "opacity-55")}
+              onPress={() => setConfirmingRemove(true)}
+            />
+          </View>
+        </Animated.View>
+      ) : (
+        <MiniPlayerDock />
+      )}
       {confirmingDelete && playlist ? (
         <Sheet title="删除这个歌单？" onClose={() => setConfirmingDelete(false)}>
           <Text className="px-gutter pb-4 text-[15px] leading-[23px] text-muted-foreground">
@@ -156,9 +225,54 @@ function LocalPlaylistScreen({ id }: { id: number }) {
           </View>
         </Sheet>
       ) : null}
+      {confirmingRemove && selected ? (
+        <Sheet title={`删除 ${selected.length} 首歌？`} onClose={() => setConfirmingRemove(false)}>
+          <Text className="px-gutter pb-4 text-[15px] leading-[23px] text-muted-foreground">
+            选中的歌曲将从这个歌单里删除，不能撤销。
+          </Text>
+          <View className="row gap-3 px-gutter pb-4">
+            <SheetCancel />
+            <Button
+              danger
+              title="删除"
+              className="flex-1"
+              onPress={() => {
+                setConfirmingRemove(false);
+                removeTracks(selected);
+              }}
+            />
+          </View>
+        </Sheet>
+      ) : null}
       {update.sheets}
       {addTo.sheets}
     </Screen>
+  );
+}
+
+type SelectBarProps = {
+  count: number;
+  total: number;
+  onSelectAll: () => void;
+  onClear: () => void;
+  onDone: () => void;
+};
+
+/** 多选时代替标题栏，高度相同 */
+function SelectBar({ count, total, onSelectAll, onClear, onDone }: SelectBarProps) {
+  const all = count === total;
+  return (
+    <View className="row min-h-13 px-2">
+      <View className="w-24 items-start">
+        <TextButton label={all ? "取消全选" : "全选"} onPress={all ? onClear : onSelectAll} />
+      </View>
+      <Text accessibilityRole="header" className="flex-1 text-center text-nav text-foreground">
+        已选 {count} 首
+      </Text>
+      <View className="w-24 items-end">
+        <TextButton label="完成" onPress={onDone} />
+      </View>
+    </View>
   );
 }
 
@@ -273,7 +387,7 @@ function PlaylistTracks({ provider, playlistRef, title }: TracksProps) {
             // 聚合音源里的歌来自其他平台，要标出来
             showSource={item.ref.providerId !== provider.id}
             onPress={() => playTrack(item)}
-            onAddToPlaylist={() => addTo.add(item)}
+            onAddToPlaylist={() => addTo.add([item])}
           />
         )}
         onEndReached={() => {

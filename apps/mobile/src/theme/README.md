@@ -15,7 +15,7 @@
 
 ## 常用类名
 
-- 颜色：`bg-primary` `text-primary-foreground` `bg-background` `text-foreground` `bg-muted` `text-muted-foreground` `bg-popover` `border-border` `text-destructive` `bg-scrim`
+- 颜色：`bg-primary` `text-primary-foreground` `bg-background` `text-foreground` `bg-muted` `text-muted-foreground` `bg-popover` `border-border` `text-destructive` `bg-scrim`；不跟随主题色的：`bg-success` 已缓存对勾、`text-gold` `bg-gold-muted` 高音质标签
 - 字号：`text-title` 28、`text-heading` 20、`text-nav` 17、`text-body` 16、`text-sub` 13、`text-label` 12
 - 尺寸：`px-gutter` 页面边距、`min-h-hit` / `size-hit` 点击区域、`rounded-control` `rounded-cover` `rounded-sheet`
 - 快捷类：`center` 居中、`row` 横排且垂直居中、`between` 横排两端对齐、`fill` 铺满父容器
