@@ -81,7 +81,7 @@ export function SearchResults({ provider, kind, query }: SearchResultsProps) {
             current={track !== undefined && entityKey(track) === entityKey(item)}
             showSource={item.ref.providerId !== provider.id}
             onPress={() => playTrack(item)}
-            onAddToPlaylist={() => addTo.add(item)}
+            onAddToPlaylist={() => addTo.add([item])}
           />
         )}
         {...listProps}

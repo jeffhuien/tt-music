@@ -108,7 +108,7 @@ export default function PlayerScreen() {
                   role="button"
                   aria-label="加入歌单"
                   className="size-hit center active:opacity-55"
-                  onPress={() => addTo.add(track)}
+                  onPress={() => addTo.add([track])}
                 >
                   <HeaderIcon icon={ListPlus} theme={headerTheme} />
                 </Pressable>

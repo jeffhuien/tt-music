@@ -1,7 +1,7 @@
 import type { ContentEntity } from "@repo/core";
 import ListPlus from "lucide-react-native/icons/list-plus";
 import Trash2 from "lucide-react-native/icons/trash-2";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Pressable, Text, View } from "react-native";
 import Animated, {
   cancelAnimation,
@@ -17,6 +17,7 @@ import { cn } from "@/lib/cn";
 import { formatDuration } from "@/lib/format-duration";
 import { usePlayer } from "@/player/player";
 
+import { CheckCircle } from "./check-circle";
 import { Cover } from "./cover";
 import { closeSwipeRow, SwipeRow } from "./swipe-row";
 
@@ -31,9 +32,12 @@ type TrackRowProps = {
   onAddToPlaylist?: () => void;
   /** 有这个，左滑时再多一个「删除」（本地歌单里的歌） */
   onRemove?: () => void;
+  /** 只在多选时传：左侧显示勾选框，不能左滑 */
+  checked?: boolean;
+  onLongPress?: () => void;
 };
 
-/** 列表里的一首歌，高 64。有 onAddToPlaylist 时可以左滑 */
+/** 列表里的一首歌，高 64。有 onAddToPlaylist 且不在多选时可以左滑 */
 export function TrackRow({
   track,
   current,
@@ -41,7 +45,12 @@ export function TrackRow({
   onPress,
   onAddToPlaylist,
   onRemove,
+  checked,
+  onLongPress,
 }: TrackRowProps) {
+  const selecting = checked !== undefined;
+  // 手指按下的横坐标：横向滑动过再松手不算点击，否则多选时滑一下就会翻转勾选
+  const pressX = useRef(0);
   const { title, subtitle, metadata } = track;
   const artists = metadata?.artists.join("、") || subtitle;
   const duration = metadata?.durationMs ?? track.durationMs;
@@ -53,14 +62,21 @@ export function TrackRow({
 
   const row = (
     <Pressable
-      role="button"
+      role={selecting ? "checkbox" : "button"}
+      aria-checked={checked}
       aria-label={current ? `${title}，正在播放` : title}
       className="row h-16 gap-3 px-gutter active:opacity-55"
-      // 有展开的行时，点歌曲只用来收回，不播放
-      onPress={() => {
+      onPressIn={(e) => {
+        pressX.current = e.nativeEvent.pageX;
+      }}
+      onPress={(e) => {
+        if (Math.abs(e.nativeEvent.pageX - pressX.current) > 10) return;
+        // 有展开的行时，点歌曲只用来收回，不播放
         if (!closeSwipeRow()) onPress();
       }}
+      onLongPress={onLongPress}
     >
+      {selecting ? <CheckCircle checked={checked} /> : null}
       <Cover url={metadata?.artworkUrl} className="size-12 rounded-[6px]" />
       <View className="flex-1">
         <Text
@@ -85,7 +101,7 @@ export function TrackRow({
     </Pressable>
   );
 
-  if (!onAddToPlaylist) return row;
+  if (!onAddToPlaylist || selecting) return row;
 
   return (
     <SwipeRow
