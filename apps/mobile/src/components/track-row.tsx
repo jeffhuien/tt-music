@@ -1,4 +1,5 @@
 import type { ContentEntity } from "@repo/core";
+import Check from "lucide-react-native/icons/check";
 import ListPlus from "lucide-react-native/icons/list-plus";
 import Trash2 from "lucide-react-native/icons/trash-2";
 import { useEffect } from "react";
@@ -15,9 +16,12 @@ import Animated, {
 
 import { cn } from "@/lib/cn";
 import { formatDuration } from "@/lib/format-duration";
+import { useCached } from "@/player/audio-cache";
 import { usePlayer } from "@/player/player";
+import { qualityTag } from "@/player/quality";
 
 import { Cover } from "./cover";
+import { Icon } from "./icon";
 import { closeSwipeRow, SwipeRow } from "./swipe-row";
 
 type TrackRowProps = {
@@ -61,24 +65,36 @@ export function TrackRow({
         if (!closeSwipeRow()) onPress();
       }}
     >
-      <Cover url={metadata?.artworkUrl} className="size-12 rounded-[6px]" />
+      <View>
+        <Cover url={metadata?.artworkUrl} className="size-12 rounded-lg" />
+        {current ? (
+          <View className="fill center rounded-lg bg-scrim">
+            <Bars />
+          </View>
+        ) : null}
+      </View>
       <View className="flex-1">
         <Text
           numberOfLines={1}
-          className={cn("text-body", current ? "font-bold text-primary" : "text-foreground")}
+          className={cn(
+            "text-body",
+            current ? "font-bold text-primary" : "font-medium text-foreground",
+          )}
         >
           {title}
         </Text>
-        {text ? (
-          <Text numberOfLines={1} className="text-sub text-muted-foreground">
-            {text}
-          </Text>
-        ) : null}
+        <View className="row">
+          <CachedMark track={track} />
+          <QualityTag track={track} />
+          {text ? (
+            <Text numberOfLines={1} className="shrink text-sub text-muted-foreground">
+              {text}
+            </Text>
+          ) : null}
+        </View>
       </View>
-      {current ? (
-        <Bars />
-      ) : duration ? (
-        <Text className="text-sub text-muted-foreground tabular-nums">
+      {duration ? (
+        <Text className="text-label text-muted-foreground tabular-nums">
           {formatDuration(duration)}
         </Text>
       ) : null}
@@ -103,6 +119,35 @@ export function TrackRow({
     >
       {row}
     </SwipeRow>
+  );
+}
+
+/** 已缓存：绿色填充对勾 */
+function CachedMark({ track }: { track: ContentEntity }) {
+  const { wanted } = usePlayer();
+  if (!useCached(track.ref, wanted)) return null;
+  return (
+    <View aria-label="已缓存" className="mr-1.5 size-3.5 center rounded-full bg-success">
+      <Icon as={Check} strokeWidth={4} className="size-2.5 text-background" />
+    </View>
+  );
+}
+
+/** 这首歌最高的音质，无损是灰色，更高的是金色 */
+function QualityTag({ track }: { track: ContentEntity }) {
+  const tag = qualityTag(track);
+  if (!tag) return null;
+  return (
+    <View className={cn("mr-1.5 rounded px-1", tag.top ? "bg-gold-muted" : "bg-foreground/8")}>
+      <Text
+        className={cn(
+          "text-[10px] leading-[15px] font-semibold",
+          tag.top ? "text-gold" : "text-muted-foreground",
+        )}
+      >
+        {tag.label}
+      </Text>
+    </View>
   );
 }
 
@@ -144,5 +189,5 @@ function Bar({ from, duration, playing }: { from: number; duration: number; play
     return () => cancelAnimation(height);
   }, [playing, reduced, from, duration, height]);
 
-  return <Animated.View className="flex-1 bg-primary" style={style} />;
+  return <Animated.View className="flex-1 bg-white" style={style} />;
 }

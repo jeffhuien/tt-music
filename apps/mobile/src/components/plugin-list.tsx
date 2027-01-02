@@ -56,7 +56,7 @@ export function PluginList() {
     <View>
       <Text
         accessibilityRole="header"
-        className="px-gutter pt-2 pb-1 text-[15px] leading-6 font-semibold text-foreground"
+        className="px-gutter pt-5 pb-1 text-[15px] leading-6 font-semibold text-foreground"
       >
         插件
       </Text>

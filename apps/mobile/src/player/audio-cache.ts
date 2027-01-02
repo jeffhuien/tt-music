@@ -36,6 +36,9 @@ export async function startDownload(
   return { uri, headers, loaded: 1, ready: async () => {} };
 }
 
+/** 这首歌按想要的音质是否已经缓存，给列表标对勾用 */
+export const useCached = (_ref: ResourceRef, _wanted: string) => false;
+
 export async function settleCached(_ref: ResourceRef, _wanted: string) {}
 
 export async function removeCached(_ref: ResourceRef, _wanted: string) {}

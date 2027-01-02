@@ -13,6 +13,7 @@ import { Platform } from "react-native";
 
 import { showToast } from "@/components/toast";
 import { getStorage } from "@/lib/local-storage";
+import { addPlayed } from "@/music/play-history";
 import { findProvider } from "@/music/providers";
 import {
   activeLineIndex,
@@ -170,7 +171,12 @@ type Source = {
   opening: boolean;
   /** 已经显示在锁屏和通知栏上 */
   shown: boolean;
+  /** 已经记入播放历史 */
+  recorded: boolean;
 };
+
+/** 刚找到音频，播放器还没有打开它 */
+const unopened = { opened: false, opening: false, shown: false, recorded: false };
 
 function getAudio() {
   if (audio) return audio;
@@ -213,7 +219,7 @@ async function load(position = 0) {
     if (fetched) {
       const { download, quality, providerKey, switchedTo } = fetched;
       const { uri, headers } = download;
-      source = { providerKey, download, uri, headers, opened: false, opening: false, shown: false };
+      source = { ...unopened, providerKey, download, uri, headers };
       update({ quality });
       watchDownload(signal);
       if (switchedTo) {
@@ -221,7 +227,7 @@ async function load(position = 0) {
         notify(`${own}无法播放，已换到${switchedTo}`);
       }
     } else if (cached) {
-      source = { uri: cached.uri, opened: false, opening: false, shown: false };
+      source = { ...unopened, uri: cached.uri };
       update({ quality: cached.quality });
     }
     // 用 Toast：在设置页切换时也要看得到
@@ -303,6 +309,12 @@ function onStatus(status: AudioStatus) {
     picked = false;
   }
   if (state.loading) update({ loading: false });
+  // 真正播出声音才算听过
+  const track = currentTrack();
+  if (status.playing && !source.recorded && track) {
+    source.recorded = true;
+    addPlayed(track);
+  }
 
   if (status.didJustFinish) return onFinish();
   // 在锁屏上暂停、拔掉耳机、被电话打断。刚点过播放/暂停时，原生报的是上一次点击的结果，
