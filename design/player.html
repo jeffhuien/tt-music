@@ -17,7 +17,9 @@
       .phone.player {
         --cover-top: #3d5a80;
         --cover-bottom: #1b2a3f;
-        /* 偏暗的背景：用深色主题里的字色，两种主题下一样 */
+      }
+      /* 偏暗的背景：用深色主题里的字色，两种主题下一样。底部弹层不跟着变 */
+      .phone.player > :not(.overlay) {
         --foreground: #f1f6f6;
         --muted-foreground: #aebfbd;
         --track: #354341;
@@ -289,7 +291,18 @@
               <img class="cover" src="assets/covers/01.svg" alt="" loading="lazy" /><span
                 class="main"
                 ><span class="name clip">晚风经过第七站</span
-                ><span class="sub clip">林屿 · 末班地铁</span></span
+                ><span class="sub clip"
+                  ><svg
+                    class="cached"
+                    data-lucide="circle-check"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="已缓存"
+                  >
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="m9 12 2 2 4-4" /></svg
+                  ><span class="tag top">母带</span>林屿 · 末班地铁</span
+                ></span
               ><span class="end"
                 ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
                 ><span class="time">4:08</span></span
@@ -299,7 +312,18 @@
               <img class="cover" src="assets/covers/07.svg" alt="" loading="lazy" /><span
                 class="main"
                 ><span class="name clip">把夏天寄给你</span
-                ><span class="sub clip">周末海岸 · 把夏天寄给你</span></span
+                ><span class="sub clip"
+                  ><svg
+                    class="cached"
+                    data-lucide="circle-check"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="已缓存"
+                  >
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="m9 12 2 2 4-4" /></svg
+                  ><span class="tag">无损</span>周末海岸 · 把夏天寄给你</span
+                ></span
               ><span class="end"
                 ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
                 ><span class="time">3:42</span></span
@@ -309,7 +333,9 @@
               <img class="cover" src="assets/covers/05.svg" alt="" loading="lazy" /><span
                 class="main"
                 ><span class="name clip">凌晨四点的便利店</span
-                ><span class="sub clip">陈知遥 · 城市失眠录</span></span
+                ><span class="sub clip"
+                  ><span class="tag">无损</span>陈知遥 · 城市失眠录</span
+                ></span
               ><span class="end"
                 ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
                 ><span class="time">4:31</span></span
@@ -319,7 +345,18 @@
               <img class="cover" src="assets/covers/02.svg" alt="" loading="lazy" /><span
                 class="main"
                 ><span class="name clip">山谷回信</span
-                ><span class="sub clip">北野、苏木 · 回信</span></span
+                ><span class="sub clip"
+                  ><svg
+                    class="cached"
+                    data-lucide="circle-check"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="已缓存"
+                  >
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="m9 12 2 2 4-4" /></svg
+                  ><span class="tag top">全景声</span>北野、苏木 · 回信</span
+                ></span
               ><span class="end"
                 ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
                 ><span class="time">5:02</span></span
@@ -339,7 +376,18 @@
               <img class="cover" src="assets/covers/04.svg" alt="" loading="lazy" /><span
                 class="main"
                 ><span class="name clip">旧相机</span
-                ><span class="sub clip">何以舟 · 三十六张底片</span></span
+                ><span class="sub clip"
+                  ><svg
+                    class="cached"
+                    data-lucide="circle-check"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="已缓存"
+                  >
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="m9 12 2 2 4-4" /></svg
+                  ><span class="tag">无损</span>何以舟 · 三十六张底片</span
+                ></span
               ><span class="end"
                 ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
                 ><span class="time">3:55</span></span
@@ -349,7 +397,9 @@
               <img class="cover" src="assets/covers/06.svg" alt="" loading="lazy" /><span
                 class="main"
                 ><span class="name clip">向海的房间</span
-                ><span class="sub clip">林屿 · 末班地铁</span></span
+                ><span class="sub clip"
+                  ><span class="tag top">母带</span>林屿 · 末班地铁</span
+                ></span
               ><span class="end"
                 ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
                 ><span class="time">4:16</span></span
@@ -359,7 +409,18 @@
               <img class="cover" src="assets/covers/09.svg" alt="" loading="lazy" /><span
                 class="main"
                 ><span class="name clip">月亮背面</span
-                ><span class="sub clip">沈星野 · 轨道之外</span></span
+                ><span class="sub clip"
+                  ><svg
+                    class="cached"
+                    data-lucide="circle-check"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="已缓存"
+                  >
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="m9 12 2 2 4-4" /></svg
+                  ><span class="tag top">Hi-Res</span>沈星野 · 轨道之外</span
+                ></span
               ><span class="end"
                 ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
                 ><span class="time">4:44</span></span
@@ -369,7 +430,9 @@
               <img class="cover" src="assets/covers/08.svg" alt="" loading="lazy" /><span
                 class="main"
                 ><span class="name clip">一百级台阶</span
-                ><span class="sub clip">陈知遥 · 城市失眠录</span></span
+                ><span class="sub clip"
+                  ><span class="tag">无损</span>陈知遥 · 城市失眠录</span
+                ></span
               ><span class="end"
                 ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
                 ><span class="time">3:18</span></span
@@ -379,7 +442,18 @@
               <img class="cover" src="assets/covers/10.svg" alt="" loading="lazy" /><span
                 class="main"
                 ><span class="name clip">慢一点，再慢一点</span
-                ><span class="sub clip">周末海岸 · 慢一点</span></span
+                ><span class="sub clip"
+                  ><svg
+                    class="cached"
+                    data-lucide="circle-check"
+                    viewBox="0 0 24 24"
+                    role="img"
+                    aria-label="已缓存"
+                  >
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="m9 12 2 2 4-4" /></svg
+                  >周末海岸 · 慢一点</span
+                ></span
               ><span class="end"
                 ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
                 ><span class="time">4:59</span></span
@@ -389,7 +463,9 @@
               <img class="cover" src="assets/covers/12.svg" alt="" loading="lazy" /><span
                 class="main"
                 ><span class="name clip">蓝色信号灯</span
-                ><span class="sub clip">无人电台 · 调频 98.6</span></span
+                ><span class="sub clip"
+                  ><span class="tag">无损</span>无人电台 · 调频 98.6</span
+                ></span
               ><span class="end"
                 ><span class="bars" role="img" aria-label="正在播放"><i></i><i></i><i></i></span
                 ><span class="time">3:36</span></span
