@@ -144,7 +144,11 @@ export function Sheet({
                   <Icon as={ChevronLeft} />
                 </Pressable>
               ) : null}
-              <Text accessibilityRole="header" className="text-nav text-foreground">
+              <Text
+                accessibilityRole="header"
+                numberOfLines={1}
+                className="shrink text-nav text-foreground"
+              >
                 {title}
                 {count === undefined ? null : (
                   <Text className="font-normal text-muted-foreground"> {count}</Text>

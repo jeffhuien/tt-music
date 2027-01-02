@@ -12,7 +12,7 @@ import {
 } from "@/music/local-playlists";
 
 import { Cover } from "./cover";
-import { CreatePlaylistForm } from "./create-playlist-sheet";
+import { CreatePlaylistForm } from "./create-playlist-form";
 import { Icon } from "./icon";
 import { LikedCover } from "./liked-cover";
 import { Sheet } from "./sheet";

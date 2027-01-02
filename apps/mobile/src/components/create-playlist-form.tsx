@@ -4,7 +4,6 @@ import { Text, TextInput, type TextInputInstance, View } from "react-native";
 import { cn } from "@/lib/cn";
 
 import { Button } from "./button";
-import { Sheet } from "./sheet";
 
 /** 歌单名称最长 40 个字 */
 const MAX_LENGTH = 40;
@@ -13,15 +12,6 @@ type FormProps = {
   /** 传入的名称已去掉首尾空格，不会是空的 */
   onCreate: (name: string) => void;
 };
-
-/** 新建歌单的弹层 */
-export function CreatePlaylistSheet({ onClose, onCreate }: FormProps & { onClose: () => void }) {
-  return (
-    <Sheet title="新建歌单" onClose={onClose}>
-      <CreatePlaylistForm onCreate={onCreate} />
-    </Sheet>
-  );
-}
 
 /** 新建歌单的内容：输入名称，名称可以和已有的重复。放在 Sheet 里用 */
 export function CreatePlaylistForm({ onCreate }: FormProps) {
