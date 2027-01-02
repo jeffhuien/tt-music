@@ -4,7 +4,7 @@
 /*
  * 颜色。类名去掉 --color- 前缀使用：bg-primary、text-muted-foreground、border-border
  * 这里是默认主题色（青绿）；其余 5 套在 theme/accents.ts，运行时覆盖下面的值。
- * 新增变量时 light、dark 都要写，accents.ts 里也要补上。
+ * 新增变量时 light、dark 都要写；跟随主题色的，accents.ts 里也要补上。
  */
 @layer theme {
   :root {
@@ -23,6 +23,9 @@
       --color-glow-a: #bdf3ed;
       --color-glow-b: #d8f8e2;
       --color-destructive: #c4161c;
+      --color-success: #17a34a;
+      --color-gold: #8a5a00;
+      --color-gold-muted: rgba(201, 138, 10, 0.16);
       --color-scrim: rgba(0, 0, 0, 0.42);
     }
 
@@ -41,6 +44,9 @@
       --color-glow-a: #013d39;
       --color-glow-b: #12301e;
       --color-destructive: #ff8078;
+      --color-success: #3ddc78;
+      --color-gold: #f2c66d;
+      --color-gold-muted: rgba(242, 198, 109, 0.16);
       --color-scrim: rgba(0, 0, 0, 0.6);
     }
   }

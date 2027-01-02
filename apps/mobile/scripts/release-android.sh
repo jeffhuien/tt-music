@@ -104,8 +104,8 @@ build_test() {
   local signing=${SIGNING_DIR:-$PWD/signing}
   [ -f "$signing/test.jks" ] && [ -f "$signing/test.password" ] || die "$signing 里没有 test.jks 和 test.password"
   check_committed
-  # 下面几项供 verify 核对。版本号的规则和 app.config.ts 一致：最新一次提交的北京时间
-  VERSION=dev.v$VERSION-$(TZ=Asia/Shanghai date -d "@$(git log -1 --format=%ct)" +%m%d-%H%M)
+  # 下面几项供 verify 核对。版本号的规则和 app.config.ts 一致：最后一位加 1，再接最新一次提交的北京时间
+  VERSION=dev.v${VERSION%.*}.$((${VERSION##*.} + 1))-$(TZ=Asia/Shanghai date -d "@$(git log -1 --format=%ct)" +%m%d-%H%M)
   PACKAGE=com.ttmusic.app.test
   CERT=0ae68ec50c58789f924b1746864b65c5f884601fe6f60ac8df6896fa2284580e
   APK=$PWD/dist/tt-music-$VERSION.apk

@@ -383,6 +383,7 @@ button:disabled {
 
 /* ---------- 列表行 ---------- */
 .row {
+  position: relative;
   width: 100%;
   min-height: 64px;
   padding: 8px var(--gutter);
@@ -395,7 +396,7 @@ button:disabled {
   width: 48px;
   height: 48px;
   flex: none;
-  border-radius: 6px;
+  border-radius: 8px;
 }
 .row.tall {
   min-height: 80px;
@@ -425,23 +426,63 @@ button:disabled {
   align-items: center;
   gap: 4px;
 }
+/* 歌曲行：歌名稍粗；正在播放的竖线盖在封面上，时长一直显示 */
+.row[data-track] .name {
+  font-weight: 500;
+}
 .row[aria-current="true"] .name {
   color: var(--primary);
   font-weight: 700;
 }
+.row[data-track] .time {
+  font-size: var(--text-label);
+}
 .bars {
   display: none;
-  width: 16px;
-  height: 14px;
+  position: absolute;
+  left: var(--gutter);
+  top: 8px;
+  width: 48px;
+  height: 48px;
+  padding: 17px 16px;
+  border-radius: 8px;
   align-items: flex-end;
   gap: 2px;
-  color: var(--primary);
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
 }
 .row[aria-current="true"] .bars {
   display: flex;
 }
-.row[aria-current="true"] .time {
-  display: none;
+/* 第二行最前面：已缓存的绿色对勾、这首歌的最高音质 */
+.cached {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin: 0 4px 0 -1px;
+  vertical-align: -3.5px;
+  fill: var(--success);
+  stroke: var(--background);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 4px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 15px;
+  vertical-align: 1px;
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
+  color: var(--muted-foreground);
+}
+/* 比无损更高的：Hi-Res、全景声、母带等 */
+.tag.top {
+  background: var(--gold-muted);
+  color: var(--gold);
 }
 .bars i {
   flex: 1;
