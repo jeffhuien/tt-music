@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>「我的」和「歌单」改版 · 设计大图</title>
+    <link rel="stylesheet" href="../assets/tokens.css" />
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        width: 1880px;
+        padding: 80px 64px 96px;
+        background: #e9efee;
+        color: var(--foreground);
+        font:
+          400 28px/1.5 -apple-system,
+          "PingFang SC",
+          "Noto Sans SC",
+          "Noto Sans CJK SC",
+          "Microsoft YaHei",
+          sans-serif;
+      }
+      h1 {
+        font-size: 76px;
+        line-height: 1.25;
+      }
+      .lead {
+        margin-top: 12px;
+        font-size: 34px;
+        color: var(--muted-foreground);
+      }
+      section {
+        margin-top: 88px;
+      }
+      h2 {
+        margin-bottom: 32px;
+        padding-top: 28px;
+        border-top: 4px solid var(--foreground);
+        font-size: 52px;
+        line-height: 1.3;
+      }
+      .shots {
+        display: grid;
+        grid-template-columns: repeat(4, 390px);
+        gap: 56px 64px;
+      }
+      iframe,
+      .shot > img {
+        display: block;
+        width: 390px;
+        height: 844px;
+        border: 0;
+        border-radius: 28px;
+        background: #fff;
+      }
+      .shot h3 {
+        margin-top: 24px;
+        font-size: 34px;
+        line-height: 1.35;
+      }
+      .shot p {
+        margin-top: 6px;
+        text-wrap: pretty;
+      }
+      .notes {
+        grid-column: span 2;
+        align-self: start;
+        padding: 44px 48px;
+        border-radius: 28px;
+        background: #fff;
+        font-size: 32px;
+      }
+      .notes h3 {
+        font-size: 40px;
+      }
+      .notes h3 + ul {
+        margin-top: 12px;
+      }
+      .notes ul {
+        padding-left: 36px;
+      }
+      .notes ul + h3 {
+        margin-top: 32px;
+      }
+      .notes li {
+        margin-top: 10px;
+      }
+      /* 六种主题色：缩小到三分之二，只露上半部分 */
+      .accents {
+        grid-column: span 2;
+        display: grid;
+        grid-template-columns: repeat(3, 264px);
+        gap: 20px 26px;
+        align-content: start;
+      }
+      .accents div {
+        height: 372px;
+        overflow: hidden;
+        border-radius: 20px;
+      }
+      .accents iframe {
+        transform: scale(0.677);
+        transform-origin: 0 0;
+      }
+      .accents p {
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>「我的」和「歌单」两个页面改版</h1>
+    <p class="lead">
+      先看前三排，在方向 A 和方向 B 里选一个。再往下是方向 A 的各种情况。歌名、歌手和封面都是编的。
+    </p>
+
+    <section>
+      <h2>第一排：现在的样子</h2>
+      <div class="shots">
+        <div class="shot">
+          <img src="current/mine.png" alt="" />
+          <h3>我的</h3>
+          <p>三块长得一样。听过什么歌看不到，要先点进去。</p>
+        </div>
+        <div class="shot">
+          <img src="current/playlists.png" alt="" />
+          <h3>歌单</h3>
+          <p>右上角挤着三个按钮。更新、删除要左滑才看得到。</p>
+        </div>
+        <div class="notes">
+          <h3>「我的」的问题</h3>
+          <ul>
+            <li>没有标题，分不出哪块重要</li>
+            <li>播放历史最常用，却只有一行字</li>
+            <li>插件装好后很少动，却占了最大的位置</li>
+            <li>同一行里，点名字是看详情，点开关是停用</li>
+          </ul>
+          <h3>「歌单」的问题</h3>
+          <ul>
+            <li>更新、删除藏在左滑里，没有提示</li>
+            <li>想听一个歌单，要先点进去再点播放</li>
+            <li>看不出哪个歌单是导入的、能不能更新</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>第二排：方向 A（推荐），听歌放前面，工具收起来</h2>
+      <div class="shots">
+        <div class="shot">
+          <iframe src="mine-a.html?theme=light&still"></iframe>
+          <h3>我的</h3>
+          <p>最近听的 6 首直接摆出来，点封面就播放。插件和设置收成两行。</p>
+        </div>
+        <div class="shot">
+          <iframe src="playlists-a.html?theme=light&still"></iframe>
+          <h3>歌单</h3>
+          <p>点 ▶ 直接播放，点「⋯」更新或删除，点「＋」新建或导入。</p>
+        </div>
+        <div class="notes">
+          <h3>好在哪</h3>
+          <ul>
+            <li>最常做的事都只要点一下：接着听歌、播放歌单</li>
+            <li>歌单名能显示两行，一屏能看到 6 个歌单</li>
+            <li>每个功能都有看得见的按钮，左滑和长按照样能用</li>
+            <li>歌单有 ↻ 标记的能更新，没有的不能</li>
+          </ul>
+          <h3>不足</h3>
+          <ul>
+            <li>开关插件要多点一下：先点「插件」，再点开关</li>
+            <li>歌单封面比方向 B 小</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>第三排：方向 B，大封面，全部摊开</h2>
+      <div class="shots">
+        <div class="shot">
+          <iframe src="mine-b.html?theme=light&still"></iframe>
+          <h3>我的</h3>
+          <p>历史和插件各一张卡片，开关直接能点。设置在右上角的齿轮里。</p>
+        </div>
+        <div class="shot">
+          <iframe src="playlists-b.html?theme=light&still"></iframe>
+          <h3>歌单</h3>
+          <p>和首页推荐歌单一样的大封面。点封面上的 ▶ 播放，点「⋯」更新或删除。</p>
+        </div>
+        <div class="notes">
+          <h3>好在哪</h3>
+          <ul>
+            <li>封面大，更好看，和首页最像</li>
+            <li>插件开关不用点开就能用</li>
+          </ul>
+          <h3>不足</h3>
+          <ul>
+            <li>一屏只能看全 4 个歌单，歌单多了要一直往下滑</li>
+            <li>歌单名的位置窄，长名字更容易显示不全</li>
+            <li>插件仍然占一大块，装得越多，页面越长</li>
+            <li>最近听的歌只能摆 3 首</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>方向 A 里「我的」的各种情况</h2>
+      <div class="shots">
+        <div class="shot">
+          <iframe src="mine-a.html?theme=light&still"></iframe>
+          <h3>平时</h3>
+          <p>正在放的歌有跳动的竖线。点「全部」看完整的播放历史。</p>
+        </div>
+        <div class="shot">
+          <iframe src="mine-a.html?theme=light&still&state=plugins"></iframe>
+          <h3>点「插件」</h3>
+          <p>从底部弹出。上面一行点开看详情，下面一行是开关。</p>
+        </div>
+        <div class="shot">
+          <iframe src="mine-a.html?theme=light&still&state=failed"></iframe>
+          <h3>插件加载失败</h3>
+          <p>「插件」下面变成红字，不用点开就知道出了问题。</p>
+        </div>
+        <div class="shot">
+          <iframe src="mine-a.html?theme=light&still&state=plugins-failed"></iframe>
+          <h3>点开看原因</h3>
+          <p>写明失败的原因，下面就能重新安装。</p>
+        </div>
+        <div class="shot">
+          <iframe src="mine-a.html?theme=light&still&state=empty"></iframe>
+          <h3>刚装好 App</h3>
+          <p>什么都没有时，先引导装插件。装好后这块就消失。</p>
+        </div>
+        <div class="shot">
+          <iframe src="mine-a.html?theme=light&still&state=link"></iframe>
+          <h3>点「粘贴链接」</h3>
+          <p>从底部弹出输入框，粘贴后点「安装」。</p>
+        </div>
+        <div class="shot">
+          <iframe src="mine-a.html?theme=light&still&state=install"></iframe>
+          <h3>再装一个插件</h3>
+          <p>在「插件」里点「安装插件」，选文件或链接，和现在一样。</p>
+        </div>
+        <div class="shot">
+          <iframe src="mine-a.html?theme=light&still&state=install-failed"></iframe>
+          <h3>安装失败</h3>
+          <p>原因写在按钮上面，可以马上再试。安装中按钮显示「正在安装…」。</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>方向 A 里「歌单」的各种情况</h2>
+      <div class="shots">
+        <div class="shot">
+          <iframe src="playlists-a.html?theme=light&still"></iframe>
+          <h3>平时</h3>
+          <p>点歌单名或封面打开歌单，点 ▶ 播放全部。</p>
+        </div>
+        <div class="shot">
+          <iframe src="playlists-a.html?theme=light&still&state=more"></iframe>
+          <h3>点「⋯」</h3>
+          <p>这个歌单能做的事都在这里。自己建的歌单没有「更新」。</p>
+        </div>
+        <div class="shot">
+          <iframe src="playlists-a.html?theme=light&still&state=swipe"></iframe>
+          <h3>左滑（快捷方式）</h3>
+          <p>习惯左滑的照样能用，和现在一样。</p>
+        </div>
+        <div class="shot">
+          <iframe src="playlists-a.html?theme=light&still&state=delete"></iframe>
+          <h3>删除前先问一下</h3>
+          <p>从底部弹出，点「删除」才会删。更新前也会问。</p>
+        </div>
+        <div class="shot">
+          <iframe src="playlists-a.html?theme=light&still&state=edit"></iframe>
+          <h3>多选</h3>
+          <p>点「多选」或长按歌单进入。勾好后点底部的「删除」。</p>
+        </div>
+        <div class="shot">
+          <iframe src="playlists-a.html?theme=light&still&state=single"></iframe>
+          <h3>只有 1 个歌单</h3>
+          <p>下面直接放「新建」和「导入」，不再空一大片。</p>
+        </div>
+        <div class="shot">
+          <iframe src="playlists-a.html?theme=light&still&state=empty"></iframe>
+          <h3>没有歌单</h3>
+          <p>两个按钮，新建或导入，和现在一样。</p>
+        </div>
+        <div class="shot">
+          <iframe src="playlists-a.html?theme=light&still&state=add"></iframe>
+          <h3>点右上角「＋」</h3>
+          <p>选新建或导入。插件不支持导入时，直接进新建。</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>方向 A 的暗色和六种主题色</h2>
+      <div class="shots">
+        <div class="shot">
+          <iframe src="mine-a.html?theme=dark&still"></iframe>
+          <h3>我的，暗色</h3>
+          <p>跟着手机的深浅色自动切换。</p>
+        </div>
+        <div class="shot">
+          <iframe src="playlists-a.html?theme=dark&still"></iframe>
+          <h3>歌单，暗色</h3>
+          <p>布局和浅色完全一样。</p>
+        </div>
+        <div class="accents">
+          <span
+            ><div><iframe src="mine-a.html?theme=light&still&accent=teal"></iframe></div>
+            <p>青绿</p></span
+          >
+          <span
+            ><div><iframe src="playlists-a.html?theme=light&still&accent=blue"></iframe></div>
+            <p>天蓝</p></span
+          >
+          <span
+            ><div><iframe src="mine-a.html?theme=light&still&accent=violet"></iframe></div>
+            <p>藤紫</p></span
+          >
+          <span
+            ><div><iframe src="playlists-a.html?theme=light&still&accent=rose"></iframe></div>
+            <p>莓粉</p></span
+          >
+          <span
+            ><div><iframe src="mine-a.html?theme=light&still&accent=orange"></iframe></div>
+            <p>暖橙</p></span
+          >
+          <span
+            ><div><iframe src="playlists-a.html?theme=light&still&accent=graphite"></iframe></div>
+            <p>石墨</p></span
+          >
+        </div>
+      </div>
+    </section>
+  </body>
+</html>

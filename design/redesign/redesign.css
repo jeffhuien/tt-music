@@ -1,0 +1,294 @@
+/* 「我的」「歌单」改版稿新增的样式，其余沿用 ../assets/app.css。颜色全部用 tokens.css 的变量 */
+
+/* ---------- 两个方向共用 ---------- */
+.bad {
+  color: var(--destructive);
+}
+.row .main .name {
+  overflow: hidden;
+}
+/* 分区标题，右边可以带一个文字按钮 */
+.section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--hit);
+  padding: 0 8px 0 var(--gutter);
+}
+.section h2 {
+  font-size: var(--text-heading);
+  font-weight: 700;
+}
+.section .textbtn {
+  gap: 2px;
+  font-size: 15px;
+  color: var(--muted-foreground);
+}
+.card {
+  margin: 20px var(--gutter) 0;
+  border-radius: 16px;
+  background: var(--muted);
+}
+.sheet header h2 {
+  flex: 1;
+  min-width: 0;
+}
+.sheet .field .btn {
+  width: 100%;
+  margin: 16px 0;
+}
+.sheet .row.danger,
+.sheet .row.danger .badge {
+  color: var(--destructive);
+}
+.sheet-foot {
+  display: flex;
+  padding: 12px var(--gutter) 8px;
+}
+.error.pad {
+  margin-top: 4px;
+}
+
+/* 插件：上面一行进详情，下面一行开关，两种操作分开 */
+.enable {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  /* 和上面的插件名对齐 */
+  padding: 0 var(--gutter) 0 80px;
+  font-size: 15px;
+}
+
+/* ---------- 我的 A ---------- */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 12px;
+  padding: 4px var(--gutter) 0;
+}
+.tile {
+  min-width: 0;
+  text-align: left;
+}
+.tile > span {
+  display: block;
+}
+.tile .name {
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.tile .sub {
+  font-size: var(--text-label);
+  line-height: 17px;
+}
+.tile[aria-current="true"] .name {
+  color: var(--primary);
+  font-weight: 700;
+}
+.tile .art {
+  position: relative;
+}
+.tile .bars {
+  display: flex;
+  inset: 0;
+  width: auto;
+  height: auto;
+  padding: 40px;
+  border-radius: var(--radius-cover);
+}
+/* 封面上的小播放标记：点了直接播放 */
+.glyph {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+}
+.glyph .icon {
+  width: 11px;
+  height: 11px;
+}
+.links .row {
+  padding-inline: 16px;
+}
+.welcome {
+  margin: 4px var(--gutter) 16px;
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--muted);
+}
+.welcome h2 {
+  margin-top: 12px;
+  font-size: var(--text-heading);
+  font-weight: 700;
+}
+.welcome p {
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 23px;
+  color: var(--muted-foreground);
+}
+.welcome div {
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+}
+.welcome .btn {
+  padding: 0 8px;
+}
+.none {
+  padding: 0 var(--gutter);
+}
+
+/* ---------- 我的 B ---------- */
+.card .section {
+  padding: 4px 4px 0 16px;
+}
+.card .list .row,
+.card .plugin .row {
+  padding-inline: 16px;
+}
+.card .list .bars {
+  left: 16px;
+}
+.card .list,
+.card .plugin {
+  padding-bottom: 8px;
+}
+.card .enable {
+  padding: 0 16px 0 76px;
+}
+
+/* ---------- 歌单 A ---------- */
+.section.slim {
+  min-height: var(--hit);
+}
+.plrow {
+  display: flex;
+  align-items: center;
+  padding-right: 8px;
+}
+.plrow .row {
+  flex: 1;
+  min-width: 0;
+  padding-right: 4px;
+}
+/* 歌单名最多两行 */
+.plrow .main > .name,
+.plcard .name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.plrow .main > .name {
+  line-height: 22px;
+}
+/* 来源前面的小图标表示可以更新 */
+.sub .icon {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 3px;
+  vertical-align: -1px;
+}
+.playbtn {
+  position: relative;
+  color: var(--primary);
+}
+.playbtn::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.playbtn .icon {
+  width: 14px;
+  height: 14px;
+  position: relative;
+}
+.morebtn {
+  color: var(--muted-foreground);
+}
+.morebtn .icon {
+  width: 20px;
+  height: 20px;
+}
+.swipe .plrow {
+  position: relative;
+  background: var(--background);
+  transition: transform 0.2s ease;
+}
+body[data-current="swipe"] .swipe .plrow {
+  transform: translateX(calc(-1 * var(--swipe-w)));
+}
+/* 整行（含右侧按钮）一起移动，里面的链接不再单独移动 */
+body[data-current="swipe"] .swipe .plrow .row {
+  transform: none;
+}
+/* 没展开时不加底色，免得挡住右上角的光晕 */
+body:not([data-current="swipe"]) :is(.swipe, .swipe .plrow, .swipe .row) {
+  background: none;
+}
+.row.tall .badge {
+  width: 64px;
+  height: 64px;
+}
+.pick[aria-checked="false"] .icon {
+  display: none;
+}
+.pair {
+  display: flex;
+  gap: 12px;
+}
+
+/* ---------- 歌单 B ---------- */
+.walls {
+  padding-top: 4px;
+}
+.plcard {
+  position: relative;
+  min-width: 0;
+}
+.plcard .playbtn {
+  position: absolute;
+  right: 0;
+  /* 封面是正方形，宽度等于卡片宽度：贴着封面右下角 */
+  top: 0;
+  margin-top: calc(100% - 48px);
+  color: #fff;
+}
+.plcard .playbtn::before {
+  inset: 6px;
+  background: rgba(0, 0, 0, 0.45);
+}
+.plcard > div {
+  display: flex;
+  align-items: flex-start;
+}
+.plcard .main {
+  flex: 1;
+  min-width: 0;
+  padding-top: 8px;
+}
+.plcard .name {
+  font-size: 15px;
+  line-height: 21px;
+}
+.plcard .sub {
+  display: block;
+}
+.plcard .morebtn {
+  margin-right: -14px;
+}
+.page-title > div {
+  display: flex;
+  align-items: center;
+}

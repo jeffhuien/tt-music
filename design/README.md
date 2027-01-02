@@ -6,6 +6,8 @@
 
 歌名、歌手、歌词和封面都是虚构的示例。
 
+「我的」和「歌单」的改版稿在 `redesign/`，**待审核，还没有实现**：`board.html` 是合并的大图，`mine-a.html`、`playlists-a.html` 是推荐的方向 A，`mine-b.html`、`playlists-b.html` 是方向 B。选定后再更新到上面的正式稿和下面的约定。
+
 ## 页面与接口
 
 | 页面        | 功能                                                                                                       | 插件接口 / 数据                                              |

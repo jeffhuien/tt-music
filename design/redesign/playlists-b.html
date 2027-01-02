@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>歌单 B · tt-music 改版稿</title>
+    <link rel="stylesheet" href="../assets/tokens.css" />
+    <link rel="stylesheet" href="../assets/app.css" />
+    <link rel="stylesheet" href="redesign.css" />
+    <script src="redesign.js" defer></script>
+    <script src="../assets/app.js" defer></script>
+  </head>
+  <body data-default="default">
+    <div class="phone">
+      <header class="page-title">
+        <h1>歌单</h1>
+        <div>
+          <button class="textbtn">多选</button
+          ><button class="iconbtn" aria-label="新建或导入歌单" data-go="add">
+            <svg data-lucide="plus"></svg>
+          </button>
+        </div>
+      </header>
+      <main class="scroll">
+        <div class="grid walls">
+          <div class="plcard">
+            <a href="../playlist.html?state=local"
+              ><img class="cover" src="../assets/covers/01.svg" alt="" /></a
+            ><button class="iconbtn playbtn" aria-label="播放 傍晚六点，吹着晚风回家">
+              <svg class="solid" data-lucide="play"></svg>
+            </button>
+            <div>
+              <a class="main" href="../playlist.html?state=local"
+                ><span class="name">傍晚六点，吹着晚风回家</span
+                ><span class="sub clip"
+                  >128 首 · <svg data-lucide="refresh-cw"></svg>链接导入</span
+                ></a
+              ><button
+                class="iconbtn morebtn"
+                aria-label="傍晚六点，吹着晚风回家 的更多操作"
+                data-go="more"
+              >
+                <svg data-lucide="ellipsis"></svg>
+              </button>
+            </div>
+          </div>
+          <div class="plcard">
+            <a href="../playlist.html?state=local"
+              ><img class="cover" src="../assets/covers/05.svg" alt="" /></a
+            ><button class="iconbtn playbtn" aria-label="播放 深夜写字楼，适合戴耳机的 50 首">
+              <svg class="solid" data-lucide="play"></svg>
+            </button>
+            <div>
+              <a class="main" href="../playlist.html?state=local"
+                ><span class="name">深夜写字楼，适合戴耳机的 50 首</span
+                ><span class="sub clip"
+                  >50 首 · <svg data-lucide="refresh-cw"></svg>链接导入</span
+                ></a
+              ><button
+                class="iconbtn morebtn"
+                aria-label="深夜写字楼，适合戴耳机的 50 首 的更多操作"
+                data-go="more"
+              >
+                <svg data-lucide="ellipsis"></svg>
+              </button>
+            </div>
+          </div>
+          <div class="plcard">
+            <a href="../playlist.html?state=local"
+              ><img class="cover" src="../assets/covers/10.svg" alt="" /></a
+            ><button class="iconbtn playbtn" aria-label="播放 周末开车听">
+              <svg class="solid" data-lucide="play"></svg>
+            </button>
+            <div>
+              <a class="main" href="../playlist.html?state=local"
+                ><span class="name">周末开车听</span><span class="sub clip">24 首</span></a
+              ><button class="iconbtn morebtn" aria-label="周末开车听 的更多操作" data-go="more">
+                <svg data-lucide="ellipsis"></svg>
+              </button>
+            </div>
+          </div>
+          <div class="plcard">
+            <a href="../playlist.html?state=local"
+              ><img class="cover" src="../assets/covers/09.svg" alt="" /></a
+            ><button class="iconbtn playbtn" aria-label="播放 睡前半小时">
+              <svg class="solid" data-lucide="play"></svg>
+            </button>
+            <div>
+              <a class="main" href="../playlist.html?state=local"
+                ><span class="name">睡前半小时</span><span class="sub clip">32 首</span></a
+              ><button class="iconbtn morebtn" aria-label="睡前半小时 的更多操作" data-go="more">
+                <svg data-lucide="ellipsis"></svg>
+              </button>
+            </div>
+          </div>
+          <div class="plcard">
+            <a href="../playlist.html?state=local"
+              ><img class="cover" src="../assets/covers/chart-1.svg" alt="" /></a
+            ><button class="iconbtn playbtn" aria-label="播放 热歌榜">
+              <svg class="solid" data-lucide="play"></svg>
+            </button>
+            <div>
+              <a class="main" href="../playlist.html?state=local"
+                ><span class="name">热歌榜</span
+                ><span class="sub clip"
+                  >100 首 · <svg data-lucide="refresh-cw"></svg>排行榜</span
+                ></a
+              ><button class="iconbtn morebtn" aria-label="热歌榜 的更多操作" data-go="more">
+                <svg data-lucide="ellipsis"></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </main>
+      <footer
+        class="dock"
+        data-plan="b"
+        data-page="playlists"
+        data-mini="default more update delete add create"
+      ></footer>
+      <div class="overlay" data-state="add" data-back="default">
+        <section class="sheet" role="dialog" aria-modal="true" aria-label="添加歌单">
+          <header>
+            <h2 class="clip">添加歌单</h2>
+            <button class="iconbtn" aria-label="关闭" data-go="default">
+              <svg data-lucide="x"></svg>
+            </button>
+          </header>
+          <div class="list">
+            <button class="row" data-go="create">
+              <span class="badge plain"><svg data-lucide="plus"></svg></span
+              ><span class="main"
+                ><span class="name">新建歌单</span
+                ><span class="sub">取个名字，再把喜欢的歌加进来</span></span
+              ></button
+            ><button class="row" onclick="location.href = '../import.html'">
+              <span class="badge plain"><svg data-lucide="import"></svg></span
+              ><span class="main"
+                ><span class="name">导入歌单</span
+                ><span class="sub">粘贴其他平台的歌单链接</span></span
+              >
+            </button>
+          </div>
+        </section>
+      </div>
+      <div class="overlay" data-state="create" data-back="default">
+        <section class="sheet" role="dialog" aria-modal="true" aria-label="新建歌单">
+          <header>
+            <h2 class="clip">新建歌单</h2>
+            <button class="iconbtn" aria-label="关闭" data-go="default">
+              <svg data-lucide="x"></svg>
+            </button>
+          </header>
+          <div class="field">
+            <div class="control">
+              <input
+                id="name"
+                type="text"
+                maxlength="40"
+                aria-label="歌单名称"
+                placeholder="歌单名称"
+                data-enables="#create"
+              />
+            </div>
+            <button id="create" class="btn primary" disabled data-go="default" data-toast="已创建">
+              创建
+            </button>
+          </div>
+        </section>
+      </div>
+      <div class="overlay" data-state="more" data-back="default">
+        <section
+          class="sheet"
+          role="dialog"
+          aria-modal="true"
+          aria-label="深夜写字楼，适合戴耳机的 50 首"
+        >
+          <header>
+            <h2 class="clip">深夜写字楼，适合戴耳机的 50 首</h2>
+            <button class="iconbtn" aria-label="关闭" data-go="default">
+              <svg data-lucide="x"></svg>
+            </button>
+          </header>
+          <div class="list">
+            <button class="row" data-go="default">
+              <span class="badge plain"><svg data-lucide="play"></svg></span
+              ><span class="main"><span class="name">播放全部</span></span></button
+            ><button class="row" data-go="update">
+              <span class="badge plain"><svg data-lucide="refresh-cw"></svg></span
+              ><span class="main"
+                ><span class="name">更新</span
+                ><span class="sub">用原歌单的最新内容替换现在的歌</span></span
+              ></button
+            ><button class="row danger" data-go="delete">
+              <span class="badge plain"><svg data-lucide="trash"></svg></span
+              ><span class="main"><span class="name">删除</span></span>
+            </button>
+          </div>
+        </section>
+      </div>
+      <div class="overlay" data-state="update" data-back="default">
+        <div class="dialog" role="alertdialog" aria-modal="true" aria-label="更新这个歌单？">
+          <h2>更新这个歌单？</h2>
+          <p>会用原歌单的最新内容替换当前歌曲。</p>
+          <div>
+            <button class="btn" data-go="default">取消</button
+            ><button class="btn primary" data-go="default">更新</button>
+          </div>
+        </div>
+      </div>
+      <div class="overlay" data-state="delete" data-back="default">
+        <div class="dialog" role="alertdialog" aria-modal="true" aria-label="删除这个歌单？">
+          <h2>删除这个歌单？</h2>
+          <p>“深夜写字楼，适合戴耳机的 50 首”将从本机删除，不影响原平台上的歌单。</p>
+          <div>
+            <button class="btn" data-go="default">取消</button
+            ><button class="btn danger" data-go="default">删除</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
