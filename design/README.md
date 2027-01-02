@@ -6,7 +6,7 @@
 
 歌名、歌手、歌词和封面都是虚构的示例。
 
-「我的」和「歌单」的改版稿在 `redesign/`，**待审核，还没有实现**：`board.html` 是合并的大图，`mine-a.html`、`playlists-a.html` 是推荐的方向 A，`mine-b.html`、`playlists-b.html` 是方向 B。选定后再更新到上面的正式稿和下面的约定。
+「我的」「歌单」改版和「我喜欢」的设计稿在 `redesign/`，**待审核，还没有实现**。先看 `board.html`（合并的大图）。「我的」有两种排法：`mine.html`（推荐）和 `mine-2.html`；其余是 `playlists.html` 歌单标签页、`liked.html` 我喜欢、`player.html` 播放页的喜欢按钮、`lists.html` 歌曲行左滑、`rows.html` 左滑按钮尺寸。确认后再更新正式稿和下面的约定。
 
 ## 页面与接口
 

@@ -2,340 +2,446 @@
 <html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
-    <title>「我的」和「歌单」改版 · 设计大图</title>
+    <title>「我的」「歌单」和「我喜欢」· 第二轮设计大图</title>
     <link rel="stylesheet" href="../assets/tokens.css" />
     <style>
       * {
         box-sizing: border-box;
         margin: 0;
       }
+      /* 每个 .slice 单独切成一张 1600 宽的小图，高度不能超过 1100 */
       body {
-        width: 1880px;
-        padding: 80px 64px 96px;
+        width: 1600px;
         background: #e9efee;
         color: var(--foreground);
         font:
-          400 28px/1.5 -apple-system,
+          400 27px/1.45 -apple-system,
           "PingFang SC",
           "Noto Sans SC",
           "Noto Sans CJK SC",
           "Microsoft YaHei",
           sans-serif;
       }
-      h1 {
-        font-size: 76px;
-        line-height: 1.25;
+      .cover-title {
+        padding: 64px 40px 32px;
       }
-      .lead {
-        margin-top: 12px;
-        font-size: 34px;
+      h1 {
+        font-size: 64px;
+        line-height: 1.3;
+      }
+      .cover-title p {
+        margin-top: 8px;
+        font-size: 32px;
         color: var(--muted-foreground);
       }
-      section {
-        margin-top: 88px;
+      .slice {
+        padding: 24px 40px 28px;
       }
       h2 {
-        margin-bottom: 32px;
-        padding-top: 28px;
-        border-top: 4px solid var(--foreground);
-        font-size: 52px;
+        padding-bottom: 16px;
+        font-size: 42px;
         line-height: 1.3;
       }
       .shots {
         display: grid;
-        grid-template-columns: repeat(4, 390px);
-        gap: 56px 64px;
+        grid-template-columns: repeat(4, 351px);
+        justify-content: space-between;
       }
-      iframe,
-      .shot > img {
+      .frame {
+        width: 351px;
+        height: 760px;
+        overflow: hidden;
+        border-radius: 26px;
+      }
+      iframe {
         display: block;
         width: 390px;
         height: 844px;
         border: 0;
-        border-radius: 28px;
-        background: #fff;
+        transform: scale(0.9);
+        transform-origin: 0 0;
       }
       .shot h3 {
-        margin-top: 24px;
-        font-size: 34px;
+        margin-top: 14px;
+        font-size: 32px;
         line-height: 1.35;
       }
       .shot p {
-        margin-top: 6px;
+        margin-top: 2px;
         text-wrap: pretty;
       }
-      .notes {
-        grid-column: span 2;
-        align-self: start;
-        padding: 44px 48px;
-        border-radius: 28px;
-        background: #fff;
-        font-size: 32px;
-      }
-      .notes h3 {
-        font-size: 40px;
-      }
-      .notes h3 + ul {
-        margin-top: 12px;
-      }
-      .notes ul {
-        padding-left: 36px;
-      }
-      .notes ul + h3 {
-        margin-top: 32px;
-      }
-      .notes li {
-        margin-top: 10px;
-      }
-      /* 六种主题色：缩小到三分之二，只露上半部分 */
-      .accents {
-        grid-column: span 2;
+      .cols {
         display: grid;
-        grid-template-columns: repeat(3, 264px);
-        gap: 20px 26px;
-        align-content: start;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
       }
-      .accents div {
-        height: 372px;
+      .note {
+        padding: 28px 36px;
+        border-radius: 26px;
+        background: #fff;
+        font-size: 29px;
+      }
+      .note h3 {
+        font-size: 36px;
+      }
+      .note ul {
+        padding-left: 34px;
+      }
+      .note ul + h3 {
+        margin-top: 20px;
+      }
+      .note li {
+        margin-top: 8px;
+      }
+      .zoom {
+        display: grid;
+        grid-template-columns: 756px 1fr;
+        gap: 28px;
+        align-items: start;
+      }
+      .big {
+        width: 756px;
+        height: 790px;
         overflow: hidden;
+        border-radius: 26px;
+        background: #fff;
+      }
+      .big iframe {
+        width: 360px;
+        height: 380px;
+        transform: scale(2.1);
+      }
+      .accents {
+        display: grid;
+        grid-template-columns: repeat(6, 240px);
+        justify-content: space-between;
+        text-align: center;
+      }
+      .accents .frame {
+        width: 240px;
+        height: 520px;
         border-radius: 20px;
       }
       .accents iframe {
-        transform: scale(0.677);
-        transform-origin: 0 0;
-      }
-      .accents p {
-        text-align: center;
+        transform: scale(0.6154);
       }
     </style>
   </head>
   <body>
-    <h1>「我的」和「歌单」两个页面改版</h1>
-    <p class="lead">
-      先看前三排，在方向 A 和方向 B 里选一个。再往下是方向 A 的各种情况。歌名、歌手和封面都是编的。
-    </p>
-
-    <section>
-      <h2>第一排：现在的样子</h2>
+    <header class="cover-title">
+      <h1>「我的」「歌单」和「我喜欢」，第二轮设计</h1>
+      <p>先看第一排，选一种排法。歌名、歌手和封面都是编的。</p>
+    </header>
+    <section class="slice" id="01-mine-layouts">
+      <h2>「我的」新版：两种排法，选一种</h2>
       <div class="shots">
         <div class="shot">
-          <img src="current/mine.png" alt="" />
-          <h3>我的</h3>
-          <p>三块长得一样。听过什么歌看不到，要先点进去。</p>
+          <div class="frame"><iframe src="mine.html?theme=light&still"></iframe></div>
+          <h3>排法一（推荐）</h3>
+          <p>点大按钮播放我喜欢。最近的歌左右滑，点一下就播放。</p>
         </div>
         <div class="shot">
-          <img src="current/playlists.png" alt="" />
-          <h3>歌单</h3>
-          <p>右上角挤着三个按钮。更新、删除要左滑才看得到。</p>
+          <div class="frame"><iframe src="mine.html?state=end&theme=light&still"></iframe></div>
+          <h3>排法一，滑到最下面</h3>
+          <p>摆最近加的 5 个歌单，更多的点「全部」。</p>
         </div>
-        <div class="notes">
-          <h3>「我的」的问题</h3>
+        <div class="shot">
+          <div class="frame"><iframe src="mine-2.html?theme=light&still"></iframe></div>
+          <h3>排法二</h3>
+          <p>全是大封面。最近播放只摆 4 首，不写歌名。</p>
+        </div>
+        <div class="shot">
+          <div class="frame"><iframe src="mine-2.html?state=end&theme=light&still"></iframe></div>
+          <h3>排法二，滑到最下面</h3>
+          <p>插件和设置在最下面，要滑下来才看全。</p>
+        </div>
+      </div>
+    </section>
+    <section class="slice" id="02-compare">
+      <h2>两种排法怎么选，两个页面怎么分工</h2>
+      <div class="cols">
+        <div class="note">
+          <h3>排法一（推荐）</h3>
           <ul>
-            <li>没有标题，分不出哪块重要</li>
-            <li>播放历史最常用，却只有一行字</li>
-            <li>插件装好后很少动，却占了最大的位置</li>
-            <li>同一行里，点名字是看详情，点开关是停用</li>
+            <li>我喜欢、最近播放、歌单，打开就能看到</li>
+            <li>歌名看得全，歌单能直接播放、更新、删除</li>
+            <li>插件和设置是右上角两个图标，一直都在</li>
+            <li>不足：没有排法二的封面大</li>
           </ul>
-          <h3>「歌单」的问题</h3>
+        </div>
+        <div class="note">
+          <h3>排法二</h3>
           <ul>
-            <li>更新、删除藏在左滑里，没有提示</li>
-            <li>想听一个歌单，要先点进去再点播放</li>
-            <li>看不出哪个歌单是导入的、能不能更新</li>
+            <li>封面大，颜色更丰富</li>
+            <li>不足：长歌单名显示不全，最近的歌没有歌名</li>
+            <li>不足：更新、删除要先点「全部」去「歌单」页</li>
+            <li>不足：插件和设置要往下滑</li>
+          </ul>
+        </div>
+        <div class="note">
+          <h3>「我的」管：马上听</h3>
+          <ul>
+            <li>我喜欢、最近播放</li>
+            <li>最近加的 5 个歌单</li>
+            <li>顺手新建或导入一个歌单</li>
+            <li>插件、设置</li>
+          </ul>
+        </div>
+        <div class="note">
+          <h3>「歌单」管：全部歌单</h3>
+          <ul>
+            <li>我喜欢固定在最上面</li>
+            <li>下面是所有歌单，一个不少</li>
+            <li>看哪些是导入的、能不能更新</li>
+            <li>一次选几个删除</li>
           </ul>
         </div>
       </div>
     </section>
-
-    <section>
-      <h2>第二排：方向 A（推荐），听歌放前面，工具收起来</h2>
+    <section class="slice" id="03-mine-states">
+      <h2>「我的」排法一：各种情况</h2>
       <div class="shots">
         <div class="shot">
-          <iframe src="mine-a.html?theme=light&still"></iframe>
-          <h3>我的</h3>
-          <p>最近听的 6 首直接摆出来，点封面就播放。插件和设置收成两行。</p>
-        </div>
-        <div class="shot">
-          <iframe src="playlists-a.html?theme=light&still"></iframe>
-          <h3>歌单</h3>
-          <p>点 ▶ 直接播放，点「⋯」更新或删除，点「＋」新建或导入。</p>
-        </div>
-        <div class="notes">
-          <h3>好在哪</h3>
-          <ul>
-            <li>最常做的事都只要点一下：接着听歌、播放歌单</li>
-            <li>歌单名能显示两行，一屏能看到 6 个歌单</li>
-            <li>每个功能都有看得见的按钮，左滑和长按照样能用</li>
-            <li>歌单有 ↻ 标记的能更新，没有的不能</li>
-          </ul>
-          <h3>不足</h3>
-          <ul>
-            <li>开关插件要多点一下：先点「插件」，再点开关</li>
-            <li>歌单封面比方向 B 小</li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <section>
-      <h2>第三排：方向 B，大封面，全部摊开</h2>
-      <div class="shots">
-        <div class="shot">
-          <iframe src="mine-b.html?theme=light&still"></iframe>
-          <h3>我的</h3>
-          <p>历史和插件各一张卡片，开关直接能点。设置在右上角的齿轮里。</p>
-        </div>
-        <div class="shot">
-          <iframe src="playlists-b.html?theme=light&still"></iframe>
-          <h3>歌单</h3>
-          <p>和首页推荐歌单一样的大封面。点封面上的 ▶ 播放，点「⋯」更新或删除。</p>
-        </div>
-        <div class="notes">
-          <h3>好在哪</h3>
-          <ul>
-            <li>封面大，更好看，和首页最像</li>
-            <li>插件开关不用点开就能用</li>
-          </ul>
-          <h3>不足</h3>
-          <ul>
-            <li>一屏只能看全 4 个歌单，歌单多了要一直往下滑</li>
-            <li>歌单名的位置窄，长名字更容易显示不全</li>
-            <li>插件仍然占一大块，装得越多，页面越长</li>
-            <li>最近听的歌只能摆 3 首</li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <section>
-      <h2>方向 A 里「我的」的各种情况</h2>
-      <div class="shots">
-        <div class="shot">
-          <iframe src="mine-a.html?theme=light&still"></iframe>
-          <h3>平时</h3>
-          <p>正在放的歌有跳动的竖线。点「全部」看完整的播放历史。</p>
-        </div>
-        <div class="shot">
-          <iframe src="mine-a.html?theme=light&still&state=plugins"></iframe>
-          <h3>点「插件」</h3>
-          <p>从底部弹出。上面一行点开看详情，下面一行是开关。</p>
-        </div>
-        <div class="shot">
-          <iframe src="mine-a.html?theme=light&still&state=failed"></iframe>
-          <h3>插件加载失败</h3>
-          <p>「插件」下面变成红字，不用点开就知道出了问题。</p>
-        </div>
-        <div class="shot">
-          <iframe src="mine-a.html?theme=light&still&state=plugins-failed"></iframe>
-          <h3>点开看原因</h3>
-          <p>写明失败的原因，下面就能重新安装。</p>
-        </div>
-        <div class="shot">
-          <iframe src="mine-a.html?theme=light&still&state=empty"></iframe>
+          <div class="frame"><iframe src="mine.html?state=empty&theme=light&still"></iframe></div>
           <h3>刚装好 App</h3>
-          <p>什么都没有时，先引导装插件。装好后这块就消失。</p>
+          <p>先引导装插件，装好后这块消失。我喜欢一直都在。</p>
         </div>
         <div class="shot">
-          <iframe src="mine-a.html?theme=light&still&state=link"></iframe>
-          <h3>点「粘贴链接」</h3>
-          <p>从底部弹出输入框，粘贴后点「安装」。</p>
+          <div class="frame"><iframe src="mine.html?state=none&theme=light&still"></iframe></div>
+          <h3>还没有喜欢的歌</h3>
+          <p>我喜欢写着怎么加。没有歌，就不显示播放按钮。</p>
         </div>
         <div class="shot">
-          <iframe src="mine-a.html?theme=light&still&state=install"></iframe>
-          <h3>再装一个插件</h3>
-          <p>在「插件」里点「安装插件」，选文件或链接，和现在一样。</p>
+          <div class="frame"><iframe src="mine.html?state=failed&theme=light&still"></iframe></div>
+          <h3>插件加载失败</h3>
+          <p>标题下面多一条红色提醒，插件图标上有红点。</p>
         </div>
         <div class="shot">
-          <iframe src="mine-a.html?theme=light&still&state=install-failed"></iframe>
-          <h3>安装失败</h3>
-          <p>原因写在按钮上面，可以马上再试。安装中按钮显示「正在安装…」。</p>
+          <div class="frame">
+            <iframe src="mine.html?state=plugins-failed&theme=light&still"></iframe>
+          </div>
+          <h3>点「看原因」</h3>
+          <p>从底部弹出，写明原因，可以重新安装。</p>
         </div>
       </div>
     </section>
-
-    <section>
-      <h2>方向 A 里「歌单」的各种情况</h2>
+    <section class="slice" id="04-mine-actions">
+      <h2>「我的」排法一：点开以后</h2>
       <div class="shots">
         <div class="shot">
-          <iframe src="playlists-a.html?theme=light&still"></iframe>
+          <div class="frame"><iframe src="mine.html?state=plugins&theme=light&still"></iframe></div>
+          <h3>点插件图标</h3>
+          <p>看插件、开关插件、安装插件，都在这里。</p>
+        </div>
+        <div class="shot">
+          <div class="frame"><iframe src="mine.html?state=install&theme=light&still"></iframe></div>
+          <h3>点「安装插件」</h3>
+          <p>选文件或粘贴链接，和现在一样。</p>
+        </div>
+        <div class="shot">
+          <div class="frame"><iframe src="mine.html?state=more&theme=light&still"></iframe></div>
+          <h3>点歌单的「⋯」</h3>
+          <p>播放、更新、删除。自己建的歌单没有「更新」。</p>
+        </div>
+        <div class="shot">
+          <div class="frame"><iframe src="mine.html?state=add&theme=light&still"></iframe></div>
+          <h3>点「＋」</h3>
+          <p>新建或导入歌单。</p>
+        </div>
+      </div>
+    </section>
+    <section class="slice" id="05-playlists">
+      <h2>「歌单」标签页</h2>
+      <div class="shots">
+        <div class="shot">
+          <div class="frame"><iframe src="playlists.html?theme=light&still"></iframe></div>
           <h3>平时</h3>
-          <p>点歌单名或封面打开歌单，点 ▶ 播放全部。</p>
+          <p>我喜欢固定在最上面，用爱心做封面，没有「⋯」。</p>
         </div>
         <div class="shot">
-          <iframe src="playlists-a.html?theme=light&still&state=more"></iframe>
-          <h3>点「⋯」</h3>
-          <p>这个歌单能做的事都在这里。自己建的歌单没有「更新」。</p>
-        </div>
-        <div class="shot">
-          <iframe src="playlists-a.html?theme=light&still&state=swipe"></iframe>
-          <h3>左滑（快捷方式）</h3>
-          <p>习惯左滑的照样能用，和现在一样。</p>
-        </div>
-        <div class="shot">
-          <iframe src="playlists-a.html?theme=light&still&state=delete"></iframe>
-          <h3>删除前先问一下</h3>
-          <p>从底部弹出，点「删除」才会删。更新前也会问。</p>
-        </div>
-        <div class="shot">
-          <iframe src="playlists-a.html?theme=light&still&state=edit"></iframe>
+          <div class="frame">
+            <iframe src="playlists.html?state=edit&theme=light&still"></iframe>
+          </div>
           <h3>多选</h3>
-          <p>点「多选」或长按歌单进入。勾好后点底部的「删除」。</p>
+          <p>点「多选」或长按进入。我喜欢变淡，不能选。</p>
         </div>
         <div class="shot">
-          <iframe src="playlists-a.html?theme=light&still&state=single"></iframe>
-          <h3>只有 1 个歌单</h3>
-          <p>下面直接放「新建」和「导入」，不再空一大片。</p>
+          <div class="frame">
+            <iframe src="playlists.html?state=only&theme=light&still"></iframe>
+          </div>
+          <h3>没有其他歌单</h3>
+          <p>我喜欢还在，下面直接放新建和导入。</p>
         </div>
         <div class="shot">
-          <iframe src="playlists-a.html?theme=light&still&state=empty"></iframe>
-          <h3>没有歌单</h3>
-          <p>两个按钮，新建或导入，和现在一样。</p>
-        </div>
-        <div class="shot">
-          <iframe src="playlists-a.html?theme=light&still&state=add"></iframe>
-          <h3>点右上角「＋」</h3>
-          <p>选新建或导入。插件不支持导入时，直接进新建。</p>
+          <div class="frame">
+            <iframe src="playlists.html?state=delete&theme=light&still"></iframe>
+          </div>
+          <h3>删除前先问</h3>
+          <p>从底部弹出，点「删除」才会删。</p>
         </div>
       </div>
     </section>
-
-    <section>
-      <h2>方向 A 的暗色和六种主题色</h2>
+    <section class="slice" id="06-liked">
+      <h2>打开「我喜欢」</h2>
       <div class="shots">
         <div class="shot">
-          <iframe src="mine-a.html?theme=dark&still"></iframe>
-          <h3>我的，暗色</h3>
-          <p>跟着手机的深浅色自动切换。</p>
+          <div class="frame"><iframe src="liked.html?theme=light&still"></iframe></div>
+          <h3>有歌</h3>
+          <p>最新喜欢的在最上面。点「播放全部」从头听。</p>
         </div>
         <div class="shot">
-          <iframe src="playlists-a.html?theme=dark&still"></iframe>
-          <h3>歌单，暗色</h3>
-          <p>布局和浅色完全一样。</p>
+          <div class="frame"><iframe src="liked.html?state=empty&theme=light&still"></iframe></div>
+          <h3>没有歌</h3>
+          <p>写明两种加法：点爱心，或者左滑。</p>
         </div>
-        <div class="accents">
-          <span
-            ><div><iframe src="mine-a.html?theme=light&still&accent=teal"></iframe></div>
-            <p>青绿</p></span
-          >
-          <span
-            ><div><iframe src="playlists-a.html?theme=light&still&accent=blue"></iframe></div>
-            <p>天蓝</p></span
-          >
-          <span
-            ><div><iframe src="mine-a.html?theme=light&still&accent=violet"></iframe></div>
-            <p>藤紫</p></span
-          >
-          <span
-            ><div><iframe src="playlists-a.html?theme=light&still&accent=rose"></iframe></div>
-            <p>莓粉</p></span
-          >
-          <span
-            ><div><iframe src="mine-a.html?theme=light&still&accent=orange"></iframe></div>
-            <p>暖橙</p></span
-          >
-          <span
-            ><div><iframe src="playlists-a.html?theme=light&still&accent=graphite"></iframe></div>
-            <p>石墨</p></span
-          >
+        <div class="shot">
+          <div class="frame"><iframe src="liked.html?state=swipe&theme=light&still"></iframe></div>
+          <h3>左滑</h3>
+          <p>只有取消喜欢和加入歌单，没有删除。</p>
+        </div>
+        <div class="shot">
+          <div class="frame"><iframe src="liked.html?state=select&theme=light&still"></iframe></div>
+          <h3>长按多选</h3>
+          <p>选好后一起加入歌单，或者一起取消喜欢。</p>
+        </div>
+      </div>
+    </section>
+    <section class="slice" id="07-player">
+      <h2>播放页的喜欢按钮</h2>
+      <div class="shots">
+        <div class="shot">
+          <div class="frame"><iframe src="player.html?theme=light&still"></iframe></div>
+          <h3>封面页，没喜欢</h3>
+          <p>爱心在歌名右边，拇指容易点到。</p>
+        </div>
+        <div class="shot">
+          <div class="frame"><iframe src="player.html?state=liked&theme=light&still"></iframe></div>
+          <h3>封面页，已喜欢</h3>
+          <p>点一下，爱心弹一下并填满，提示已加入。</p>
+        </div>
+        <div class="shot">
+          <div class="frame">
+            <iframe src="player.html?state=lyrics&theme=light&still"></iframe>
+          </div>
+          <h3>歌词页，没喜欢</h3>
+          <p>也在歌名右边。歌词调整还在右下角，离得远。</p>
+        </div>
+        <div class="shot">
+          <div class="frame">
+            <iframe src="player.html?state=lyrics-liked&theme=light&still"></iframe>
+          </div>
+          <h3>歌词页，已喜欢</h3>
+          <p>再点一次就取消，不用确认。</p>
+        </div>
+      </div>
+    </section>
+    <section class="slice" id="08-swipe">
+      <h2>歌曲列表左滑就能喜欢</h2>
+      <div class="shots">
+        <div class="shot">
+          <div class="frame"><iframe src="lists.html?theme=light&still"></iframe></div>
+          <h3>排行榜、歌单、搜索</h3>
+          <p>左滑出两个按钮：喜欢、加入歌单。</p>
+        </div>
+        <div class="shot">
+          <div class="frame"><iframe src="lists.html?state=liked&theme=light&still"></iframe></div>
+          <h3>左滑已喜欢的歌</h3>
+          <p>变成「取消喜欢」。喜欢过的歌，右边有小爱心。</p>
+        </div>
+        <div class="shot">
+          <div class="frame"><iframe src="lists.html?state=local&theme=light&still"></iframe></div>
+          <h3>本地歌单</h3>
+          <p>三个按钮并排，「删除」单独隔开，不容易误点。</p>
+        </div>
+        <div class="shot">
+          <div class="frame">
+            <iframe src="lists.html?state=history&theme=light&still"></iframe>
+          </div>
+          <h3>播放历史</h3>
+          <p>和本地歌单一样。左滑时歌名还看得到。</p>
+        </div>
+      </div>
+    </section>
+    <section class="slice" id="09-swipe-size">
+      <h2>放大看左滑的按钮（窄屏手机，360 宽）</h2>
+      <div class="zoom">
+        <div class="big"><iframe src="rows.html?theme=light&still"></iframe></div>
+        <div class="note">
+          <h3>放得下</h3>
+          <ul>
+            <li>每个按钮宽 56，高 64，手指容易点中</li>
+            <li>三个按钮加空隙一共 176，左边还剩 184，能看到封面和歌名前 6 个字</li>
+          </ul>
+          <h3>不容易误删</h3>
+          <ul>
+            <li>「删除」在最右边，用红色，前面空出 8</li>
+            <li>「喜欢」离「删除」最远</li>
+          </ul>
+          <h3>和现在不同</h3>
+          <ul>
+            <li>现在左滑时整行往左走，三个按钮会把歌名推出屏幕</li>
+            <li>改成歌曲不动，按钮从右边盖上来</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+    <section class="slice" id="10-dark">
+      <h2>暗色</h2>
+      <div class="shots">
+        <div class="shot">
+          <div class="frame"><iframe src="mine.html?theme=dark&still"></iframe></div>
+          <h3>我的</h3>
+          <p>跟着手机的深浅色切换。</p>
+        </div>
+        <div class="shot">
+          <div class="frame"><iframe src="playlists.html?theme=dark&still"></iframe></div>
+          <h3>歌单</h3>
+          <p>布局和浅色一样。</p>
+        </div>
+        <div class="shot">
+          <div class="frame"><iframe src="liked.html?theme=dark&still"></iframe></div>
+          <h3>我喜欢</h3>
+          <p>爱心封面跟着主题色变。</p>
+        </div>
+        <div class="shot">
+          <div class="frame"><iframe src="lists.html?state=local&theme=dark&still"></iframe></div>
+          <h3>左滑</h3>
+          <p>三个按钮在暗色下也分得清。</p>
+        </div>
+      </div>
+    </section>
+    <section class="slice" id="11-accents">
+      <h2>六种主题色</h2>
+      <div class="accents">
+        <div class="shot">
+          <div class="frame"><iframe src="mine.html?theme=light&still&accent=teal"></iframe></div>
+          <h3>青绿</h3>
+        </div>
+        <div class="shot">
+          <div class="frame">
+            <iframe src="lists.html?state=local&theme=light&still&accent=blue"></iframe>
+          </div>
+          <h3>天蓝</h3>
+        </div>
+        <div class="shot">
+          <div class="frame"><iframe src="mine.html?theme=light&still&accent=violet"></iframe></div>
+          <h3>藤紫</h3>
+        </div>
+        <div class="shot">
+          <div class="frame">
+            <iframe src="lists.html?state=local&theme=light&still&accent=rose"></iframe>
+          </div>
+          <h3>莓粉</h3>
+        </div>
+        <div class="shot">
+          <div class="frame"><iframe src="mine.html?theme=light&still&accent=orange"></iframe></div>
+          <h3>暖橙</h3>
+        </div>
+        <div class="shot">
+          <div class="frame">
+            <iframe src="lists.html?state=local&theme=light&still&accent=graphite"></iframe>
+          </div>
+          <h3>石墨</h3>
         </div>
       </div>
     </section>

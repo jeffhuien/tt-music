@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>我的，排法一 · 我喜欢改版稿</title>
+    <link rel="stylesheet" href="../assets/tokens.css" />
+    <link rel="stylesheet" href="../assets/app.css" />
+    <link rel="stylesheet" href="redesign.css" />
+    <script src="redesign.js" defer></script>
+    <script src="../assets/app.js" defer></script>
+  </head>
+  <body data-default="default">
+    <div class="phone">
+      <header class="page-title">
+        <h1>我的</h1>
+        <div>
+          <button
+            class="iconbtn"
+            aria-label="插件"
+            data-go="plugins"
+            data-state="default end plugins more add create update delete install link none empty"
+          >
+            <svg class="" data-lucide="puzzle"></svg></button
+          ><button
+            class="iconbtn dot-bad"
+            aria-label="插件，有一个加载失败"
+            data-go="plugins-failed"
+            data-state="failed plugins-failed"
+          >
+            <svg class="" data-lucide="puzzle"></svg></button
+          ><a class="iconbtn" href="../settings.html" aria-label="设置"
+            ><svg class="" data-lucide="settings"></svg
+          ></a>
+        </div>
+      </header>
+      <main class="scroll">
+        <!-- 插件加载失败时才有这一条，点开是插件弹层，里面写原因 -->
+        <button
+          class="alert"
+          role="alert"
+          data-state="failed plugins-failed"
+          data-go="plugins-failed"
+        >
+          <svg class="sm" data-lucide="circle-alert"></svg><span>聆澜音源加载失败</span><b>看原因</b
+          ><svg class="sm" data-lucide="chevron-right"></svg>
+        </button>
+        <!-- 刚装好 App：先引导装插件，装好后这块消失 -->
+        <section class="welcome" data-state="empty">
+          <h2>先装一个插件</h2>
+          <p>搜歌、歌单和播放都由插件提供。</p>
+          <div>
+            <button class="btn primary" data-toast="打开系统文件选择器">
+              <svg class="sm" data-lucide="file-up"></svg>选择文件</button
+            ><button class="btn" data-go="link">
+              <svg class="sm" data-lucide="link"></svg>粘贴链接
+            </button>
+          </div>
+        </section>
+        <!-- 一个歌都没喜欢时也显示，写明怎么加 -->
+        <div
+          data-liked="86"
+          data-state="default end plugins more add create update delete install link failed plugins-failed"
+        ></div>
+        <div data-liked="0" data-hint="播放时点爱心，就会收进这里" data-state="none empty"></div>
+        <div class="section">
+          <h2>最近播放</h2>
+          <a
+            class="textbtn"
+            href="../history.html"
+            data-state="default end plugins more add create update delete install link failed plugins-failed none"
+            >全部<svg class="sm" data-lucide="chevron-right"></svg
+          ></a>
+        </div>
+        <!-- 最近听的 10 首，左右滑动，点了直接播放 -->
+        <div
+          class="charts"
+          data-state="default end plugins more add create update delete install link failed plugins-failed none"
+        >
+          <button class="tile" aria-current="true">
+            <span class="art"
+              ><img class="cover" src="../assets/covers/01.svg" alt="" /><span
+                class="bars"
+                role="img"
+                aria-label="正在播放"
+                ><i></i><i></i><i></i></span></span
+            ><span class="name clip">晚风经过第七站</span><span class="sub clip">林屿</span></button
+          ><button class="tile">
+            <span class="art"
+              ><img class="cover" src="../assets/covers/07.svg" alt="" /><span class="glyph"
+                ><svg class="solid" data-lucide="play"></svg></span></span
+            ><span class="name clip">把夏天寄给你</span
+            ><span class="sub clip">周末海岸</span></button
+          ><button class="tile">
+            <span class="art"
+              ><img class="cover" src="../assets/covers/08.svg" alt="" /><span class="glyph"
+                ><svg class="solid" data-lucide="play"></svg></span></span
+            ><span class="name clip">海边的信号灯</span><span class="sub clip">北野</span></button
+          ><button class="tile">
+            <span class="art"
+              ><img class="cover" src="../assets/covers/03.svg" alt="" /><span class="glyph"
+                ><svg class="solid" data-lucide="play"></svg></span></span
+            ><span class="name clip">不下雨的星期三</span
+            ><span class="sub clip">许听澜</span></button
+          ><button class="tile">
+            <span class="art"
+              ><img class="cover" src="../assets/covers/02.svg" alt="" /><span class="glyph"
+                ><svg class="solid" data-lucide="play"></svg></span></span
+            ><span class="name clip">山谷回信</span><span class="sub clip">北野、苏木</span></button
+          ><button class="tile">
+            <span class="art"
+              ><img class="cover" src="../assets/covers/12.svg" alt="" /><span class="glyph"
+                ><svg class="solid" data-lucide="play"></svg></span></span
+            ><span class="name clip">第十三封信</span><span class="sub clip">陈小满</span>
+          </button>
+        </div>
+        <p class="sub none" data-state="empty">听过的歌会出现在这里。</p>
+        <div class="section">
+          <h2>我的歌单</h2>
+          <div>
+            <a
+              class="textbtn"
+              href="playlists.html"
+              data-state="default end plugins more add create update delete install link failed plugins-failed none"
+              >全部<svg class="sm" data-lucide="chevron-right"></svg></a
+            ><button class="iconbtn" aria-label="新建或导入歌单" data-go="add">
+              <svg class="" data-lucide="plus"></svg>
+            </button>
+          </div>
+        </div>
+        <!-- 最近加的 5 个，其余点「全部」去「歌单」页 -->
+        <div
+          data-playlists="brief"
+          data-count="5"
+          data-state="default end plugins more add create update delete install link failed plugins-failed none"
+        ></div>
+        <p class="sub none" data-state="empty">还没有歌单，点右边的「＋」新建。</p>
+      </main>
+      <footer
+        class="dock"
+        data-page="mine"
+        data-mini="default end plugins more add create update delete install link failed plugins-failed none"
+      ></footer>
+      <div data-sheets="playlist plugin"></div>
+    </div>
+  </body>
+</html>
