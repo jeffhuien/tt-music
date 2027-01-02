@@ -8,6 +8,10 @@
 :root {
   color-scheme: light;
   --destructive: #c4161c;
+  /* 已缓存的对勾、高音质标签：不跟随主题色 */
+  --success: #17a34a;
+  --gold: #8a5a00;
+  --gold-muted: rgba(201, 138, 10, 0.16);
   --scrim: rgba(0, 0, 0, 0.42);
 
   /* 间距 4 的倍数；页面左右边距固定 20 */
@@ -28,6 +32,9 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --destructive: #ff8078;
+  --success: #3ddc78;
+  --gold: #f2c66d;
+  --gold-muted: rgba(242, 198, 109, 0.16);
   --scrim: rgba(0, 0, 0, 0.6);
 }
 
