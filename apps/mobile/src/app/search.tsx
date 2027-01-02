@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { BackHandler, Keyboard, View } from "react-native";
 
@@ -21,17 +21,23 @@ const kinds: { value: SearchKind; label: string }[] = [
   { value: "playlist", label: "歌单" },
 ];
 
-/** 参数 provider 是首页正在看的音源，默认在它里面搜索 */
+/**
+ * 参数 provider 是默认在哪个音源里搜索。
+ * 参数 query 是播放页点歌名、歌手带过来的搜索词：直接显示结果，返回时直接离开。
+ */
 export default function SearchScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ provider?: string }>();
+  const focused = useIsFocused();
+  const params = useLocalSearchParams<{ provider?: string; query?: string }>();
   const { restoring } = usePlugins();
   const [selectedKey, setSelectedKey] = useState(params.provider);
   const [selectedKind, setSelectedKind] = useState<SearchKind>("track");
   /** 输入框里的文字 */
-  const [text, setText] = useState("");
+  const [text, setText] = useState(params.query ?? "");
   /** 正在看结果的搜索词。为空时显示搜索历史和热门搜索 */
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(params.query ?? "");
+  // 看结果时返回，先回到搜索历史，再按才离开
+  const backToLanding = !!query && !params.query;
 
   const providers = useProviders().filter((p) => kinds.some((k) => searcher(p, k.value)?.search));
   const provider = providers.find((p) => providerKey(p) === selectedKey) ?? providers[0];
@@ -51,22 +57,27 @@ export default function SearchScreen() {
     if (!next) setQuery("");
   }
 
-  // 看结果时按系统返回键，先回到搜索历史，再按才离开
+  // 上面盖着播放页等页面时不拦截返回键，否则那些页面按返回没反应
   useEffect(() => {
-    if (!query) return;
+    if (!focused || !backToLanding) return;
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
       setText("");
       setQuery("");
       return true;
     });
     return () => subscription.remove();
-  }, [query]);
+  }, [focused, backToLanding]);
 
   return (
     <Screen className="pt-safe">
       <View className="row py-1.5 pr-gutter pl-1">
-        <BackButton onPress={query ? () => changeText("") : undefined} />
-        <SearchBox text={text} onChangeText={changeText} onSearch={search} />
+        <BackButton onPress={backToLanding ? () => changeText("") : undefined} />
+        <SearchBox
+          text={text}
+          focusOnOpen={!params.query}
+          onChangeText={changeText}
+          onSearch={search}
+        />
       </View>
 
       {provider && kind ? (

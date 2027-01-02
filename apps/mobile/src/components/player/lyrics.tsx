@@ -23,7 +23,7 @@ import Animated, {
 import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { formatDuration } from "@/lib/format-duration";
-import { LYRIC_SIZES, type LyricSize } from "@/music/lyric-size";
+import { LYRIC_SIZES, type LyricStyle } from "@/music/lyric-style";
 import { activeLineIndex, type Lyrics } from "@/music/use-lyrics";
 import { seek, toggle, usePlayer, useProgress } from "@/player/player";
 import { useColors } from "@/theme/use-colors";
@@ -41,34 +41,38 @@ type LyricsViewProps = {
   lyrics: Extract<Lyrics, { status: "timed" | "plain" }>;
   /** 点歌词区域（不是滑动）时调用，播放页用它切回封面页 */
   onPress: () => void;
-  /** 有时间轴的歌词用的字号 */
-  size: LyricSize;
+  lyricStyle: LyricStyle;
 };
 
 /** 播放页的歌词：有时间轴的跟着播放高亮并滚动，只有纯文本的静态显示 */
-export function LyricsView({ lyrics, onPress, size }: LyricsViewProps) {
+export function LyricsView({ lyrics, onPress, lyricStyle }: LyricsViewProps) {
   return lyrics.status === "timed" ? (
-    <TimedLyrics lines={lyrics.lines} offsetMs={lyrics.offsetMs} onPress={onPress} size={size} />
+    <TimedLyrics
+      lines={lyrics.lines}
+      offsetMs={lyrics.offsetMs}
+      onPress={onPress}
+      lyricStyle={lyricStyle}
+    />
   ) : (
-    <PlainLyrics text={lyrics.text} onPress={onPress} />
+    <PlainLyrics text={lyrics.text} onPress={onPress} lyricStyle={lyricStyle} />
   );
 }
 
 /**
- * 封面页封面下面的两行歌词，高度固定，加载中、没有歌词时也占着位置，布局不跳动：
+ * 封面页歌名上面的两行歌词，高度固定，加载中、没有歌词时也占着位置，布局不跳动：
  * 有时间轴显示当前行（高亮）和下一行，纯文本显示前两行。
  */
 export function CoverLyrics({ lyrics }: { lyrics: Lyrics }) {
   return (
-    <View className="h-12 justify-center">
+    <View className="h-15 justify-center">
       {lyrics.status === "timed" ? (
         <TimedCoverLines lines={lyrics.lines} offsetMs={lyrics.offsetMs} />
       ) : lyrics.status === "plain" ? (
         <PlainCoverLines text={lyrics.text} />
       ) : lyrics.status === "none" ? (
-        <Text className="text-center text-sub text-muted-foreground">暂无歌词</Text>
+        <Text className="text-[18px] leading-[30px] text-muted-foreground">暂无歌词</Text>
       ) : (
-        <View className="items-center gap-2.5">
+        <View className="gap-3.5">
           <Skeleton className="h-3 w-3/5" />
           <Skeleton className="h-3 w-2/5" />
         </View>
@@ -116,7 +120,7 @@ function CoverLine({ text, highlighted }: { text?: string; highlighted?: boolean
       exiting={FadeOut.duration(200)}
       layout={LinearTransition.duration(350)}
       numberOfLines={1}
-      className="h-6 text-center text-body font-semibold"
+      className="h-7.5 text-[18px] leading-[30px] font-medium"
       style={{
         color: highlighted ? colors.primary : colors["muted-foreground"],
         transitionProperty: "color",
@@ -192,7 +196,10 @@ function FadeRow({ offset, height, onTop, className, children }: FadeRowProps) {
   );
 }
 
-function PlainLyrics({ text, onPress }: { text: string; onPress: () => void }) {
+type PlainLyricsProps = { text: string; onPress: () => void; lyricStyle: LyricStyle };
+
+function PlainLyrics({ text, onPress, lyricStyle }: PlainLyricsProps) {
+  const font = LYRIC_SIZES[lyricStyle.size];
   const { offset, height, scrollProps } = useFade();
   return (
     <ScrollView
@@ -207,8 +214,13 @@ function PlainLyrics({ text, onPress }: { text: string; onPress: () => void }) {
         {text.split("\n").map((line, i) => (
           // 纯文本歌词没有别的标识，行号就是顺序，不会变
           // oxlint-disable-next-line react/no-array-index-key
-          <FadeRow key={i} offset={offset} height={height}>
-            <Text className="text-center text-body text-muted-foreground">{line}</Text>
+          <FadeRow key={i} className="py-2" offset={offset} height={height}>
+            <Text
+              className="font-bold text-muted-foreground"
+              style={{ fontSize: font.text, lineHeight: font.line, textAlign: lyricStyle.align }}
+            >
+              {line}
+            </Text>
           </FadeRow>
         ))}
       </LyricsPressable>
@@ -229,11 +241,11 @@ type TimedLyricsProps = {
   lines: LyricLine[];
   offsetMs: number;
   onPress: () => void;
-  size: LyricSize;
+  lyricStyle: LyricStyle;
 };
 
-function TimedLyrics({ lines, offsetMs, onPress, size }: TimedLyricsProps) {
-  const font = LYRIC_SIZES[size];
+function TimedLyrics({ lines, offsetMs, onPress, lyricStyle }: TimedLyricsProps) {
+  const font = LYRIC_SIZES[lyricStyle.size];
   const { position } = useProgress();
   const { playing } = usePlayer();
   const colors = useColors();
@@ -373,6 +385,7 @@ function TimedLyrics({ lines, offsetMs, onPress, size }: TimedLyricsProps) {
                 style={{
                   fontSize: font.text,
                   lineHeight: font.line,
+                  textAlign: lyricStyle.align,
                   color:
                     i === active
                       ? colors.primary
@@ -388,7 +401,11 @@ function TimedLyrics({ lines, offsetMs, onPress, size }: TimedLyricsProps) {
               {line.translation ? (
                 <Text
                   className="pt-1 text-muted-foreground"
-                  style={{ fontSize: font.translation, lineHeight: font.translation * 1.5 }}
+                  style={{
+                    fontSize: font.translation,
+                    lineHeight: font.translation * 1.5,
+                    textAlign: lyricStyle.align,
+                  }}
                 >
                   {line.translation}
                 </Text>
